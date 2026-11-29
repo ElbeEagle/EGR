@@ -1,0 +1,98 @@
+{
+  "stage": "design_audit_dependency_replays_not_rm56",
+  "dataset_sha256": "d28f0a9eb1232e1e1240dab8853421a319a358048014859c1e7e24bedf3df23d",
+  "cases": [
+    {
+      "id": 870,
+      "original_query": "Eccentricity(G)",
+      "original_facts": "G: Ellipse;H: Point;F1: Point;F2: Point;Coordinate(H) = (2, 3);Coordinate(F1) = (-2, 0);Coordinate(F2) = (2, 0);PointOnCurve(H, G);Focus(G)={F1,F2}",
+      "projected_facts": "H: Point;F1: Point;F2: Point;Coordinate(H) = (2, 3);Coordinate(F1) = (-2, 0);Coordinate(F2) = (2, 0)",
+      "probe": {
+        "executed_models": [
+          73,
+          53,
+          52
+        ],
+        "base_points": [
+          "F1",
+          "F2"
+        ],
+        "apex": "H",
+        "line": "@line:F1:F2",
+        "line_equation_id": "derived:@line:F1:F2:two_points",
+        "base": "4",
+        "height": "3",
+        "independent_area": "6",
+        "rm58_cross_check": "6",
+        "stale_dependencies_rejected": true,
+        "rm56_executed": false
+      },
+      "alternative_base": {
+        "executed_models": [
+          73,
+          53,
+          52
+        ],
+        "base_points": [
+          "F2",
+          "H"
+        ],
+        "apex": "F1",
+        "line": "@line:F2:H",
+        "line_equation_id": "derived:@line:F2:H:two_points",
+        "base": "3",
+        "height": "4",
+        "independent_area": "6",
+        "rm58_cross_check": "6",
+        "stale_dependencies_rejected": true,
+        "rm56_executed": false
+      }
+    },
+    {
+      "id": 3239,
+      "original_query": "Expression(G)",
+      "original_facts": "G: Ellipse;F1: Point;F2: Point;Z: Point;Coordinate(F1) = (-2, 0);Coordinate(F2) = (2, 0);Coordinate(Z) = (5/2, -3/2);PointOnCurve(Z, G);Focus(G) = {F1, F2}",
+      "projected_facts": "F1: Point;F2: Point;Z: Point;Coordinate(F1) = (-2, 0);Coordinate(F2) = (2, 0);Coordinate(Z) = (5/2, -3/2)",
+      "probe": {
+        "executed_models": [
+          73,
+          53,
+          52
+        ],
+        "base_points": [
+          "F1",
+          "F2"
+        ],
+        "apex": "Z",
+        "line": "@line:F1:F2",
+        "line_equation_id": "derived:@line:F1:F2:two_points",
+        "base": "4",
+        "height": "3/2",
+        "independent_area": "3",
+        "rm58_cross_check": "3",
+        "stale_dependencies_rejected": true,
+        "rm56_executed": false
+      },
+      "alternative_base": {
+        "executed_models": [
+          73,
+          53,
+          52
+        ],
+        "base_points": [
+          "F2",
+          "Z"
+        ],
+        "apex": "F1",
+        "line": "@line:F2:Z",
+        "line_equation_id": "derived:@line:F2:Z:two_points",
+        "base": "sqrt(10)/2",
+        "height": "6*sqrt(10)/5",
+        "independent_area": "3",
+        "rm58_cross_check": "3",
+        "stale_dependencies_rejected": true,
+        "rm56_executed": false
+      }
+    }
+  ]
+}
