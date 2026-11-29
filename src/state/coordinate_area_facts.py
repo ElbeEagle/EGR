@@ -62,6 +62,13 @@ def verify_area_agreement(state, points, value):
             raise TransitionError('inapplicable', 'Base-height evidence missing or stale')
         if sp.simplify(existing-value) != 0:
             raise TransitionError('conflict', 'Base-height area disagrees')
+    from .sine_area_facts import sine_area_keys, read_sine_area
+    for sine_key in sine_area_keys(state, points):
+        existing = read_sine_area(state, sine_key)
+        if existing is None:
+            raise TransitionError('inapplicable', 'Sine area evidence missing or stale')
+        if sp.simplify(existing-value) != 0:
+            raise TransitionError('conflict', 'Sine area disagrees')
     owners = focal_area_owners(state, points)
     if len(owners) > 1:
         raise TransitionError('inapplicable', 'Ambiguous focal area roles')

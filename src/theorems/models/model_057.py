@@ -82,3 +82,7 @@ class TriangleAreaWithSin(TheoremModel):
 
         except Exception:
             return False
+
+    def propose_bound(self, state, action):
+        from ..sine_area_proposals import derive_sine_area
+        return derive_sine_area(state, action)

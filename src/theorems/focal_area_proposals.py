@@ -37,7 +37,8 @@ def derive_focal_area(state,a):
     from src.state.coordinate_area_facts import verify_area_agreement, coordinate_area_owner
     coordinate_key = (coordinate_area_owner(names), 'area')
     from src.state.base_height_area_facts import base_area_keys
-    if coordinate_key in state.properties or coordinate_key in state.coordinate_area_snapshots or base_area_keys(state,names):
+    from src.state.sine_area_facts import sine_area_keys
+    if coordinate_key in state.properties or coordinate_key in state.coordinate_area_snapshots or base_area_keys(state,names) or sine_area_keys(state,names):
         verify_area_agreement(state,tuple(sorted(names)),value)
     return Proposal(properties={(a.relation_id,'area'):value},
         read_facts=(a.equation_id,a.incidence_id,*pair.sources,*angle.sources,f'frame:{a.curve}',*keys,*(coords[p].fact_id for p in names if p in coords)),

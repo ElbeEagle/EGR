@@ -299,7 +299,7 @@ DistanceSnapshot保存点线ID、目标坐标ID、依赖摘要和距离；state�
 
 ## RM53数值点对距离
 
-Distance(A,B)在两对象为Point时解析为PointPairDistanceQuery，排序二元组保留重复点；查询只表达目标。BoundAction新增可选points，RM53配合coordinate_ids／coordinate_snapshot绑定双坐标；除RM53／RM56／RM58外其他模型不得携带points；RM53严格两点。候选由当前点对查询产生。
+Distance(A,B)在两对象为Point时解析为PointPairDistanceQuery，排序二元组保留重复点；查询只表达目标。BoundAction新增可选points，RM53配合coordinate_ids／coordinate_snapshot绑定双坐标；除RM53／RM56／RM57／RM58外其他模型不得携带points；RM53严格两点。候选由当前点对查询产生。
 
 point_pair_distance计算距离及差分；derive_point_distance提出(owner,'distance')与PointPairDistanceSnapshot，state／Proposal的point_pair_snapshots由应用器原子提交。owner为point_pair:A:B；read_pair_distance核验当前坐标／来源／证据后只读，过期返回None。0合法，不复用RM73非重合资格。见[规格66](../docs/开发规格/66_RM53数值两点距离实现.md)。
 
@@ -311,8 +311,16 @@ BoundAction(58,'derive_coordinate_area',points=三点元组,coordinate_ids=三�
 
 ## RM56底高面积绑定与依赖
 
-BoundAction(56,'derive_base_height_area')使用points排序三顶点、base_points排序底端点、point剩余顶点、line及line_equation_id对应底线，以及dependency_snapshot当前度量摘要。base_points／dependency_snapshot仅RM56支持，不携带坐标绑定字段；候选要求已提交且新鲜的RM53底长和RM52对应高，枚举不运行依赖模型。
+BoundAction(56,'derive_base_height_area')使用points排序三顶点、base_points排序底端点、point剩余顶点、line及line_equation_id对应底线，以及dependency_snapshot当前度量摘要。base_points仅RM56支持，dependency_snapshot由RM56／57分别核验，不携带坐标绑定字段；候选要求已提交且新鲜的RM53底长和RM52对应高，枚举不运行依赖模型。
 
 base_height_area只计算正有限底／高的乘积一半；derive_base_area提出结果及BaseHeightAreaSnapshot。state／Proposal新增base_height_area_snapshots；应用器在任何写入前严格核对完整提案。结果按三角形＋底边隔离，完整重复no_op，缺证据／过期拒绝补造。
 
 复用三顶点面积目标；read_area协调不同底边和RM30／58，相关底高证据失效不回退，依赖重新发布但值相同也拒读旧面积；查询不补计算。见[规格70](../docs/开发规格/70_RM56底高面积实现.md)。
+
+## RM57给定两边夹角面积
+
+新增given_lengths存储GivenSegmentLengthFact，解析Abs(LineSegmentOf(A,B))=正整数／有理数字面量。无序端点须为两个不同的已声明Point；同值合并来源，矛盾拒绝。此输入不填充RM53距离属性或快照。
+
+BoundAction(57,'derive_sine_area',points=排序三顶点,point=角顶点,dependency_snapshot=摘要)绑定两条邻边及AngleFact；不携带坐标／直线／底边字段。候选仅从当前面积目标及齐备给定边角产生。sine_inputs核验来源、内角范围及已有坐标一致性；不支持RM53派生长度适配。
+
+sine_area计算ab·sin(theta)/2；derive_sine_area提出area及SineAreaSnapshot，state／Proposal的sine_area_snapshots由应用器严格核验并原子提交。结果按三角形＋角顶点隔离，read_area协调RM30／56／57／58；过期或缺证据拒读且不回退，查询不重算面积。见[规格72](../docs/开发规格/72_RM57给定边角面积实现.md)。

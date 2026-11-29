@@ -1,5 +1,7 @@
 """Object-scoped facts and derived information for bound execution slices."""
 from __future__ import annotations
+from .given_length_facts import GivenSegmentLengthFact, collect_given_lengths
+from .sine_area_facts import SineAreaSnapshot
 from .coordinate_area_facts import CoordinateAreaSnapshot
 from .base_height_area_facts import BaseHeightAreaSnapshot
 from .point_pair_distance import PointPairDistanceQuery, PointPairDistanceSnapshot, read_pair_distance
@@ -185,6 +187,8 @@ class TransitionState:
     named_intersections: dict[str, NamedIntersection] = field(default_factory=dict)
     slope_sums: dict[str, SlopeSum] = field(default_factory=dict)
 
+    given_lengths: dict[tuple[str, str], GivenSegmentLengthFact] = field(default_factory=dict)
+    sine_area_snapshots: dict[tuple[str, str], SineAreaSnapshot] = field(default_factory=dict)
     base_height_area_snapshots: dict[tuple[str, str], BaseHeightAreaSnapshot] = field(default_factory=dict)
     coordinate_area_snapshots: dict[tuple[str, str], CoordinateAreaSnapshot] = field(default_factory=dict)
     point_pair_snapshots: dict[tuple[str, str], PointPairDistanceSnapshot] = field(default_factory=dict)
@@ -314,6 +318,7 @@ class TransitionState:
             state.query = PointLineDistanceQuery(point, register_named_line(state, first, second, 'query'))
         chord_parts = collect_focus_pairs(state, parts)
         chord_parts |= collect_angles(state, parts)
+        chord_parts |= collect_given_lengths(state, parts)
         chord_parts |= collect_named_chords(state, parts)
         chord_parts |= collect_segment_chords(state, parts)
         chord_parts |= collect_latus_facts(state, parts)

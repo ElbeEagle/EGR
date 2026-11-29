@@ -1094,3 +1094,18 @@ Value成功率: 93.0%  ← v1: 90.1%
 - `docs/开发规格/artifacts/sine_area_contract.json` → 保存原题／投影、边角角色、面积24、诊断角度结果和当前解析错误；明确未执行RM57，供下一批验收。
 - **效果／验证**：审查命令通过，ID27投影面积24；锐／直／钝角与退化边界独立核验。当前给定长度解析尚不支持，非RM57执行或原题求解。
 - **下一步／限制**：先给定长度事实及夹角绑定，再RM57提案与证据提交；RM53派生长度适配另批。运行时未改、历史1070项未重跑，用户后置范围不变。
+
+## 2026-11-29｜RM57给定两边夹角面积实现
+
+- **开发记录**：[docs/开发规格/72_RM57给定边角面积实现.md](docs/开发规格/72_RM57给定边角面积实现.md)
+- `src/state/given_length_facts.py` → 新增给定长度输入。collect_given_lengths完整解析正整数／有理数字面量，规范无序端点并合并同值来源；GivenSegmentLengthFact保存端点、精确长度和输入来源，不生成RM53证据。
+- `src/state/sine_area_facts.py` → 新增边角绑定与结果证据。sine_inputs核验角顶点、两条邻边、来源及已有坐标一致性；SineAreaSnapshot保存角色键、依赖摘要和面积，read_sine_area仅核验并读取，新增坐标或同值新来源也使旧快照失效。
+- `src/solver/sine_area_operations.py` → 新增公共数值计算。check_sine_inputs核验正有限边长及0<theta<pi；sine_area返回ab·sin(theta)/2，不求边长、不修改状态。
+- `src/theorems/sine_area_proposals.py` → 新增RM57提案与负载核验。check_sine_binding检查允许字段及摘要；derive_sine_area提出面积和证据，validate_sine_proposal在写入前拒绝缺证据、错误值或额外状态变化。
+- `src/state/transition_state.py` → 扩展解析和存储。given_lengths保存给定长度事实，sine_area_snapshots保存已提交面积证据；原三顶点面积查询复用，初态不计算面积。
+- `src/theorems/bound_application.py` → 扩展动作与事务。RM57复用points、point和dependency_snapshot绑定三顶点、角顶点及依赖；候选仅消费齐备事实，Proposal新增正弦面积证据映射，应用器严格核验后原子提交并记录delta。
+- `src/state/coordinate_area_facts.py`、`src/state/focal_area_facts.py`、`src/theorems/focal_area_proposals.py` → 扩展面积协调。verify_area_agreement、read_area及RM30提案检查RM57与已有路径和不同角顶点的一致性；缺证据／过期不回退，无RM57记录时保留旧行为。
+- `src/theorems/models/model_057.py` → 扩展已有入口。propose_bound调用给定边角提案，复用既有注册，旧状态接口保留。
+- `tests/test_bound_sine_area.py` → 新增53项测试。覆盖ID27、边角输入、反序重排、缺来源、旧快照、坐标互补角矛盾、RM30／56／58两种顺序、多顶点、严格提交、幂等回滚及只读查询。
+- **效果／验证**：ID27投影面积24，无补造坐标／RM53结果；新增53项、相关回归1123项通过，文档链接及diff格式检查通过。
+- **下一步／限制**：回到职责表选有限案例；原题离心率未解，RM53派生长度适配及用户后置范围不变。

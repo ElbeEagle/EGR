@@ -57,6 +57,13 @@ def read_area(state,query):
         if any(sp.simplify(v-base_values[0])!=0 for v in base_values):return None
         if focal is not None and sp.simplify(focal-base_values[0])!=0:return None
         focal=base_values[0]
+    from .sine_area_facts import sine_area_keys, read_sine_area
+    sine_values=[read_sine_area(state,k) for k in sine_area_keys(state,query.points)]
+    if any(v is None for v in sine_values):return None
+    if sine_values:
+        if any(sp.simplify(v-sine_values[0])!=0 for v in sine_values):return None
+        if focal is not None and sp.simplify(focal-sine_values[0])!=0:return None
+        focal=sine_values[0]
     key=(coordinate_area_owner(query.points),'area')
     if key in state.properties or key in state.coordinate_area_snapshots:
         coordinate=read_coordinate_area(state,query.points)
