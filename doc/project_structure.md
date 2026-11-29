@@ -331,9 +331,21 @@ RM19／6057及RM20／6770拟复用标准参数和线段弦身份，新增焦点�
 
 1199／5211完成双坐标投影，允许零距离；不依赖RM73／RM52。见[规格66](../docs/开发规格/66_RM53数值两点距离实现.md)。
 
-## 下一批RM58数值三点面积（未实现）
+## RM58设计入口（最新实现见下节）
 
 870／3239三坐标投影拟用RM58求面积6／3，不依赖RM73／52／53。复用现有三顶点面积查询，新增三坐标绑定与结果证据，需明确RM30／RM58多来源读取和双向一致性。见[规格67](../docs/开发规格/67_RM58数值三点面积契约.md)。
 
 - `scripts/audit/coordinate_area_contract.py` → 新增有限审查。CASES定位870／3239；probe读取三坐标，核验一般三点行列式、六种排列及独立多边形面积；audit保存原题、投影、数据哈希和非原点／退化诊断，不执行RM58。
 - `docs/开发规格/artifacts/coordinate_area_contract.json` → 保存面积预期、现有查询类型和未完成读取证据，供后续实现验收；非RM58轨迹或原题求解报告。
+
+## RM58数值三点面积已接入
+
+- `src/state/coordinate_area_facts.py` → 新增三坐标证据及交叉校核。area_inputs读取三点数值坐标和来源；CoordinateAreaSnapshot保存点／坐标ID、摘要和面积，read_coordinate_area只读核验；verify_area_agreement检查同三顶点的坐标／焦点结果，拒绝冲突及过期坐标证据。
+- `src/solver/coordinate_area_operations.py` → 新增公共计算。coordinate_area核验有限实坐标与非共线资格，返回一般三点行列式及非负面积，不修改状态。
+- `src/theorems/coordinate_area_proposals.py` → 新增RM58绑定及提案。核对三个坐标ID、动作快照和允许字段，计算后校核已有面积，提出数值及独立证据交应用器提交。
+- `src/state/focal_area_facts.py`、`src/theorems/focal_area_proposals.py` → 扩展面积协调。保留FocalAreaQuery三顶点目标，focal_area_owners定位原焦点结果，read_area协调两条来源且坐标过期不回退；RM30仅在存在坐标结果／证据时增加反向一致性检查，纯RM30路径不变。
+- `src/state/transition_state.py`、`src/theorems/bound_application.py` → 扩展证据容器、三点动作与事务。points／coordinate_ids支持按模型核验长度；RM58候选来自面积查询，新增coordinate_area_snapshots映射，提交前核验绑定和摘要，数值／证据一起写入delta及状态。
+- `src/theorems/models/model_058.py`、`src/theorems/theorem_library.py` → 新增并注册RM58绑定入口，propose_bound调用坐标提案，不启用旧状态执行。
+- `tests/test_bound_coordinate_area.py` → 新增26项验证，覆盖两题、六排列、非原点、退化／非数值、快照失效、隔离、RM30／58双向一致／冲突及歧义。
+
+两题仅为三坐标事实投影；面积查询协调RM30／RM58，过期坐标证据不回退。见[规格68](../docs/开发规格/68_RM58数值三点面积实现.md)。

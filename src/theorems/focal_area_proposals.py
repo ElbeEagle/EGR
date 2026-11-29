@@ -34,6 +34,10 @@ def derive_focal_area(state,a):
     verify_coordinates(eq.expression.subs(state.values),state.symbols['x'],state.symbols['y'],axis,cc,
                        coords[a.point].xy if a.point in coords else None,[coords[p].xy for p in pair.points if p in coords])
     if a.point in coords:verify_point_angle(coords[a.point].xy,axis,cc,angle.value)
+    from src.state.coordinate_area_facts import verify_area_agreement, coordinate_area_owner
+    coordinate_key = (coordinate_area_owner(names), 'area')
+    if coordinate_key in state.properties or coordinate_key in state.coordinate_area_snapshots:
+        verify_area_agreement(state,tuple(sorted(names)),value)
     return Proposal(properties={(a.relation_id,'area'):value},
         read_facts=(a.equation_id,a.incidence_id,*pair.sources,*angle.sources,f'frame:{a.curve}',*keys,*(coords[p].fact_id for p in names if p in coords)),
         operations=[{'operation':'focal_triangle_area','a_sq':aa,'c_sq':cc,'theta':angle.value,'attainability_margin':margin,'area':value}])

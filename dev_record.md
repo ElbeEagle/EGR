@@ -1051,3 +1051,16 @@ Value成功率: 93.0%  ← v1: 90.1%
 - `docs/开发规格/artifacts/coordinate_area_contract.json` → 保存面积预期、现有查询类型和未完成读取证据，供后续实现验收；非RM58轨迹或原题求解报告。
 - **效果／验证**：审查通过，两题面积6、3；明确三点非退化资格、独立坐标证据及RM30／RM58双向一致性。原题离心率／方程未解。
 - **下一步／限制**：先三点绑定和查询多来源契约，再RM58数值提案；运行时未改，历史回归未重跑，后置范围不变。
+
+## 2026-11-28｜RM58数值三点面积实现
+
+- **开发记录**：[docs/开发规格/68_RM58数值三点面积实现.md](docs/开发规格/68_RM58数值三点面积实现.md)
+- `src/state/coordinate_area_facts.py` → 新增三坐标证据及交叉校核。area_inputs读取三点数值坐标和来源；CoordinateAreaSnapshot保存点／坐标ID、摘要和面积，read_coordinate_area只读核验；verify_area_agreement检查同三顶点的坐标／焦点结果，拒绝冲突及过期坐标证据。
+- `src/solver/coordinate_area_operations.py` → 新增公共计算。coordinate_area核验有限实坐标与非共线资格，返回一般三点行列式及非负面积，不修改状态。
+- `src/theorems/coordinate_area_proposals.py` → 新增RM58绑定及提案。核对三个坐标ID、动作快照和允许字段，计算后校核已有面积，提出数值及独立证据交应用器提交。
+- `src/state/focal_area_facts.py`、`src/theorems/focal_area_proposals.py` → 扩展面积协调。保留FocalAreaQuery三顶点目标，focal_area_owners定位原焦点结果，read_area协调两条来源且坐标过期不回退；RM30仅在存在坐标结果／证据时增加反向一致性检查，纯RM30路径不变。
+- `src/state/transition_state.py`、`src/theorems/bound_application.py` → 扩展证据容器、三点动作与事务。points／coordinate_ids支持按模型核验长度；RM58候选来自面积查询，新增coordinate_area_snapshots映射，提交前核验绑定和摘要，数值／证据一起写入delta及状态。
+- `src/theorems/models/model_058.py`、`src/theorems/theorem_library.py` → 新增并注册RM58绑定入口，propose_bound调用坐标提案，不启用旧状态执行。
+- `tests/test_bound_coordinate_area.py` → 新增26项验证，覆盖两题、六排列、非原点、退化／非数值、快照失效、隔离、RM30／58双向一致／冲突及歧义。
+- **效果／验证**：870／3239投影面积6、3，保存RM58轨迹；新增26项、相关回归1025项通过。将RM30交叉校核限定在已有坐标结果／证据时，保持纯RM30歧义提交语义。
+- **下一步／限制**：回到职责表选有限案例；原题目标未解，后置范围不变。

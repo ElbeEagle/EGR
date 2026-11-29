@@ -299,6 +299,12 @@ DistanceSnapshot保存点线ID、目标坐标ID、依赖摘要和距离；state�
 
 ## RM53数值点对距离
 
-Distance(A,B)在两对象为Point时解析为PointPairDistanceQuery，排序二元组保留重复点；查询只表达目标。BoundAction新增可选points，RM53配合coordinate_ids／coordinate_snapshot绑定双坐标；旧模型不得携带points。候选由当前点对查询产生。
+Distance(A,B)在两对象为Point时解析为PointPairDistanceQuery，排序二元组保留重复点；查询只表达目标。BoundAction新增可选points，RM53配合coordinate_ids／coordinate_snapshot绑定双坐标；除RM53／RM58外其他模型不得携带points；RM53严格两点。候选由当前点对查询产生。
 
 point_pair_distance计算距离及差分；derive_point_distance提出(owner,'distance')与PointPairDistanceSnapshot，state／Proposal的point_pair_snapshots由应用器原子提交。owner为point_pair:A:B；read_pair_distance核验当前坐标／来源／证据后只读，过期返回None。0合法，不复用RM73非重合资格。见[规格66](../docs/开发规格/66_RM53数值两点距离实现.md)。
+
+## RM58三坐标面积与多来源读取
+
+BoundAction(58,'derive_coordinate_area',points=三点元组,coordinate_ids=三坐标ID,coordinate_snapshot=摘要)要求排序的三个不同Point和有限非共线坐标；points／coordinate_ids长度由各模型分别校核。coordinate_area返回行列式和面积，提案交原应用器提交area及CoordinateAreaSnapshot；state／Proposal新增coordinate_area_snapshots。
+
+复用FocalAreaQuery三顶点目标。read_area协调坐标与焦点结果：坐标证据过期拒读且不回退，双来源数值不一致或多焦点角色歧义拒读。RM58／RM30有坐标结果时双向检查提交一致性；纯RM30行为保留。见[规格68](../docs/开发规格/68_RM58数值三点面积实现.md)。

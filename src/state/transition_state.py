@@ -1,5 +1,6 @@
 """Object-scoped facts and derived information for bound execution slices."""
 from __future__ import annotations
+from .coordinate_area_facts import CoordinateAreaSnapshot
 from .point_pair_distance import PointPairDistanceQuery, PointPairDistanceSnapshot, read_pair_distance
 from .named_distance_evidence import DistanceSnapshot, protected_distance, read_named_distance
 from .directrix_pair_query import DirectrixPairQuery, read_directrix_pair
@@ -183,6 +184,7 @@ class TransitionState:
     named_intersections: dict[str, NamedIntersection] = field(default_factory=dict)
     slope_sums: dict[str, SlopeSum] = field(default_factory=dict)
 
+    coordinate_area_snapshots: dict[tuple[str, str], CoordinateAreaSnapshot] = field(default_factory=dict)
     point_pair_snapshots: dict[tuple[str, str], PointPairDistanceSnapshot] = field(default_factory=dict)
     distance_snapshots: dict[tuple[str, str], DistanceSnapshot] = field(default_factory=dict)
 

@@ -1,0 +1,200 @@
+{
+  "kind": "fact_projection_fixed_replay",
+  "dataset_sha256": "d28f0a9eb1232e1e1240dab8853421a319a358048014859c1e7e24bedf3df23d",
+  "cases": [
+    {
+      "id": 870,
+      "original_query": "Eccentricity(G)",
+      "projected_facts": "H: Point;F1: Point;F2: Point;Coordinate(H) = (2, 3);Coordinate(F1) = (-2, 0);Coordinate(F2) = (2, 0)",
+      "diagnostic_query": "Area(TriangleOf(H,F1,F2))",
+      "transition": {
+        "status": "applied",
+        "action": {
+          "model_id": 58,
+          "mode": "derive_coordinate_area",
+          "curve": null,
+          "equation_id": null,
+          "line_equation_id": null,
+          "relation_id": null,
+          "peer_curve": null,
+          "peer_equation_id": null,
+          "point": null,
+          "coordinate_id": null,
+          "line": null,
+          "point_role": null,
+          "incidence_id": null,
+          "slope_sum_id": null,
+          "points": [
+            "F1",
+            "F2",
+            "H"
+          ],
+          "coordinate_ids": [
+            "f4",
+            "f5",
+            "f3"
+          ],
+          "coordinate_snapshot": "4d9bbacfdc76170a0fbb01c2ac2199b58dfd623d40fb1034446aa1b82e7392a7"
+        },
+        "before_revision": 0,
+        "after_revision": 1,
+        "delta": {
+          "properties": {
+            "('coordinate_area:F1:F2:H', 'area')": "6"
+          },
+          "values": {},
+          "coordinate_area_snapshots": {
+            "('coordinate_area:F1:F2:H', 'area')": {
+              "points": [
+                "F1",
+                "F2",
+                "H"
+              ],
+              "coordinate_ids": [
+                "f4",
+                "f5",
+                "f3"
+              ],
+              "digest": "4d9bbacfdc76170a0fbb01c2ac2199b58dfd623d40fb1034446aa1b82e7392a7",
+              "value": "6"
+            }
+          }
+        },
+        "read_facts": [
+          "entity:F1",
+          "f4",
+          "entity:F2",
+          "f5",
+          "entity:H",
+          "f3"
+        ],
+        "operations": [
+          {
+            "operation": "coordinate_area",
+            "points": [
+              "F1",
+              "F2",
+              "H"
+            ],
+            "coordinates": [
+              [
+                "-2",
+                "0"
+              ],
+              [
+                "2",
+                "0"
+              ],
+              [
+                "2",
+                "3"
+              ]
+            ],
+            "determinant": "12",
+            "area": "6"
+          }
+        ],
+        "candidates": [],
+        "diagnostic": ""
+      },
+      "answer": "6"
+    },
+    {
+      "id": 3239,
+      "original_query": "Expression(G)",
+      "projected_facts": "F1: Point;F2: Point;Z: Point;Coordinate(F1) = (-2, 0);Coordinate(F2) = (2, 0);Coordinate(Z) = (5/2, -3/2)",
+      "diagnostic_query": "Area(TriangleOf(Z,F1,F2))",
+      "transition": {
+        "status": "applied",
+        "action": {
+          "model_id": 58,
+          "mode": "derive_coordinate_area",
+          "curve": null,
+          "equation_id": null,
+          "line_equation_id": null,
+          "relation_id": null,
+          "peer_curve": null,
+          "peer_equation_id": null,
+          "point": null,
+          "coordinate_id": null,
+          "line": null,
+          "point_role": null,
+          "incidence_id": null,
+          "slope_sum_id": null,
+          "points": [
+            "F1",
+            "F2",
+            "Z"
+          ],
+          "coordinate_ids": [
+            "f3",
+            "f4",
+            "f5"
+          ],
+          "coordinate_snapshot": "72ec344bbffe07c587687dd12c0aca48e432f0c67b56b7e41aed825bf744b22a"
+        },
+        "before_revision": 0,
+        "after_revision": 1,
+        "delta": {
+          "properties": {
+            "('coordinate_area:F1:F2:Z', 'area')": "3"
+          },
+          "values": {},
+          "coordinate_area_snapshots": {
+            "('coordinate_area:F1:F2:Z', 'area')": {
+              "points": [
+                "F1",
+                "F2",
+                "Z"
+              ],
+              "coordinate_ids": [
+                "f3",
+                "f4",
+                "f5"
+              ],
+              "digest": "72ec344bbffe07c587687dd12c0aca48e432f0c67b56b7e41aed825bf744b22a",
+              "value": "3"
+            }
+          }
+        },
+        "read_facts": [
+          "entity:F1",
+          "f3",
+          "entity:F2",
+          "f4",
+          "entity:Z",
+          "f5"
+        ],
+        "operations": [
+          {
+            "operation": "coordinate_area",
+            "points": [
+              "F1",
+              "F2",
+              "Z"
+            ],
+            "coordinates": [
+              [
+                "-2",
+                "0"
+              ],
+              [
+                "2",
+                "0"
+              ],
+              [
+                "5/2",
+                "-3/2"
+              ]
+            ],
+            "determinant": "-6",
+            "area": "3"
+          }
+        ],
+        "candidates": [],
+        "diagnostic": ""
+      },
+      "answer": "3"
+    }
+  ]
+}

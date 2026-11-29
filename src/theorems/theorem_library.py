@@ -68,6 +68,7 @@ class TheoremLibrary:
         from .models.model_053 import TwoPointsDistance
         from .models.model_054 import MidpointFormula
         from .models.model_056 import TriangleAreaFormula
+        from .models.model_058 import TriangleAreaCoordinate
         from .models.model_057 import TriangleAreaWithSin
         from .models.model_061 import VectorPerpendicularCondition
         from .models.model_062 import VectorCollinearCondition
@@ -141,6 +142,7 @@ class TheoremLibrary:
         self.register_model(MidpointFormula())
         self.register_model(TriangleAreaFormula())
         self.register_model(TriangleAreaWithSin())
+        self.register_model(TriangleAreaCoordinate())
         self.register_model(VectorPerpendicularCondition())
         self.register_model(VectorCollinearCondition())
         self.register_model(BasicInequality())

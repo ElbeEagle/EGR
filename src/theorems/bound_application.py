@@ -28,8 +28,8 @@ class BoundAction:
     point_role: str | None = None
     incidence_id: str | None = None
     slope_sum_id: str | None = None
-    points: tuple[str, str] | None = None
-    coordinate_ids: tuple[str, str] | None = None
+    points: tuple[str, ...] | None = None
+    coordinate_ids: tuple[str, ...] | None = None
     coordinate_snapshot: str | None = None
 
 
@@ -48,6 +48,7 @@ class Proposal:
     parameterizations: dict[str, LineParameterization] = field(default_factory=dict)
     distance_snapshots: dict = field(default_factory=dict)
     point_pair_snapshots: dict = field(default_factory=dict)
+    coordinate_area_snapshots: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -64,6 +65,9 @@ class TransitionResult:
 
 
 def check_binding(state, action):
+    if action.model_id == 58:
+        from .coordinate_area_proposals import check_coordinate_area_binding
+        return check_coordinate_area_binding(state, action)
     if action.model_id == 53:
         from .point_pair_proposals import check_point_pair_binding
         return check_point_pair_binding(state, action)
@@ -268,6 +272,17 @@ def bound_parameters(state, curve, equation_id):
 
 
 def enumerate_actions(state: TransitionState, model_id: int, mode: str | None = None):
+    if model_id == 58:
+        from src.state.focal_area_facts import FocalAreaQuery
+        from src.state.coordinate_area_facts import area_inputs
+        if not isinstance(state.query, FocalAreaQuery) or mode not in (None, 'derive_coordinate_area'):
+            return []
+        try:
+            coords, _, digest = area_inputs(state, state.query.points)
+        except TransitionError:
+            return []
+        return [BoundAction(58, 'derive_coordinate_area', points=state.query.points,
+                            coordinate_ids=tuple(c.fact_id for c in coords), coordinate_snapshot=digest)]
     if model_id == 53:
         from src.state.point_pair_distance import PointPairDistanceQuery, pair_inputs
         if not isinstance(state.query, PointPairDistanceQuery) or mode not in (None, 'derive_point_distance'):
@@ -675,6 +690,21 @@ class BoundApplicator:
             changed_reductions = {k: v for k, v in reductions.items() if state.intersection_reductions.get(k) != v}
             changed_coordinates = {p: c for p, c in coordinates.items() if p not in state.coordinates}
             changed_equations = {k: v for k, v in equations.items() if state.equations.get(k) != v}
+            area_snapshots = dict(state.coordinate_area_snapshots)
+            for key, evidence in proposal.coordinate_area_snapshots.items():
+                from src.state.coordinate_area_facts import coordinate_area_owner, area_snapshot, verify_area_agreement
+                if action.model_id != 58 or action.points is None:
+                    raise TransitionError('inapplicable', 'Invalid coordinate area evidence model')
+                check_binding(state, action)
+                if key != (coordinate_area_owner(action.points), 'area') or key not in proposal.properties:
+                    raise TransitionError('inapplicable', 'Invalid coordinate area key')
+                if evidence != area_snapshot(state, action.points, properties[key]):
+                    raise TransitionError('inapplicable', 'Invalid coordinate area snapshot')
+                verify_area_agreement(state, action.points, properties[key])
+                if key in area_snapshots and area_snapshots[key] != evidence:
+                    raise TransitionError('conflict', 'Conflicting coordinate area evidence')
+                area_snapshots[key] = evidence
+            changed_area_snapshots = {k:v for k,v in area_snapshots.items() if state.coordinate_area_snapshots.get(k) != v}
             pair_snapshots = dict(state.point_pair_snapshots)
             for key, evidence in proposal.point_pair_snapshots.items():
                 from src.state.point_pair_distance import PointPairDistanceQuery, pair_snapshot
@@ -706,10 +736,12 @@ class BoundApplicator:
                     raise TransitionError('conflict', 'Conflicting distance evidence')
                 snapshots[key] = evidence
             changed_snapshots = {k:v for k,v in snapshots.items() if state.distance_snapshots.get(k) != v}
-            if not any((changed_properties, changed_values, changed_constraints, changed_frames, changed_equations, changed_coordinates, changed_reductions, changed_parameterizations, changed_snapshots, changed_pair_snapshots)):
+            if not any((changed_properties, changed_values, changed_constraints, changed_frames, changed_equations, changed_coordinates, changed_reductions, changed_parameterizations, changed_snapshots, changed_pair_snapshots, changed_area_snapshots)):
                 result.status = 'no_op'
                 return result
             result.delta = {'properties': changed_properties, 'values': changed_values}
+            if changed_area_snapshots:
+                result.delta['coordinate_area_snapshots'] = changed_area_snapshots
             if changed_pair_snapshots:
                 result.delta['point_pair_snapshots'] = changed_pair_snapshots
             if changed_snapshots:
@@ -748,6 +780,7 @@ class BoundApplicator:
                 provenance[coordinate.fact_id] = (*proposal.read_facts, f'action:{result.after_revision}')
             for line in changed_parameterizations:
                 provenance[f'parameterization:{line}'] = (*proposal.read_facts, f'action:{result.after_revision}')
+            state.coordinate_area_snapshots = area_snapshots
             state.point_pair_snapshots = pair_snapshots
             state.distance_snapshots = snapshots
             state.parameterizations = parameterizations

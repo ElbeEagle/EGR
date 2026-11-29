@@ -13,6 +13,7 @@ class AngleFact:
 
 @dataclass(frozen=True)
 class FocalAreaQuery:
+    """Three-vertex area target; historical name retained for compatibility."""
     points: tuple[str,str,str]
 
 def area_owner(pair,point):
@@ -34,11 +35,25 @@ def collect_angles(state,parts):
         state.angle_facts[key]=AngleFact(vertex,ends,value,(*(old.sources if old else ()),f'f{i}'));consumed.add(i)
     return consumed
 
-def read_area(state,query):
+def focal_area_owners(state,points):
     owners=[]
     for pair in state.focus_pairs.values():
-        rest=set(query.points)-set(pair.points)
-        if set(pair.points)<=set(query.points) and len(rest)==1:
+        rest=set(points)-set(pair.points)
+        if set(pair.points)<=set(points) and len(rest)==1:
             point=next(iter(rest))
             if any(i.point==point and i.curve==pair.curve for i in state.incidences.values()):owners.append(area_owner(pair,point))
-    return state.properties.get((owners[0],'area')) if len(owners)==1 else None
+    return owners
+
+
+def read_area(state,query):
+    from .coordinate_area_facts import coordinate_area_owner, read_coordinate_area
+    owners=focal_area_owners(state,query.points)
+    if len(owners)>1:return None
+    focal=state.properties.get((owners[0],'area')) if owners else None
+    key=(coordinate_area_owner(query.points),'area')
+    if key in state.properties or key in state.coordinate_area_snapshots:
+        coordinate=read_coordinate_area(state,query.points)
+        if coordinate is None:return None
+        if focal is not None and sp.simplify(focal-coordinate)!=0:return None
+        return coordinate
+    return focal
