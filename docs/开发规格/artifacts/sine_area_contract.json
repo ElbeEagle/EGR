@@ -1,0 +1,67 @@
+{
+  "stage": "design_audit_not_rm57_execution",
+  "dataset_sha256": "d28f0a9eb1232e1e1240dab8853421a319a358048014859c1e7e24bedf3df23d",
+  "id": 27,
+  "original_facts": "C: Hyperbola;b: Number;a: Number;G: Line;A: Point;F: Point;B: Point;a>0;b>0;Expression(C) = (-y^2/b^2 + x^2/a^2 = 1);RightFocus(C) = F;PointOnCurve(O, G);Intersection(G, C) = {A, B};Abs(LineSegmentOf(A, F)) = 6;Abs(LineSegmentOf(B, F)) = 8;AngleOf(A, F, B) = pi/2;O: Origin",
+  "original_query": "Eccentricity(C)",
+  "projected_facts": "A: Point;F: Point;B: Point;Abs(LineSegmentOf(A, F)) = 6;Abs(LineSegmentOf(B, F)) = 8;AngleOf(A, F, B) = pi/2",
+  "diagnostic_query": "Area(TriangleOf(A,F,B))",
+  "given_lengths": [
+    [
+      [
+        "A",
+        "F"
+      ],
+      6
+    ],
+    [
+      [
+        "B",
+        "F"
+      ],
+      8
+    ]
+  ],
+  "angle_vertex": "F",
+  "angle_endpoints": [
+    "A",
+    "B"
+  ],
+  "result": {
+    "admissible": true,
+    "area": "24",
+    "constructed_determinant_area": "24"
+  },
+  "current_parser": {
+    "parsed": false,
+    "error": "Unsupported arithmetic syntax or undeclared symbol"
+  },
+  "synthetic_angle_diagnostics": {
+    "pi/6": {
+      "admissible": true,
+      "area": "12",
+      "constructed_determinant_area": "12"
+    },
+    "pi/2": {
+      "admissible": true,
+      "area": "24",
+      "constructed_determinant_area": "24"
+    },
+    "2*pi/3": {
+      "admissible": true,
+      "area": "12*sqrt(3)",
+      "constructed_determinant_area": "12*sqrt(3)"
+    },
+    "0": {
+      "admissible": false
+    },
+    "pi": {
+      "admissible": false
+    },
+    "7*pi/6": {
+      "admissible": false
+    }
+  },
+  "coordinates_invented_for_solver": false,
+  "rm57_executed": false
+}
