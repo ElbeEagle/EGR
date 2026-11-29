@@ -1072,3 +1072,17 @@ Value成功率: 93.0%  ← v1: 90.1%
 - `docs/开发规格/artifacts/base_height_area_contract.json` → 保存原题目标、投影、实际依赖模型顺序及面积6／3的交叉核验结果，明确未执行RM56；不是原题求解报告。
 - **效果／验证**：审查命令通过，两题底高乘积6／3，与独立RM58及行列式一致；换底一致，底端点变化后距离拒读。诊断显式切换查询，不是自主选择或RM56轨迹。
 - **下一步／限制**：先底边角色、依赖摘要和多来源面积读取，再RM56提案／原子提交。运行时未改、历史1025项未重跑，原题目标及后置范围不变。
+
+## 2026-11-29｜RM56数值底高面积实现
+
+- **开发记录**：[docs/开发规格/70_RM56底高面积实现.md](docs/开发规格/70_RM56底高面积实现.md)
+- `src/state/base_height_area_facts.py` → 新增底高身份与证据核验。base_inputs核对三顶点、底端点、对应底线及已提交的底／高；BaseHeightAreaSnapshot保存角色、方程ID、依赖摘要与面积，read_base_area仅核验并读取，依赖重新发布但值相同也使旧面积失效。
+- `src/solver/base_height_operations.py` → 新增公共乘积计算。base_height_area只接收正有限实数底长和高，返回bh/2，不计算距离或修改状态。
+- `src/theorems/base_height_proposals.py` → 新增RM56提案。check_base_binding核对动作依赖摘要；derive_base_area计算并提出面积与证据，validate_base_proposal在提交前检查完整负载，拒绝缺证据、错误值或夹带写入。
+- `src/state/transition_state.py` → 扩展状态存储。base_height_area_snapshots按“三角形＋底边”的结果键保存证据，供只读查询与后续提交校核；原面积查询类型复用。
+- `src/theorems/bound_application.py` → 扩展绑定与事务。BoundAction新增base_points和dependency_snapshot，仅RM56允许使用；enumerate_actions只从已齐备的底／高度量产生候选。Proposal新增底高证据映射，应用器核验后将面积和证据原子提交并记录delta。
+- `src/state/coordinate_area_facts.py`、`src/state/focal_area_facts.py`、`src/theorems/focal_area_proposals.py` → 扩展面积协调。verify_area_agreement、read_area及RM30提案检查同三顶点不同底边／坐标／焦点结果；冲突拒绝，底高证据过期不回退其他来源，无底高记录时保持旧行为。
+- `src/theorems/models/model_056.py` → 扩展已有模型入口。新增propose_bound调用底高提案；复用既有注册，旧状态接口保持不变。
+- `tests/test_bound_base_height_area.py` → 新增45项验证。覆盖两题投影、六种角色排列、换底、零高度、依赖失效／重新发布、错绑、幂等、严格提交和RM30／58双向一致／冲突回滚。
+- **效果／验证**：870／3239投影面积6／3；新增45项、相关回归1070项通过。不是原题求解或自主规划。
+- **下一步／限制**：回到职责表选有限案例，后置范围不变。

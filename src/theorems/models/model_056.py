@@ -114,3 +114,7 @@ class TriangleAreaFormula(TheoremModel):
 
         except Exception:
             return False
+
+    def propose_bound(self, state, action):
+        from ..base_height_proposals import derive_base_area
+        return derive_base_area(state, action)

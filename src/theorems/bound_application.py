@@ -31,6 +31,8 @@ class BoundAction:
     points: tuple[str, ...] | None = None
     coordinate_ids: tuple[str, ...] | None = None
     coordinate_snapshot: str | None = None
+    base_points: tuple[str, str] | None = None
+    dependency_snapshot: str | None = None
 
 
 @dataclass
@@ -49,6 +51,7 @@ class Proposal:
     distance_snapshots: dict = field(default_factory=dict)
     point_pair_snapshots: dict = field(default_factory=dict)
     coordinate_area_snapshots: dict = field(default_factory=dict)
+    base_height_area_snapshots: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -65,6 +68,11 @@ class TransitionResult:
 
 
 def check_binding(state, action):
+    if action.model_id == 56:
+        from .base_height_proposals import check_base_binding
+        return check_base_binding(state, action)
+    if action.base_points is not None or action.dependency_snapshot is not None:
+        raise TransitionError('inapplicable', 'Base roles only supported by RM56')
     if action.model_id == 58:
         from .coordinate_area_proposals import check_coordinate_area_binding
         return check_coordinate_area_binding(state, action)
@@ -272,6 +280,27 @@ def bound_parameters(state, curve, equation_id):
 
 
 def enumerate_actions(state: TransitionState, model_id: int, mode: str | None = None):
+    if model_id == 56:
+        from src.state.focal_area_facts import FocalAreaQuery
+        from src.state.base_height_area_facts import base_inputs
+        if not isinstance(state.query, FocalAreaQuery) or mode not in (None, 'derive_base_height_area'):
+            return []
+        actions=[]
+        points=tuple(sorted(state.query.points))
+        for line, identity in sorted(state.named_lines.items()):
+            base=identity.endpoints
+            rest=set(points)-set(base)
+            if len(rest)!=1 or not set(base)<=set(points):continue
+            apex=next(iter(rest))
+            for fact in state.equations.values():
+                if fact.owner!=line or fact.role!='line':continue
+                try:
+                    _,_,_,digest=base_inputs(state,points,base,apex,line,fact.fact_id)
+                except TransitionError:
+                    continue
+                actions.append(BoundAction(56,'derive_base_height_area',points=points,base_points=base,
+                    point=apex,line=line,line_equation_id=fact.fact_id,dependency_snapshot=digest))
+        return actions
     if model_id == 58:
         from src.state.focal_area_facts import FocalAreaQuery
         from src.state.coordinate_area_facts import area_inputs
@@ -526,6 +555,11 @@ class BoundApplicator:
                 raise TransitionError('inapplicable', 'Model is not registered')
             # Isolate even a misbehaving proposal method from the caller's state.
             proposal = model.propose_bound(deepcopy(state), action)
+            if action.model_id == 56:
+                from .base_height_proposals import validate_base_proposal
+                validate_base_proposal(state, action, proposal)
+            elif proposal.base_height_area_snapshots:
+                raise TransitionError('inapplicable', 'Base-height evidence only supported by RM56')
             result.read_facts = proposal.read_facts
             result.operations = proposal.operations
             result.candidates = proposal.candidates
@@ -690,6 +724,9 @@ class BoundApplicator:
             changed_reductions = {k: v for k, v in reductions.items() if state.intersection_reductions.get(k) != v}
             changed_coordinates = {p: c for p, c in coordinates.items() if p not in state.coordinates}
             changed_equations = {k: v for k, v in equations.items() if state.equations.get(k) != v}
+            base_snapshots = dict(state.base_height_area_snapshots)
+            base_snapshots.update(proposal.base_height_area_snapshots)
+            changed_base_snapshots = {k:v for k,v in base_snapshots.items() if state.base_height_area_snapshots.get(k)!=v}
             area_snapshots = dict(state.coordinate_area_snapshots)
             for key, evidence in proposal.coordinate_area_snapshots.items():
                 from src.state.coordinate_area_facts import coordinate_area_owner, area_snapshot, verify_area_agreement
@@ -736,10 +773,12 @@ class BoundApplicator:
                     raise TransitionError('conflict', 'Conflicting distance evidence')
                 snapshots[key] = evidence
             changed_snapshots = {k:v for k,v in snapshots.items() if state.distance_snapshots.get(k) != v}
-            if not any((changed_properties, changed_values, changed_constraints, changed_frames, changed_equations, changed_coordinates, changed_reductions, changed_parameterizations, changed_snapshots, changed_pair_snapshots, changed_area_snapshots)):
+            if not any((changed_properties, changed_values, changed_constraints, changed_frames, changed_equations, changed_coordinates, changed_reductions, changed_parameterizations, changed_snapshots, changed_pair_snapshots, changed_area_snapshots, changed_base_snapshots)):
                 result.status = 'no_op'
                 return result
             result.delta = {'properties': changed_properties, 'values': changed_values}
+            if changed_base_snapshots:
+                result.delta['base_height_area_snapshots'] = changed_base_snapshots
             if changed_area_snapshots:
                 result.delta['coordinate_area_snapshots'] = changed_area_snapshots
             if changed_pair_snapshots:
@@ -780,6 +819,7 @@ class BoundApplicator:
                 provenance[coordinate.fact_id] = (*proposal.read_facts, f'action:{result.after_revision}')
             for line in changed_parameterizations:
                 provenance[f'parameterization:{line}'] = (*proposal.read_facts, f'action:{result.after_revision}')
+            state.base_height_area_snapshots = base_snapshots
             state.coordinate_area_snapshots = area_snapshots
             state.point_pair_snapshots = pair_snapshots
             state.distance_snapshots = snapshots

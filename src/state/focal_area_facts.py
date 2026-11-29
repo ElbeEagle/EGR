@@ -50,6 +50,13 @@ def read_area(state,query):
     owners=focal_area_owners(state,query.points)
     if len(owners)>1:return None
     focal=state.properties.get((owners[0],'area')) if owners else None
+    from .base_height_area_facts import base_area_keys, read_base_area
+    base_values=[read_base_area(state,k) for k in base_area_keys(state,query.points)]
+    if any(v is None for v in base_values):return None
+    if base_values:
+        if any(sp.simplify(v-base_values[0])!=0 for v in base_values):return None
+        if focal is not None and sp.simplify(focal-base_values[0])!=0:return None
+        focal=base_values[0]
     key=(coordinate_area_owner(query.points),'area')
     if key in state.properties or key in state.coordinate_area_snapshots:
         coordinate=read_coordinate_area(state,query.points)

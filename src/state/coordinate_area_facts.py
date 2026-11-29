@@ -55,6 +55,13 @@ def read_coordinate_area(state, points):
 
 def verify_area_agreement(state, points, value):
     from .focal_area_facts import focal_area_owners
+    from .base_height_area_facts import base_area_keys, read_base_area
+    for base_key in base_area_keys(state, points):
+        existing = read_base_area(state, base_key)
+        if existing is None:
+            raise TransitionError('inapplicable', 'Base-height evidence missing or stale')
+        if sp.simplify(existing-value) != 0:
+            raise TransitionError('conflict', 'Base-height area disagrees')
     owners = focal_area_owners(state, points)
     if len(owners) > 1:
         raise TransitionError('inapplicable', 'Ambiguous focal area roles')
