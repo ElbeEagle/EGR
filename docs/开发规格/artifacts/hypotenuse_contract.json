@@ -1,0 +1,60 @@
+{
+  "stage": "design_audit_not_rm49_execution",
+  "dataset_sha256": "d28f0a9eb1232e1e1240dab8853421a319a358048014859c1e7e24bedf3df23d",
+  "id": 27,
+  "original_facts": "C: Hyperbola;b: Number;a: Number;G: Line;A: Point;F: Point;B: Point;a>0;b>0;Expression(C) = (-y^2/b^2 + x^2/a^2 = 1);RightFocus(C) = F;PointOnCurve(O, G);Intersection(G, C) = {A, B};Abs(LineSegmentOf(A, F)) = 6;Abs(LineSegmentOf(B, F)) = 8;AngleOf(A, F, B) = pi/2;O: Origin",
+  "original_query": "Eccentricity(C)",
+  "projected_facts": "A: Point;F: Point;B: Point;Abs(LineSegmentOf(A, F)) = 6;Abs(LineSegmentOf(B, F)) = 8;AngleOf(A, F, B) = pi/2",
+  "proposed_query": "Length(LineSegmentOf(A,B))",
+  "result": {
+    "admissible": true,
+    "legs": [
+      "6",
+      "8"
+    ],
+    "leg_keys": [
+      [
+        "A",
+        "F"
+      ],
+      [
+        "B",
+        "F"
+      ]
+    ],
+    "angle_key": [
+      "F",
+      [
+        "A",
+        "B"
+      ]
+    ],
+    "hypotenuse_points": [
+      "A",
+      "B"
+    ],
+    "square": "100",
+    "length": "10",
+    "oracle": "10",
+    "source_refresh_changes_digest": true,
+    "read_facts": [
+      "entity:A",
+      "entity:B",
+      "entity:F",
+      "f3",
+      "f4",
+      "f5"
+    ]
+  },
+  "reversed_reordered_verified": true,
+  "nonright_diagnostic": {
+    "admissible": false,
+    "reason": "not_right_angle"
+  },
+  "current_query_parser": {
+    "parsed": false,
+    "error": "Unsupported or undeclared query target"
+  },
+  "rm49_executed": false,
+  "root_output_diagnostic": "sqrt(2)"
+}
