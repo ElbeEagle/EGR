@@ -1,5 +1,6 @@
 """Object-scoped facts and derived information for bound execution slices."""
 from __future__ import annotations
+from .hypotenuse_facts import SegmentPairLengthQuery, HypotenuseSnapshot, read_segment_pair_length
 from .given_length_facts import GivenSegmentLengthFact, collect_given_lengths
 from .sine_area_facts import SineAreaSnapshot
 from .coordinate_area_facts import CoordinateAreaSnapshot
@@ -160,7 +161,7 @@ class TransitionState:
     symbols: dict[str, sp.Symbol]
     equations: dict[str, EquationFact]
     constraints: dict[str, Any]
-    query: None | sp.Symbol | PointPairDistanceQuery | DirectrixPairQuery | AsymptoteQuery | FocalDistanceQuery | PointLineDistanceQuery | FocusLineDistanceQuery | EccentricityQuery | TangentQuery | ChordLengthQuery | NamedLineQuery
+    query: None | SegmentPairLengthQuery | sp.Symbol | PointPairDistanceQuery | DirectrixPairQuery | AsymptoteQuery | FocalDistanceQuery | PointLineDistanceQuery | FocusLineDistanceQuery | EccentricityQuery | TangentQuery | ChordLengthQuery | NamedLineQuery
     properties: dict[tuple[str, str], sp.Expr] = field(default_factory=dict)
     values: dict[sp.Symbol, sp.Expr] = field(default_factory=dict)
     provenance: dict[str, tuple[str, ...]] = field(default_factory=dict)
@@ -187,6 +188,7 @@ class TransitionState:
     named_intersections: dict[str, NamedIntersection] = field(default_factory=dict)
     slope_sums: dict[str, SlopeSum] = field(default_factory=dict)
 
+    hypotenuse_snapshots: dict[str, HypotenuseSnapshot] = field(default_factory=dict)
     given_lengths: dict[tuple[str, str], GivenSegmentLengthFact] = field(default_factory=dict)
     sine_area_snapshots: dict[tuple[str, str], SineAreaSnapshot] = field(default_factory=dict)
     base_height_area_snapshots: dict[tuple[str, str], BaseHeightAreaSnapshot] = field(default_factory=dict)
@@ -247,6 +249,7 @@ class TransitionState:
         dot_query = re.fullmatch(r'DotProduct\(\s*VectorOf\(\s*(\w+)\s*,\s*(\w+)\s*\)\s*,\s*VectorOf\(\s*(\w+)\s*,\s*(\w+)\s*\)\s*\)', query_text)
         product_query = re.fullmatch(r'\s*([A-Za-z]\w*)\s*\*\s*([A-Za-z]\w*)\s*', query_text)
         midpoint_query = re.fullmatch(r'Coordinate\(MidPoint\(LineSegmentOf\(\s*(\w+)\s*,\s*(\w+)\s*\)\)\)', query_text)
+        segment_pair_length = re.fullmatch(r'Length\(\s*LineSegmentOf\(\s*(\w+)\s*,\s*(\w+)\s*\)\s*\)',query_text)
         segment_length = re.fullmatch(r'Length\(\s*(\w+)\s*\)',query_text)
         perimeter_query=re.fullmatch(r'Perimeter\(TriangleOf\(\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*\)\)',query_text)
         area_query=re.fullmatch(r'Area\(TriangleOf\(\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*\)\)',query_text)
@@ -266,6 +269,10 @@ class TransitionState:
             points=tuple(sorted(perimeter_query.groups()))
             if len(set(points))!=3 or any(entities.get(p)!='Point' for p in points):raise ValueError('Perimeter requires three distinct points')
             target=FocalPerimeterQuery(points)
+        elif segment_pair_length:
+            pair=segment_pair_length.groups()
+            if any(entities.get(p)!='Point' for p in pair):raise ValueError('Declared segment endpoints required')
+            target=SegmentPairLengthQuery(pair)
         elif segment_length:
             if entities.get(segment_length[1])!='LineSegment':raise ValueError('Length requires declared segment')
             target=SegmentLengthQuery(segment_length[1])
@@ -449,7 +456,7 @@ class TransitionState:
             curve_type={'Hyperbola': CurveType.HYPERBOLA, 'Ellipse': CurveType.ELLIPSE, 'Parabola': CurveType.PARABOLA}.get(
                 self.entities.get(curve), CurveType.UNKNOWN),
             query_type=(QueryType.EQUATION if isinstance(self.query, (DirectrixPairQuery, AsymptoteQuery, TangentQuery, NamedLineQuery)) else
-                        QueryType.DISTANCE if isinstance(self.query, (PointPairDistanceQuery, FocalDistanceQuery, PointLineDistanceQuery, FocusLineDistanceQuery, ChordLengthQuery)) else QueryType.VALUE),
+                        QueryType.DISTANCE if isinstance(self.query, (SegmentPairLengthQuery, PointPairDistanceQuery, FocalDistanceQuery, PointLineDistanceQuery, FocusLineDistanceQuery, ChordLengthQuery)) else QueryType.VALUE),
             has_equation=any(f.owner == curve and f.role in ('curve', 'line') for f in self.equations.values()),
             has_asymptote_info=any(f.owner == curve and f.role == 'asymptote' for f in self.equations.values()),
             has_parameters={key for owner, key in self.properties if owner == curve},
@@ -459,6 +466,8 @@ class TransitionState:
 
     def extract_answer(self):
         """No solving during extraction; missing or ambiguous answers stay unresolved."""
+        if isinstance(self.query, SegmentPairLengthQuery):
+            return read_segment_pair_length(self,self.query)
         if isinstance(self.query, PointPairDistanceQuery):
             return read_pair_distance(self, self.query)
         if isinstance(self.query, DirectrixPairQuery):

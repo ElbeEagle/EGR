@@ -51,6 +51,7 @@ class Proposal:
     distance_snapshots: dict = field(default_factory=dict)
     point_pair_snapshots: dict = field(default_factory=dict)
     coordinate_area_snapshots: dict = field(default_factory=dict)
+    hypotenuse_snapshots: dict = field(default_factory=dict)
     sine_area_snapshots: dict = field(default_factory=dict)
     base_height_area_snapshots: dict = field(default_factory=dict)
 
@@ -69,6 +70,9 @@ class TransitionResult:
 
 
 def check_binding(state, action):
+    if action.model_id == 49:
+        from .hypotenuse_proposals import check_hypotenuse_binding
+        return check_hypotenuse_binding(state,action)
     if action.model_id == 57:
         from .sine_area_proposals import check_sine_binding
         return check_sine_binding(state, action)
@@ -284,6 +288,20 @@ def bound_parameters(state, curve, equation_id):
 
 
 def enumerate_actions(state: TransitionState, model_id: int, mode: str | None = None):
+    if model_id == 49:
+        from src.state.hypotenuse_facts import SegmentPairLengthQuery, hypotenuse_inputs
+        if not isinstance(state.query,SegmentPairLengthQuery) or mode not in (None,'derive_hypotenuse'):
+            return []
+        actions=[]
+        for vertex,kind in sorted(state.entities.items()):
+            if kind!='Point' or vertex in state.query.points:continue
+            points=tuple(sorted((*state.query.points,vertex)))
+            try:
+                digest=hypotenuse_inputs(state,points,vertex)[-1]
+            except TransitionError:
+                continue
+            actions.append(BoundAction(49,'derive_hypotenuse',points=points,point=vertex,dependency_snapshot=digest))
+        return actions
     if model_id == 57:
         from src.state.focal_area_facts import FocalAreaQuery
         from src.state.sine_area_facts import sine_inputs
@@ -583,6 +601,11 @@ class BoundApplicator:
                 validate_sine_proposal(state, action, proposal)
             elif proposal.sine_area_snapshots:
                 raise TransitionError('inapplicable', 'Sine area evidence only supported by RM57')
+            if action.model_id == 49:
+                from .hypotenuse_proposals import validate_hypotenuse_proposal
+                validate_hypotenuse_proposal(state,action,proposal)
+            elif proposal.hypotenuse_snapshots:
+                raise TransitionError('inapplicable','Hypotenuse evidence only supported by RM49')
             result.read_facts = proposal.read_facts
             result.operations = proposal.operations
             result.candidates = proposal.candidates
@@ -747,6 +770,9 @@ class BoundApplicator:
             changed_reductions = {k: v for k, v in reductions.items() if state.intersection_reductions.get(k) != v}
             changed_coordinates = {p: c for p, c in coordinates.items() if p not in state.coordinates}
             changed_equations = {k: v for k, v in equations.items() if state.equations.get(k) != v}
+            hypotenuse_snapshots = dict(state.hypotenuse_snapshots)
+            hypotenuse_snapshots.update(proposal.hypotenuse_snapshots)
+            changed_hypotenuse_snapshots = {k:v for k,v in hypotenuse_snapshots.items() if state.hypotenuse_snapshots.get(k)!=v}
             sine_snapshots = dict(state.sine_area_snapshots)
             sine_snapshots.update(proposal.sine_area_snapshots)
             changed_sine_snapshots = {k:v for k,v in sine_snapshots.items() if state.sine_area_snapshots.get(k)!=v}
@@ -799,10 +825,12 @@ class BoundApplicator:
                     raise TransitionError('conflict', 'Conflicting distance evidence')
                 snapshots[key] = evidence
             changed_snapshots = {k:v for k,v in snapshots.items() if state.distance_snapshots.get(k) != v}
-            if not any((changed_properties, changed_values, changed_constraints, changed_frames, changed_equations, changed_coordinates, changed_reductions, changed_parameterizations, changed_snapshots, changed_pair_snapshots, changed_area_snapshots, changed_base_snapshots, changed_sine_snapshots)):
+            if not any((changed_properties, changed_values, changed_constraints, changed_frames, changed_equations, changed_coordinates, changed_reductions, changed_parameterizations, changed_snapshots, changed_pair_snapshots, changed_area_snapshots, changed_base_snapshots, changed_sine_snapshots, changed_hypotenuse_snapshots)):
                 result.status = 'no_op'
                 return result
             result.delta = {'properties': changed_properties, 'values': changed_values}
+            if changed_hypotenuse_snapshots:
+                result.delta['hypotenuse_snapshots'] = changed_hypotenuse_snapshots
             if changed_sine_snapshots:
                 result.delta['sine_area_snapshots'] = changed_sine_snapshots
             if changed_base_snapshots:
@@ -847,6 +875,7 @@ class BoundApplicator:
                 provenance[coordinate.fact_id] = (*proposal.read_facts, f'action:{result.after_revision}')
             for line in changed_parameterizations:
                 provenance[f'parameterization:{line}'] = (*proposal.read_facts, f'action:{result.after_revision}')
+            state.hypotenuse_snapshots = hypotenuse_snapshots
             state.sine_area_snapshots = sine_snapshots
             state.base_height_area_snapshots = base_snapshots
             state.coordinate_area_snapshots = area_snapshots

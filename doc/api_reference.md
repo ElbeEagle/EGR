@@ -299,7 +299,7 @@ DistanceSnapshot保存点线ID、目标坐标ID、依赖摘要和距离；state�
 
 ## RM53数值点对距离
 
-Distance(A,B)在两对象为Point时解析为PointPairDistanceQuery，排序二元组保留重复点；查询只表达目标。BoundAction新增可选points，RM53配合coordinate_ids／coordinate_snapshot绑定双坐标；除RM53／RM56／RM57／RM58外其他模型不得携带points；RM53严格两点。候选由当前点对查询产生。
+Distance(A,B)在两对象为Point时解析为PointPairDistanceQuery，排序二元组保留重复点；查询只表达目标。BoundAction新增可选points，RM53配合coordinate_ids／coordinate_snapshot绑定双坐标；除RM49／RM53／RM56／RM57／RM58外其他模型不得携带points；RM53严格两点。候选由当前点对查询产生。
 
 point_pair_distance计算距离及差分；derive_point_distance提出(owner,'distance')与PointPairDistanceSnapshot，state／Proposal的point_pair_snapshots由应用器原子提交。owner为point_pair:A:B；read_pair_distance核验当前坐标／来源／证据后只读，过期返回None。0合法，不复用RM73非重合资格。见[规格66](../docs/开发规格/66_RM53数值两点距离实现.md)。
 
@@ -311,7 +311,7 @@ BoundAction(58,'derive_coordinate_area',points=三点元组,coordinate_ids=三�
 
 ## RM56底高面积绑定与依赖
 
-BoundAction(56,'derive_base_height_area')使用points排序三顶点、base_points排序底端点、point剩余顶点、line及line_equation_id对应底线，以及dependency_snapshot当前度量摘要。base_points仅RM56支持，dependency_snapshot由RM56／57分别核验，不携带坐标绑定字段；候选要求已提交且新鲜的RM53底长和RM52对应高，枚举不运行依赖模型。
+BoundAction(56,'derive_base_height_area')使用points排序三顶点、base_points排序底端点、point剩余顶点、line及line_equation_id对应底线，以及dependency_snapshot当前度量摘要。base_points仅RM56支持，dependency_snapshot由RM49／56／57分别核验，不携带坐标绑定字段；候选要求已提交且新鲜的RM53底长和RM52对应高，枚举不运行依赖模型。
 
 base_height_area只计算正有限底／高的乘积一半；derive_base_area提出结果及BaseHeightAreaSnapshot。state／Proposal新增base_height_area_snapshots；应用器在任何写入前严格核对完整提案。结果按三角形＋底边隔离，完整重复no_op，缺证据／过期拒绝补造。
 
@@ -324,3 +324,11 @@ base_height_area只计算正有限底／高的乘积一半；derive_base_area提
 BoundAction(57,'derive_sine_area',points=排序三顶点,point=角顶点,dependency_snapshot=摘要)绑定两条邻边及AngleFact；不携带坐标／直线／底边字段。候选仅从当前面积目标及齐备给定边角产生。sine_inputs核验来源、内角范围及已有坐标一致性；不支持RM53派生长度适配。
 
 sine_area计算ab·sin(theta)/2；derive_sine_area提出area及SineAreaSnapshot，state／Proposal的sine_area_snapshots由应用器严格核验并原子提交。结果按三角形＋角顶点隔离，read_area协调RM30／56／57／58；过期或缺证据拒读且不回退，查询不重算面积。见[规格72](../docs/开发规格/72_RM57给定边角面积实现.md)。
+
+## RM49给定直角边求斜边
+
+新增SegmentPairLengthQuery：Length(LineSegmentOf(A,B))仅表示两个不同的已声明Point之间的线段长度目标，无序规范化；独立于Length(H)和Distance(A,B)。初态不从given_lengths直接读取答案。
+
+BoundAction(49,'derive_hypotenuse',points=排序三顶点,point=直角顶点,dependency_snapshot=摘要)要求两条有来源的给定直角边和严格pi/2夹角。given_side_angle_inputs为RM49／57共享核验，原sine_inputs保留包装；hypotenuse_inputs追加目标第三边来源，已有坐标亦纳入摘要。
+
+hypotenuse返回平方和与正根；derive_hypotenuse检查已有目标边和坐标一致性后提出length_sq、length及HypotenuseSnapshot，由应用器严格核验并原子提交。state／Proposal新增hypotenuse_snapshots，结果按目标两点＋直角顶点隔离。只读查询要求同目标全部已提交证据新鲜且一致，不重算、不回退、不写入RM53结果。见[规格74](../docs/开发规格/74_RM49给定直角边求斜边实现.md)。

@@ -190,3 +190,7 @@ class PythagoreanTheorem(TheoremModel):
                 )
         except (ValueError, TypeError):
             pass
+
+    def propose_bound(self, state, action):
+        from ..hypotenuse_proposals import derive_hypotenuse
+        return derive_hypotenuse(state, action)

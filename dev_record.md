@@ -1117,3 +1117,18 @@ Value成功率: 93.0%  ← v1: 90.1%
 - `docs/开发规格/artifacts/hypotenuse_contract.json` → 保存角色键、输入来源、预期平方100和长度10、反序／重排及非直角诊断，标明未执行RM49；辅助坐标只用于审查，不进入求解输入。
 - **效果／验证**：审查通过，ID27投影斜边10；角色反序／重排及非直角拒绝核验通过。拟议点对线段长度查询尚未解析，非RM49执行或原题求解。
 - **下一步／限制**：先查询和直角角色，共享边角核验，再RM49计算／证据／严格提交。运行时未改，历史1123项未重跑，后置范围不变。
+
+## 2026-11-29｜RM49给定两直角边求斜边实现
+
+- **开发记录**：[docs/开发规格/74_RM49给定直角边求斜边实现.md](docs/开发规格/74_RM49给定直角边求斜边实现.md)
+- `src/state/side_angle_facts.py` → 抽提共享边角核验。given_side_angle_inputs读取同三点的两条给定边与夹角，核对角色、来源和已有坐标，返回输入及摘要；不计算面积或斜边。
+- `src/state/sine_area_facts.py` → 保留RM57证据职责。sine_inputs改为调用共享核验的兼容入口，既有面积快照与读取语义不变。
+- `src/state/hypotenuse_facts.py` → 新增线段目标与斜边证据。SegmentPairLengthQuery表示两个不同点间的线段长度目标；hypotenuse_inputs核验直角并将目标第三边来源纳入摘要。HypotenuseSnapshot保存角色、平方与长度；read_segment_pair_length只读核验同目标全部结果，过期／冲突不回退。
+- `src/solver/hypotenuse_operations.py` → 新增公共计算。hypotenuse接收两条正有限数值直角边，返回平方和及唯一正根，不写状态。
+- `src/theorems/hypotenuse_proposals.py` → 新增RM49提案。check_hypotenuse_binding校核角色与摘要；derive_hypotenuse计算后检查已有第三边／目标坐标和同目标结果，提出平方、长度与证据；validate_hypotenuse_proposal严格核验完整负载。
+- `src/state/transition_state.py` → 扩展查询与存储。Length(LineSegmentOf(A,B))解析为无序点对目标，hypotenuse_snapshots保存提交证据，答案读取分派到只读核验；与Length(H)及Distance(A,B)保持独立。
+- `src/theorems/bound_application.py` → 扩展候选与事务。RM49复用points、point及dependency_snapshot绑定三角形与直角顶点；候选由当前目标寻找第三点，Proposal新增斜边证据映射，应用器核验后原子提交并记录delta。
+- `src/theorems/models/model_049.py` → 扩展已有入口。propose_bound调用斜边提案，复用原注册，旧状态接口保留。
+- `tests/test_bound_hypotenuse.py` → 新增45项验证。覆盖ID27、反序／重排、直角资格、目标边／坐标冲突、依赖失效、多顶点结果、严格提交、幂等、只读查询及RM53隔离。
+- **效果／验证**：ID27投影斜边10；本批新增45项，相关回归1168项通过，原RM57兼容。文档链接及diff格式检查通过。
+- **下一步／限制**：回到职责表选有限案例；原题离心率未解，派生长度消费及用户后置范围不变。
