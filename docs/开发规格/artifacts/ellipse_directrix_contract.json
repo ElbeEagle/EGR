@@ -1,0 +1,68 @@
+{
+  "stage": "parameter_replay_and_independent_oracle_not_rm27",
+  "dataset_sha256": "d28f0a9eb1232e1e1240dab8853421a319a358048014859c1e7e24bedf3df23d",
+  "cases": [
+    {
+      "id": 5491,
+      "original_query": "Expression(RightDirectrix(G))",
+      "original_facts": "G: Ellipse;Expression(G) = (x^2/4 + y^2/3 = 1)",
+      "projected_facts": "G: Ellipse;Expression(G) = (x^2/4 + y^2/3 = 1)",
+      "probe": {
+        "query": "Expression(Directrix(G))",
+        "current_parser": {
+          "parsed": false,
+          "error": "Unsupported or undeclared query target"
+        },
+        "executed_models": [
+          3,
+          11
+        ],
+        "axis": "x",
+        "a_sq": "4",
+        "b_sq": "3",
+        "c_sq": "1",
+        "offset": "4",
+        "expected_equations": [
+          "x = -(4)",
+          "x = 4"
+        ],
+        "both_squared_distance_ratios": [
+          "1/4",
+          "1/4"
+        ],
+        "rm27_executed": false
+      }
+    },
+    {
+      "id": 5290,
+      "original_query": "Expression(Directrix(G))",
+      "original_facts": "G: Parabola;Expression(G) = (y = a*x^2);a: Number;a>0;H: Ellipse;Expression(H) = (x^2 + y^2/10 = 1);Focus(G)=OneOf(Focus(H))",
+      "projected_facts": "H: Ellipse;Expression(H) = (x^2 + y^2/10 = 1)",
+      "probe": {
+        "query": "Expression(Directrix(H))",
+        "current_parser": {
+          "parsed": false,
+          "error": "Unsupported or undeclared query target"
+        },
+        "executed_models": [
+          4,
+          11
+        ],
+        "axis": "y",
+        "a_sq": "10",
+        "b_sq": "1",
+        "c_sq": "9",
+        "offset": "10/3",
+        "expected_equations": [
+          "y = -(10/3)",
+          "y = 10/3"
+        ],
+        "both_squared_distance_ratios": [
+          "9/10",
+          "9/10"
+        ],
+        "rm27_executed": false
+      }
+    }
+  ]
+}

@@ -328,3 +328,14 @@
   doi = {10.18653/v1/2023.findings-emnlp.427},
   url = {https://aclanthology.org/2023.findings-emnlp.427/}
 }
+
+@article{duval2006cognitive,
+  title = {A Cognitive Analysis of Problems of Comprehension in a Learning of Mathematics},
+  author = {Duval, Raymond},
+  journal = {Educational Studies in Mathematics},
+  volume = {61},
+  number = {1--2},
+  pages = {103--131},
+  year = {2006},
+  doi = {10.1007/s10649-006-0400-z}
+}
