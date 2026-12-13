@@ -94,7 +94,7 @@ def check_binding(state, action):
         return check_two_point_binding(state, action)
     if action.coordinate_ids is not None or action.coordinate_snapshot is not None:
         raise TransitionError('inapplicable', 'Two-coordinate binding only supported by RM73')
-    if action.model_id == 28:
+    if action.model_id in (27, 28):
         from .directrix_pair_proposals import check_directrix_binding
         return check_directrix_binding(state, action)
     if action.model_id==24:
@@ -372,9 +372,10 @@ def enumerate_actions(state: TransitionState, model_id: int, mode: str | None = 
             except TransitionError:
                 continue
         return actions
-    if model_id == 28:
-        return [BoundAction(28, 'derive_directrix_pair', f.owner, f.fact_id) for f in state.equations.values()
-                if f.role == 'curve' and state.entities.get(f.owner) == 'Hyperbola'
+    if model_id in (27, 28):
+        kind = "Ellipse" if model_id == 27 else "Hyperbola"
+        return [BoundAction(model_id, 'derive_directrix_pair', f.owner, f.fact_id) for f in state.equations.values()
+                if f.role == 'curve' and state.entities.get(f.owner) == kind
                 and mode in (None, 'derive_directrix_pair')]
     if model_id==24:
         return [BoundAction(24,'derive_equal_axis_eccentricity',f.owner,f.fact_id) for f in state.equations.values()
@@ -606,6 +607,9 @@ class BoundApplicator:
                 validate_hypotenuse_proposal(state,action,proposal)
             elif proposal.hypotenuse_snapshots:
                 raise TransitionError('inapplicable','Hypotenuse evidence only supported by RM49')
+            if action.model_id == 27:
+                from .directrix_pair_proposals import validate_directrix_proposal
+                validate_directrix_proposal(state, action, proposal)
             result.read_facts = proposal.read_facts
             result.operations = proposal.operations
             result.candidates = proposal.candidates

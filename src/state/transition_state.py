@@ -255,7 +255,7 @@ class TransitionState:
         area_query=re.fullmatch(r'Area\(TriangleOf\(\s*(\w+)\s*,\s*(\w+)\s*,\s*(\w+)\s*\)\)',query_text)
         focus_asymptote_query=re.fullmatch(r'Distance\(\s*Focus\(\s*(\w+)\s*\)\s*,\s*Asymptote\(\s*(\w+)\s*\)\s*\)',query_text)
         directrix_pair_query = re.fullmatch(r'Expression\(\s*Directrix\(\s*(\w+)\s*\)\s*\)', query_text)
-        if directrix_pair_query and entities.get(directrix_pair_query.group(1)) == 'Hyperbola':
+        if directrix_pair_query and entities.get(directrix_pair_query.group(1)) in ('Ellipse', 'Hyperbola'):
             target = DirectrixPairQuery(directrix_pair_query.group(1))
         elif focus_asymptote_query:
             left,right=focus_asymptote_query.groups()

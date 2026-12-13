@@ -1,6 +1,5 @@
-"""RM28 checks object-scoped sources and proposes two equations atomically."""
+"""RM27/28 check object-scoped sources and proposes two equations atomically."""
 import sympy as sp
-from dataclasses import replace
 from src.solver.transition_primitives import TransitionError
 from src.solver.directrix_pair_operations import directrix_pair
 from src.solver.midpoint_operations import canonical_numeric_line
@@ -8,10 +7,17 @@ from src.state.directrix_pair_query import pair_keys, pair_snapshot
 
 
 def check_directrix_binding(state, action):
-    from .equal_axis_proposals import check_equal_axis_binding
-    if action.mode != 'derive_directrix_pair':
-        raise TransitionError('inapplicable', 'Unsupported RM28 mode')
-    return check_equal_axis_binding(state, replace(action, mode='derive_equal_axis_eccentricity'))
+    kind = {27: 'Ellipse', 28: 'Hyperbola'}.get(action.model_id)
+    fact = state.equations.get(action.equation_id)
+    equations = [f for f in state.equations.values() if f.owner == action.curve and f.role == 'curve']
+    if (kind is None or action.mode != 'derive_directrix_pair' or state.entities.get(action.curve) != kind
+            or fact is None or fact.owner != action.curve or fact.role != 'curve' or len(equations) != 1
+            or any(v is not None for v in (action.line, action.line_equation_id, action.relation_id,
+                action.peer_curve, action.peer_equation_id, action.point, action.coordinate_id,
+                action.point_role, action.incidence_id, action.slope_sum_id, action.points,
+                action.coordinate_ids, action.coordinate_snapshot, action.base_points, action.dependency_snapshot))):
+        raise TransitionError('inapplicable', 'Unique matching conic equation binding required')
+    return fact
 
 
 def derive_directrix_pair(state, action):
@@ -27,7 +33,7 @@ def derive_directrix_pair(state, action):
     if cc is None:
         raise TransitionError('inapplicable', 'Committed c_sq required')
     lines = directrix_pair(state.symbols['x'], state.symbols['y'],
-                          *(v.subs(state.values) for v in (aa, bb, cc)), axis)
+                          *(v.subs(state.values) for v in (aa, bb, cc)), axis, kind=state.entities[action.curve])
     keys = pair_keys(action.curve)
     if any(f.owner == action.curve and f.role == 'directrix' and k not in keys for k, f in state.equations.items()):
         raise TransitionError('inapplicable', 'Ambiguous existing directrix identity')
@@ -45,3 +51,9 @@ def derive_directrix_pair(state, action):
             equations[key] = EquationFact(key, action.curve, 'directrix', line, pair_snapshot(state, action.curve, line))
     return Proposal(equations=equations, read_facts=reads,
                     operations=[{'operation': 'directrix_pair', 'axis': axis, 'equations': lines}])
+
+
+def validate_directrix_proposal(state, action, proposal):
+    """RM27 permits only the complete validated pair, including existing valid sides."""
+    if proposal != derive_directrix_pair(state, action):
+        raise TransitionError('inapplicable', 'Invalid ellipse directrix proposal payload')

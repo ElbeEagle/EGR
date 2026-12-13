@@ -155,3 +155,7 @@ class EllipseDirectrix(TheoremModel):
     def _append_once(self, values, value) -> None:
         if value not in values:
             values.append(value)
+
+    def propose_bound(self, state, action):
+        from ..directrix_pair_proposals import derive_directrix_pair
+        return derive_directrix_pair(state, action)

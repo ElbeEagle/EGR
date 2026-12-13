@@ -332,3 +332,11 @@ sine_area计算ab·sin(theta)/2；derive_sine_area提出area及SineAreaSnapshot�
 BoundAction(49,'derive_hypotenuse',points=排序三顶点,point=直角顶点,dependency_snapshot=摘要)要求两条有来源的给定直角边和严格pi/2夹角。given_side_angle_inputs为RM49／57共享核验，原sine_inputs保留包装；hypotenuse_inputs追加目标第三边来源，已有坐标亦纳入摘要。
 
 hypotenuse返回平方和与正根；derive_hypotenuse检查已有目标边和坐标一致性后提出length_sq、length及HypotenuseSnapshot，由应用器严格核验并原子提交。state／Proposal新增hypotenuse_snapshots，结果按目标两点＋直角顶点隔离。只读查询要求同目标全部已提交证据新鲜且一致，不重算、不回退、不写入RM53结果。见[规格74](../docs/开发规格/74_RM49给定直角边求斜边实现.md)。
+
+## RM27数值椭圆双准线及快照升级
+
+BoundAction(27,'derive_directrix_pair',curve,equation_id)绑定唯一Ellipse原式，要求已提交同来源的框架和a²／b²／c²。directrix_pair(...,kind='Ellipse')检查椭圆参数关系后计算；默认kind='Hyperbola'保持RM28语义。
+
+复用DirectrixPairQuery解析Expression(Directrix(G))，输出完整frozenset；不接方向选择。pair_snapshot将实体类型和生产模型纳入摘要，分别生成RM27／RM28来源前缀。调用签名保留，旧摘要不自动迁移，需由原始事实重放；读取只检查快照和完整性，不计算准线。
+
+derive_directrix_pair组织两条方程及来源，应用器新增RM27完整提案核验。允许有效结果部分补齐和缩放等价保留，缺来源／过期拒绝，错误值回滚。见[规格76](../docs/开发规格/76_RM27数值椭圆双准线实现.md)。

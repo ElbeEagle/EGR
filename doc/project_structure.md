@@ -418,11 +418,23 @@ ID27仅为事实投影，面积24；下一步回到职责表选有限案例，�
 
 ID27投影斜边10，非原题求解；下一步回到职责表选有限案例。见[规格74](../docs/开发规格/74_RM49给定直角边求斜边实现.md)。
 
-## RM27数值椭圆双准线设计入口（待实现）
+## RM27数值椭圆双准线设计入口（最新实现见下节）
 
 复用RM3／4、RM11和RM28双准线架构，新增椭圆资格与RM27生产来源隔离。5491／5290仅投影完整准线集合，见[规格75](../docs/开发规格/75_RM27数值椭圆双准线契约.md)。
 
 - `scripts/audit/ellipse_directrix_contract.py` → 新增选型审查。probe显式回放标准参数及RM11，再独立计算准线并核验双侧焦点／准线距离比；audit按id保存投影、原题和数据哈希，不执行RM27。
 - `docs/开发规格/artifacts/ellipse_directrix_contract.json` → 保存参数链、预期x=±4／y=±10/3、距离比和当前查询缺口，供下一批验收，非原题解答。
 
-下一步先集合查询与类型化快照，再数值提案；当前运行时及API未变。
+选型批次未修改运行时；最新实现见下节。
+
+## RM27数值椭圆双准线已接入
+
+- `src/solver/directrix_pair_operations.py` → 扩展公共双准线计算。directrix_pair新增kind关键字，Ellipse校核a²>b²>0、c²=a²−b²后返回两条轴向直线；默认Hyperbola仍校核c²=a²+b²，不修改状态。
+- `src/state/directrix_pair_query.py` → 扩展集合读取和类型化快照。pair_snapshot将实体类型与生产模型纳入摘要，分别标记RM27／RM28；read_directrix_pair只读完整、新鲜的两条准线并返回无序集合，不推导参数或准线。
+- `src/state/transition_state.py` → 扩展查询解析。Expression(Directrix(...))的集合目标允许Ellipse，复用DirectrixPairQuery；不接RightDirectrix或OneOf选择。
+- `src/theorems/directrix_pair_proposals.py` → 扩展绑定和提案。check_directrix_binding分别核验RM27椭圆／RM28双曲线及允许字段；derive_directrix_pair消费已提交参数，提出两条方程与来源。新增validate_directrix_proposal严格校核RM27完整负载，拒绝缺一条或夹带写入。
+- `src/theorems/bound_application.py` → 扩展候选及提交入口。RM27候选绑定椭圆原式，应用器在写入前检查完整提案，复用事务提交两条准线；部分有效结果补齐、重复幂等、冲突回滚。
+- `src/theorems/models/model_027.py` → 扩展已有模型入口。propose_bound调用双准线提案，复用现有注册；旧状态入口保留。
+- `tests/test_bound_ellipse_directrix.py` → 新增29项验证。覆盖5491／5290投影、轴向／缩放、多曲线及类型隔离、缺来源／过期／冲突、部分补齐、严格负载、退化参数和只读查询；原RM28测试同时验证兼容。
+
+两题为完整准线集合投影，非原题求解。快照格式升级，旧来源需从事实重放；下一步回到职责表选有限案例。见[规格76](../docs/开发规格/76_RM27数值椭圆双准线实现.md)。
