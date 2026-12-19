@@ -1,0 +1,72 @@
+\documentclass[border=1mm]{standalone}
+\input{conicfig}
+% Bars are schematic. They are mutually consistent: score = p * rho^0.5 (lambda = 0.5), then normalized.
+\newcommand{\bits}[3]{\foreach \bv [count=\bn from 0] in #3{\ifnum\bv=1 \filldraw[line width=0.4pt] (#1+\bn*2.7,#2) rectangle ++(2,2);\else\filldraw[line width=0.4pt,fill=white] (#1+\bn*2.7,#2) rectangle ++(2,2);\fi}}
+\newcommand{\micon}[4]{\node[#3,minimum size=2.4mm] (ti) at (#1,#2) {}; \node[#4,minimum size=2.4mm] (tj) at ($(#1,#2)+(6.4,0)$) {};
+  \draw[line width=0.6pt,-{Latex[length=1.3mm,width=1.1mm]}] (ti)--(tj);}
+\begin{document}
+\begin{tikzpicture}
+% ---- input ----
+\node[font=\bfseries\mainf,anchor=base] at (14.5,91) {Input};
+\draw[ln,fill=white,rounded corners=1.5mm] (0,24) rectangle (29,72);
+\node[align=center] at (14.5,65.5) {\textbf{Representation}\\$R_t$};
+\fill[band] (1.5,48.5) rectangle (27.5,60); \fill[band] (1.5,35) rectangle (27.5,46.5);
+\foreach \x in {6,23}{\node[geo,minimum size=4mm] (p) at (\x,56.6) {}; \node[alg,minimum size=3.8mm] (q) at (\x,42.8) {}; \draw[bind] (p)--(q);}
+\draw[ln] (8.1,56.6)--(20.9,56.6);
+\node[font=\itshape\minf] at (14.5,51.2) {geometric}; \node[font=\itshape\minf] at (14.5,37.5) {algebraic};
+\node at (14.5,29.5) {\textbf{Goal} \ $g$};
+% ---- predictor region ----
+\draw[ln,tint,rounded corners=1.5mm] (36,0) rectangle (152,96);
+\node[font=\bfseries\mainf,anchor=base] at (94,91) {Pattern predictor};
+% descriptors
+\draw[ln,fill=white,rounded corners=1.5mm] (39,22) rectangle (63,74);
+\node[align=center] at (51,67.5) {\textbf{Descriptors}\\$\mathbf b_t$};
+\foreach \y/\t/\b in {58/Geometric track/{1,0,1,1,0,0},45.5/Algebraic track/{1,0,0},33/Goal deficit/{0,1,0,0}}{
+ \node[anchor=west,font=\minf] at (41,\y) {\t}; \bits{41.3}{\y-5.2}{\b}}
+\node[font=\minf] at (59.6,53.7) {$\cdots$}; \node[font=\minf] at (51.4,41.2) {$\cdots$}; \node[font=\minf] at (54.2,28.7) {$\cdots$};
+% direction conditions
+\draw[ln,fill=white,rounded corners=1.5mm] (70,38) rectangle (134,87);
+\node[font=\bfseries\subf] at (102,83.3) {Direction conditions: which direction is needed?};
+\node[font=\minf,anchor=east] at (132.5,79) {weight $\rho$};
+\foreach \y/\n/\s/\d/\k/\m/\w/\c in {
+  72.5/G2A/g/a/role or relation/its equation/9.3/black,
+  62.5/A2G/a/g/equation or parameter/identity or role/1.8/weak,
+  52.5/A2A/a/a/equations/{value, roots or range}/2.7/weak,
+  42.8/G2G/g/g/complete set of roles/a simpler relation/1.2/weak}{
+ \ifdim\y pt>70pt \fill[band] (71,\y-4.6) rectangle (133,\y+4.6);\fi
+ \micon{73.5}{\y}{\s}{\d} \node[anchor=west,font=\bfseries\subf] at (82.3,\y) {\n};
+ \node[anchor=west,align=left,font=\minf] at (90.5,\y) {known: \k\\missing: \m};
+ \draw[ln] (122.5,\y-2.6)--(122.5,\y+2.6); \fill[\c] (122.5,\y-1.4) rectangle ++(\w,2.8);}
+\foreach \y in {67.6,57.5,47.6} \draw[line width=0.3pt,weak] (72,\y)--(132,\y);
+% neural ranking
+\draw[ln,fill=white,rounded corners=1.5mm] (70,3) rectangle (134,34);
+\node[font=\bfseries\subf] at (102,30.3) {Neural ranking: which pattern fits?};
+\node[font=\minf,anchor=east] at (132.5,26) {score $p_\omega$};
+\foreach \i/\y in {1/18,2/14,3/10} \coordinate (u\i) at (75,\y);
+\foreach \i/\y in {1/20,2/16,3/12,4/8} \coordinate (v\i) at (82,\y);
+\foreach \i/\y in {1/18,2/14,3/10} \coordinate (z\i) at (89,\y);
+\foreach \i in {1,2,3}\foreach \j in {1,2,3,4}{\draw[line width=0.25pt,weak] (u\i)--(v\j); \draw[line width=0.25pt,weak] (z\i)--(v\j);}
+\foreach \n in {u1,u2,u3,v1,v2,v3,v4,z1,z2,z3} \filldraw[line width=0.5pt,fill=white] (\n) circle (0.95);
+\foreach \y/\n/\s/\d/\w/\c in {22.6/a/a/g/10.2/weak,18.2/b/g/a/9/black,13.8/c/a/a/5.4/weak,9.4/d/g/a/3/black}{
+ \node at (101,\y) {$P_{\n}$}; \micon{106}{\y}{\s}{\d}
+ \draw[ln] (118.5,\y-2)--(118.5,\y+2); \fill[\c] (118.5,\y-1.2) rectangle ++(\w,2.4);}
+\node[font=\minf] at (111.5,5.6) {$\cdots$ \ 80 patterns \ $\cdots$};
+\draw[flow] (91.5,14)--(96.5,14);
+% fusion
+\node[box,minimum width=13.5mm,minimum height=23mm,align=center] (fu) at (143.2,48) {\textbf{Soft}\\\textbf{fusion}\\[1mm]\minf$\log p_\omega$\\\minf$+\,\lambda\log\rho$};
+\draw[flow] (63,48)--(66.5,48)|-(70,62.5); \draw[flow] (63,48)--(66.5,48)|-(70,18.5);
+\draw[flow] (134,66)-|(fu.north); \draw[flow] (134,18.5)-|(fu.south);
+\draw[main] (29,48)--node[above=0.8mm]{$\phi$}(39,48);
+% ---- output ----
+\node[font=\bfseries\mainf,anchor=base] at (173,91) {Output};
+\draw[ln,fill=white,rounded corners=1.5mm] (160,31) rectangle (186,65);
+\node[align=center,font=\bfseries\subf] at (173,61) {Top-$k$ patterns};
+\foreach \y/\r/\n/\s/\d/\w/\c in {54/1/b/g/a/7.1/black,46.5/2/a/a/g/3.5/weak,39/3/d/g/a/2.4/black}{
+ \node at (163.6,\y) {$P_{\n}$}; \micon{168}{\y}{\s}{\d} \draw[ln] (177.2,\y-2)--(177.2,\y+2); \fill[\c] (177.2,\y-1.2) rectangle ++(\w,2.4);}
+\node at (173,34) {$\cdots$};
+\draw[main] (fu.east)--(160,48);
+\node[box,dsh,minimum width=26mm,minimum height=8mm] (ap) at (173,20) {Pattern applicator};
+\node[box,minimum width=26mm,minimum height=10mm] (tr) at (173,5) {Derivation $\tau$:\\direction, pattern};
+\draw[flow] (173,31)--(ap); \draw[flow] (ap)--node[right=0.8mm,font=\minf]{record}(tr);
+\end{tikzpicture}
+\end{document}

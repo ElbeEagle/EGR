@@ -1,0 +1,57 @@
+\documentclass[border=1mm]{standalone}
+\input{conicfig}
+\begin{document}
+\begin{tikzpicture}
+\newcommand{\hd}[1]{{\bfseries\mainf #1}}
+% ---- left: states ----
+\node[font=\bfseries\mainf,anchor=base] at (29,115) {One problem, changing conditions};
+\draw[ln,fill=white,rounded corners=1.5mm] (0,78) rectangle (58,107);
+\draw[ln,fill=white,rounded corners=1.5mm] (0,37) rectangle (58,66);
+\draw[ln,fill=white,rounded corners=1.5mm] (0,17) rectangle (58,25);
+\node at (29,21) {\hd{$R_2$}\quad $m=5$ \ (answer-ready)};
+\foreach \y/\r in {92.5/0,51.5/1}{\node[anchor=west] at (2.5,\y+10.8) {\hd{$R_{\r}$}};}
+\foreach \o in {0,-41}{
+ \node[g] at (5,{97+\o}) {}; \node[anchor=west] at (8.5,{97+\o}) {Line $\ell$ is an asymptote of $G$};
+ \node[a] at (5,{90.5+\o}) {}; \node[anchor=west] at (8.5,{90.5+\o}) {$\frac{x^2}{4}-\frac{y^2}{m^2}=1$,\ \ $5x-2y=0$,\ \ $m>0$};}
+\node[anchor=west] at (2.5,82.5) {\textbf{Missing:} identity of the semi-axes};
+\node[a,fill=black] at (28,62.3) {}; \node[anchor=west] at (31.5,62.3) {New: $a=2$, $b=m$};
+\node[anchor=west] at (2.5,41.5) {\textbf{Missing:} equation that relates $a$, $b$ and $\ell$};
+\draw[main] (29,78)--(29,66); \node[anchor=west] at (31,72) {TP 5: read $a$ and $b$};
+\draw[main] (29,37)--(29,25); \node[anchor=west] at (31,31) {TP 21: $b/a=5/2$};
+% ---- right: direction conditions ----
+\node[font=\bfseries\mainf,anchor=base] at (101.5,115) {Cross the tracks}; \node[font=\bfseries\mainf,anchor=base] at (157.5,115) {Stay on one track};
+\foreach \x/\y/\n/\s/\d/\st in {75/78/A2G/a/g/sel,131/78/A2A/a/a/ln,75/37/G2A/g/a/sel,131/37/G2G/g/g/ln}{
+ \draw[fill=white,\st,rounded corners=1.5mm] (\x,\y) rectangle (\x+53,\y+29);
+ \node[anchor=west] at (\x+3,\y+25) {\hd{\n}}; \ticon{\x+40}{\y+25}{\s}{\d}}
+\newcommand{\cell}[5]{\node[anchor=north west,align=left] at (#1,#2) {\textbf{Known:} #3\\\textbf{Missing:} #4};
+ \node[anchor=north west,align=left,font=\itshape\minf] at (#1,#2-12) {#5};}
+\cell{78}{99.8}{equation or parameter}{identity or role}{axis and semi-axes not identified;\\directrix or focus not yet built}
+\cell{134}{99.8}{equations}{value, roots or range}{two of $a$, $b$, $c$ known; quadratic\\obtained by substitution}
+\cell{78}{58.8}{role or relation}{its equation}{asymptote, tangent, point on curve;\\line meets curve, not substituted}
+\cell{134}{58.8}{complete set of roles}{a simpler relation}{focus, directrix and point on a\\parabola; focal triangle}
+\node[font=\itshape\subf] at (129.5,110) {The needed condition is already known on the algebraic track};
+\node[font=\itshape\subf] at (129.5,69) {The needed condition is already known on the geometric track};
+\draw[main] (58,92.5)--(75,92.5); \draw[main] (58,51.5)--(75,51.5);
+% ---- bottom: decision and execution ----
+\node[box,minimum width=109mm,minimum height=12mm] at (129.5,23) {\mainf Carry a condition from the track where it is \textbf{known}\\\mainf to the track where it is \textbf{missing}};
+\draw[dsh] (0,11.5)--(184,11.5);
+\draw[ln,tint,rounded corners=1.5mm] (0,-24) rectangle (101,7);
+\node[font=\bfseries\mainf,anchor=base] at (50.5,1.8) {When: choose a transformation};
+\draw[ln,fill=white,rounded corners=1.5mm] (111,-24) rectangle (184,7);
+\node[font=\bfseries\mainf,anchor=base] at (147.5,1.8) {How: verify and execute it};
+\node[box,minimum width=21mm,minimum height=12mm] (b) at (13.5,-11) {Descriptors\\$\mathbf b_t$};
+\node[box,minimum width=34mm,minimum height=8mm] (d) at (50,-5) {Direction conditions};
+\node[box,minimum width=34mm,minimum height=8mm] (p) at (50,-17) {Neural ranking};
+\node[circle,draw,ln,fill=white,minimum size=5mm] (f) at (74,-11) {$+$};
+\node[box,minimum width=17mm,minimum height=12mm] (k) at (90,-11) {Top-$k$\\patterns};
+\draw[flow] (b.east)--++(3.5,0)|-(d.west); \draw[flow] (b.east)--++(3.5,0)|-(p.west);
+\draw[flow] (d.east)-|(f.north); \draw[flow] (p.east)-|(f.south); \draw[flow] (f)--(k);
+\node[font=\minf] at (50,-11) {soft fusion};
+\node[box,minimum width=19mm,minimum height=12mm] (bd) at (122.8,-11) {Bind, check,\\execute};
+\node[draw,ln,fill=white,diamond,aspect=1.7,minimum width=25mm,align=center,font=\minf] (v) at (148.3,-11) {Valid and\\unique?};
+\node[box,minimum width=17mm,minimum height=12mm] (w) at (174.2,-11) {Write back,\\refresh $\mathbf b_t$};
+\draw[main] (k.east)--(111,-11); 
+\draw[flow] (bd)--(v); \draw[flow] (v)--node[above=0.7mm,font=\minf]{yes}(w);
+\draw[flow] (v.south)--(148.3,-21.3)-|(bd.south); \node[anchor=west,font=\minf] at (149.8,-21.3) {no: next candidate};
+\end{tikzpicture}
+\end{document}

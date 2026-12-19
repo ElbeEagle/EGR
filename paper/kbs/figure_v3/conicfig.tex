@@ -1,0 +1,26 @@
+% Shared style of Figs. 1-3. Unit: 1 mm at the printed size (full width 180-190 mm).
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,shapes.geometric}
+\definecolor{band}{gray}{0.93}
+\definecolor{weak}{gray}{0.45}
+\newcommand{\mainf}{\fontsize{9}{10.8}\selectfont}
+\newcommand{\subf}{\fontsize{8}{9.6}\selectfont}
+\newcommand{\minf}{\fontsize{7.2}{8.7}\selectfont}
+\tikzset{
+  x=1mm,y=1mm,every node/.style={font=\subf,inner sep=0pt},
+  ln/.style={line width=0.5pt}, dsh/.style={line width=0.5pt,dash pattern=on 2pt off 1.6pt},
+  box/.style={draw,ln,fill=white,rounded corners=1mm,align=center},
+  tint/.style={fill=band}, sel/.style={fill=band,line width=1.1pt},
+  flow/.style={line width=0.7pt,-{Latex[length=2mm,width=1.5mm]}},
+  main/.style={line width=1.2pt,-{Latex[length=2.5mm,width=2mm]}},
+  bind/.style={line width=0.5pt,{Latex[length=1.3mm,width=1.1mm]}-{Latex[length=1.3mm,width=1.1mm]}},
+  geo/.style={circle,draw,line width=0.7pt,fill=white,minimum size=5.4mm},
+  alg/.style={rectangle,draw,line width=0.7pt,fill=white,minimum size=5mm},
+  badge/.style={circle,fill=black,text=white,minimum size=3.6mm,font=\bfseries\minf},
+  g/.style={circle,draw,line width=0.6pt,fill=white,minimum size=2.9mm},
+  a/.style={rectangle,draw,line width=0.6pt,fill=white,minimum size=2.7mm}}
+% \ticon{x}{y}{source shape}{target shape}: g = geometric, a = algebraic
+\newcommand{\ticon}[4]{\node[#3] (ti) at (#1,#2) {}; \node[#4] (tj) at ($(#1,#2)+(8,0)$) {};
+  \draw[line width=0.6pt,-{Latex[length=1.5mm,width=1.2mm]}] (ti)--(tj);}
