@@ -1,8 +1,6 @@
 \documentclass[border=1mm]{standalone}
 \input{conicfig}
-% Binding is drawn as a double line so that it cannot be read as a transformation.
-\tikzset{bindd/.style={{Implies[]}-{Implies[]},double,double distance=0.9mm,line width=0.5pt},
-  alt/.style={line width=0.7pt,weak,dash pattern=on 1.6pt off 1.3pt,-{Latex[length=1.8mm,width=1.4mm]}},
+\tikzset{alt/.style={line width=0.7pt,weak,dash pattern=on 1.6pt off 1.3pt,-{Latex[length=1.8mm,width=1.4mm]}},
   prog/.style={line width=0.4pt,weak,-{Straight Barb[length=0.9mm,width=1.3mm]}}}
 \begin{document}
 \begin{tikzpicture}
@@ -14,7 +12,7 @@
 \foreach \i/\x/\l in {0/51/0,1/71/1,2/91/2,3/111/3,4/131/4,5/150/T}{
  \draw[line width=0.6pt,fill=white,rounded corners=1.5mm] (\x-5,20) rectangle (\x+5,70);
  \node[draw,line width=0.6pt,fill=white,rounded corners=0.8mm,minimum width=8mm,minimum height=5.6mm,font=\fontsize{9.5}{11}\selectfont] (r\i) at (\x,75.6) {$\boldsymbol{R}_{\l}$};
- \node[geo] (g\i) at (\x,59) {\bfseries G}; \node[alg] (a\i) at (\x,31) {\bfseries A}; \draw[bindd] (\x,51)--(\x,39);}
+ \node[geo] (g\i) at (\x,59) {\bfseries G}; \node[alg] (a\i) at (\x,31) {\bfseries A}; \draw[bind] (\x,51)--(\x,39);}
 \draw[line width=0.6pt,rounded corners=1.1mm] (145.8,20.8) rectangle (154.2,69.2);
 \node[font=\minf] at (150,81) {answer-ready};
 % ---- solving direction with pattern names ----
@@ -34,7 +32,7 @@
 \begin{scope}[shift={(0,12)}]
 \node[geo,minimum size=4mm] at (2,0) {\bfseries\minf G}; \node[anchor=base west] at (5.5,-1) {Geometric object};
 \node[alg,minimum size=3.8mm] at (34,0) {\bfseries\minf A}; \node[anchor=base west] at (37.5,-1) {Algebraic expression};
-\draw[bindd] (70,0)--(78,0); \node[anchor=base west] at (80,-1) {Binding on the same object};
+\draw[bind] (70,0)--(78,0); \node[anchor=base west] at (80,-1) {Binding on the same object};
 \draw[main] (120,0)--(127,0); \node[anchor=base west] at (129,-1) {Transformation};
 \draw[alt] (154,0)--(161,0); \node[anchor=base west] at (163,-1) {Alternative};
 \end{scope}

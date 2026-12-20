@@ -1,7 +1,7 @@
 \title{Solving Conic-Section Problems via Predefined Bidirectional Geometry--Algebra Transformation Patterns}
 
 \begin{abstract}
-Automated solving of conic-section problems requires combining geometric reasoning with algebraic computation while producing verifiable derivations. In secondary mathematics, all conic sections are governed by a single geometric constraint: intersecting a plane with a double circular cone. This constraint bounds conic sections to a finite set of algebraic structures and geometric roles, allowing their bidirectional geometry--algebra transformations to be predefined within one unified framework. Meanwhile, the quadratic equations of conic sections yield rich geometric properties while keeping algebraic calculation concise. Yet no single explicit expression unifies these geometric roles and algebraic parameter relations for direct multi-step solving. By analyzing how these problems are solved, we establish a dual-track reasoning perspective. Under this perspective, a derivation unfolds along a geometric track and an algebraic track coupled through four types of bidirectional transformations: G2G, G2A, A2A, and A2G. Existing automated solvers overlook this shared finite constraint and have not systematically investigated when and how to perform geometry--algebra transformations. They either operate within a single track, generate unverified text derivations, or handle geometry and algebra in a heuristic or one-way manner. To address this limitation, we summarize the applicable conditions and transformation rules for the four transformation types and formulate conic-section problem solving as a problem representation evolution process driven by predefined bidirectional geometry--algebra transformation patterns. We implement this formulation in Conic-Solver, a knowledge-based solving algorithm. Conic-Solver adopts a dual-layer problem representation model. The symbolic layer anchors exact algebraic expressions and constraints to geometric objects, whereas the abstract layer summarizes geometric-track cues, algebraic-track progress, and goal deficits through 35 binary descriptors. We construct a pool of 80 predefined geometry--algebra transformation patterns (TPs). Each pattern defines explicit preconditions, a symbolic operation built from shared primitives, and a write-back rule. At each step, a learned pattern predictor ranks candidate patterns from the abstract layer, and a symbolic pattern applicator verifies and executes them on the symbolic layer. Experiments on the Conic10K dataset show that Conic-Solver achieves an answer accuracy of TBD, outperforming large language models and knowledge-based baselines by TBD percentage points. The predefined pattern pool covers TBD of the test problems, and every solution produced by Conic-Solver consists of verified steps.
+Automated solving of conic-section problems requires combining geometric reasoning with algebraic computation while producing verifiable derivations. In secondary mathematics, all conic sections are governed by a single geometric constraint: intersecting a plane with a double circular cone. This constraint bounds conic sections to a finite set of algebraic structures and geometric roles, allowing their bidirectional geometry--algebra transformations to be predefined within one unified framework. Meanwhile, the quadratic equations of conic sections yield rich geometric properties while keeping algebraic calculation concise. However, existing studies lack a unified representation form that connects these geometric roles with algebraic parameter relations for multi-step solving. By analyzing how these problems are solved, we establish a dual-track reasoning perspective. Under this perspective, a derivation unfolds along a geometric track and an algebraic track coupled through four types of bidirectional transformations: G2G, G2A, A2A, and A2G. Existing automated solvers overlook this shared finite constraint and have not systematically investigated when and how to perform geometry--algebra transformations. They either operate within a single track, generate unverified text derivations, or handle geometry and algebra in a heuristic or one-way manner. To address this limitation, we summarize the applicable conditions and transformation rules for the four transformation types and formulate conic-section problem solving as a problem representation evolution process driven by predefined bidirectional geometry--algebra transformation patterns. We implement this formulation in Conic-Solver, a knowledge-based solving algorithm. Conic-Solver adopts a problem representation model that binds exact algebraic expressions and constraints to geometric objects. We construct a pool of 80 predefined geometry--algebra transformation patterns (TPs). Each pattern defines explicit preconditions, a symbolic operation built from shared primitives, and a write-back rule. At each step, a pattern predictor summarizes the current representation and the solving goal through 35 binary descriptors. It uses four direction conditions to weigh which type of transformation is needed, and combines the resulting weights with a neural ranking of the patterns. A symbolic pattern applicator then verifies the ranked candidates and executes the first valid one. Experiments on the Conic10K dataset show that Conic-Solver achieves an answer accuracy of TBD, outperforming large language models and knowledge-based baselines by TBD percentage points. The predefined pattern pool covers TBD of the test problems, and every solution produced by Conic-Solver consists of verified steps.
 \end{abstract}
 
 % Keywords
@@ -19,7 +19,7 @@ Developing an algorithm that solves conic-section problems step by step is an im
 
 A conic-section problem involves ellipses, parabolas, hyperbolas, and circles together with their associated geometric elements and coordinate equations. All conic sections are governed by a single geometric constraint: intersecting a double circular cone with a plane at specific inclination angles relative to the cone axis. This plane inclination directly determines the curve type, the admissible geometric elements, and the parameter relations of the curve equation. Restricted by this single geometric constraint, conic sections admit only a finite set of algebraic forms and geometric structures. By contrast, function problems involve diverse algebraic forms, while geometry problems combine arbitrary shape configurations. Despite the finite algebraic forms and geometric structures of conic sections, existing studies still lack a unified representation form that covers different conic curves and directly connects their algebraic forms with their geometric structures.
 
-It is widely recognized that some mathematical relations are simpler to derive geometrically, whereas others are simpler to compute algebraically. This holds particularly in conic-section problems, where each object carries both a geometric identity and an algebraic expression. Therefore, solving a conic-section problem relies on two distinct yet complementary reasoning tracks: geometric reasoning and algebraic reasoning. Geometric reasoning captures spatial structure and locus properties directly. It reduces computational complexity through curve definitions and symmetry, and it provides the semantic criteria that determine which formulas are valid for a given curve. However, geometric reasoning alone cannot systematically compute unknown parameter values, solve nonlinear systems, or derive parameter intervals. Conversely, algebraic reasoning supports exact quantitative computation through equation solving, Vieta's formulas, and discriminant analysis. Yet standalone algebraic manipulation lacks awareness of geometric roles. Unguided elimination over nonlinear equations causes rapid computational growth and easily omits orientation or domain constraints. Consistent with cognitive research showing that transformation between geometric and algebraic semiotic registers is the central difficulty in analytic geometry~\citep{duval2006cognitive}, we establish a geometry--algebra dual-track reasoning perspective. Under this perspective, conic-section problem solving proceeds along a geometric reasoning track and an algebraic reasoning track. The geometric reasoning track maintains geometric objects, structural roles, and spatial relations. The algebraic reasoning track maintains equations, coordinates, parameters, and quantitative constraints. Each reasoning step either advances within one track or transfers conditions across the two tracks. Specifically, the solving process involves four types of geometry--algebra transformations: deriving new geometric relations from existing ones (G2G), converting geometric conditions into algebraic equations (G2A), computing new algebraic results from existing equations (A2A), and interpreting algebraic results back as geometric objects or attributes (A2G). Since conic sections admit finite algebraic forms and geometric structures, these geometry--algebra transformations are likewise limited and can be systematically predefined.
+It is widely recognized that some mathematical relations are simpler to derive geometrically, whereas others are simpler to compute algebraically. This holds particularly in conic-section problems, where each object carries both a geometric identity and an algebraic expression. Therefore, solving a conic-section problem relies on two distinct yet complementary reasoning tracks: geometric reasoning and algebraic reasoning. Geometric reasoning captures spatial structure and locus properties directly. It reduces computational complexity through curve definitions and symmetry, and it provides the semantic criteria that determine which formulas are valid for a given curve. However, geometric reasoning alone cannot systematically compute unknown parameter values, solve nonlinear systems, or derive parameter intervals. Conversely, algebraic reasoning supports exact quantitative computation through equation solving, Vieta's formulas, and discriminant analysis. Yet standalone algebraic manipulation lacks awareness of geometric roles. Unguided elimination over nonlinear equations causes rapid computational growth and easily omits orientation or domain constraints. Consistent with cognitive research showing that transformation between geometric and algebraic semiotic registers is the central difficulty in analytic geometry~\citep{duval2006cognitive}, we establish a geometry--algebra dual-track reasoning perspective. Under this perspective, conic-section problem solving proceeds along a geometric reasoning track and an algebraic reasoning track. The geometric reasoning track maintains geometric objects, structural roles, and spatial relations. The algebraic reasoning track maintains equations, coordinates, parameters, and quantitative constraints. Each reasoning step either advances within one track or transfers conditions across the two tracks. Specifically, the solving process involves four types of geometry--algebra transformations: deriving new geometric relations from existing ones (G2G), converting geometric conditions into algebraic equations (G2A), computing new algebraic results from existing equations (A2A), and interpreting algebraic equations or results as geometric objects or attributes (A2G). Since conic sections admit finite algebraic forms and geometric structures, these geometry--algebra transformations are likewise limited and can be systematically predefined.
 
 % \begin{figure*}[t]
 % \centering
@@ -34,19 +34,19 @@ Existing approaches have not systematically analyzed this dual-track reasoning p
 
 To overcome these limitations, we formulate conic-section problem solving as the step-by-step evolution of a problem representation. Under the dual-track perspective, this evolution is driven by predefined geometry--algebra transformation patterns. Instead of reducing the problem into a single equation system, the solver builds an initial representation from the given conditions and updates it progressively across both tracks. At each step, the solver applies one pattern to execute a geometry--algebra transformation. Each reasoning step adds new geometric or algebraic conditions toward the solving goal. This process continues until the representation becomes answer-ready, allowing the final answer to be extracted directly without further derivation.
 
-Based on this formulation, we propose Conic-Solver, a knowledge-based framework for solving conic-section problems. To resolve the lack of a unified problem representation, Conic-Solver introduces a dual-layer problem representation model (RM) pairing a symbolic layer with an abstract layer. The symbolic layer anchors algebraic equations, intrinsic parameters, and constraints directly to geometric objects to preserve exact geometry--algebra correspondence. In parallel, the abstract layer projects the symbolic layer and the solving goal into 35 binary descriptors. These descriptors jointly summarize the conditions on the geometric track and the algebraic track. The abstract layer provides the structural conditions necessary to determine the appropriate geometry--algebra transformation pattern at each step. To encode conic-section constraints and transformation operations systematically, we construct a pool of 80 predefined geometry--algebra transformation patterns (TPs). These patterns are derived from senior high school analytic geometry principles and standard reference derivations, spanning G2G, G2A, A2A, and A2G. Each pattern specifies explicit preconditions, a symbolic operation, and a write-back rule. Guided by the applicable conditions of the transformation patterns, Conic-Solver pairs a neural pattern predictor with a symbolic pattern applicator to select and execute transformations step by step. At each step, the pattern predictor reads the geometric and algebraic descriptors on the abstract layer to predict candidate transformation patterns. The pattern applicator then binds each candidate to concrete objects on the symbolic layer, verifies its preconditions, and executes its symbolic operation. Validated results are written back to update the symbolic layer and refresh the abstract layer. Through this iterative loop, Conic-Solver coordinates the geometric track and the algebraic track until the solving goal is resolved.
+Based on this formulation, we propose Conic-Solver, a knowledge-based framework for solving conic-section problems. To resolve the lack of a unified problem representation, Conic-Solver introduces a problem representation model (RM) that covers the four curve types in one structure. The RM binds algebraic equations, intrinsic parameters, and constraints directly to geometric objects, thereby preserving exact geometry--algebra correspondence across both tracks. To encode conic-section constraints and transformation operations systematically, we construct a pool of 80 predefined geometry--algebra transformation patterns (TPs). These patterns are derived from senior high school analytic geometry principles and standard reference derivations, spanning G2G, G2A, A2A, and A2G. Each pattern specifies explicit preconditions, a symbolic operation, and a write-back rule. With the representation and the patterns prepared, Conic-Solver pairs a pattern predictor with a symbolic pattern applicator to select and execute transformations step by step. The pattern predictor determines when each type of transformation is needed. It first summarizes the two tracks and the solving goal through 35 binary descriptors. Four direction conditions then compare what is known with what is missing on the two tracks and assign a weight to each transformation direction. These weights are combined with a neural ranking of the 80 patterns through soft fusion. The predictor can thus use explicit domain knowledge to determine the direction and learned relevance to distinguish patterns within the same direction. The pattern applicator determines how the selected transformation is performed. It binds each candidate to concrete objects, verifies its preconditions, and executes its symbolic operation. Validated results are written back to update the problem representation. Through this iterative loop, Conic-Solver coordinates the geometric track and the algebraic track until the solving goal is resolved.
 
 Conic-Solver is evaluated on conic-section problems from the Conic10K benchmark~\citep{conic10k}. We compare it against closed-source and open-source large language models, a computer-algebra baseline, and knowledge-based baselines including an adaptation of UDfSolver. Experimental results show that Conic-Solver achieves an answer accuracy of TBD, surpassing the strongest baseline by TBD percentage points. Further analyses confirm that the 80 predefined transformation patterns cover TBD of the test problems and that jointly observing geometric and algebraic descriptors supports accurate pattern selection across long derivation chains.
 
 The main contributions of this paper are summarized as follows:
 \begin{enumerate}
 \item We establish a dual-track reasoning perspective for conic-section problem solving and systematically summarize when and how to apply four types of bidirectional geometry--algebra transformations. On this basis, we formalize solving as a problem representation evolution process driven by predefined transformation patterns.
-\item To address the absence of an explicit unified representation for conic sections, we propose a dual-layer problem representation model. Its symbolic layer preserves exact geometry--algebra correspondence, while its abstract layer jointly encodes geometric-track cues, algebraic-track progress, and goal deficits into 35 binary descriptors.
-\item We construct a pool of 80 predefined geometry--algebra transformation patterns across G2G, G2A, A2A, and A2G, and develop Conic-Solver by pairing a learned pattern predictor with a verified pattern applicator to rank, verify, and execute dual-track state updates.
+\item To address the lack of a unified representation form for conic sections, we propose a problem representation model that binds geometric roles and algebraic expressions on shared objects. It preserves exact geometry--algebra correspondence across the geometric and algebraic tracks and records the provenance of every derived condition.
+\item We construct a pool of 80 predefined geometry--algebra transformation patterns across G2G, G2A, A2A, and A2G, and develop Conic-Solver to select and execute them step by step. Its pattern predictor integrates four explicit direction conditions with a neural ranking, so that each selected pattern is accompanied by an interpretable transformation direction. Its pattern applicator verifies every pattern before updating the representation.
 \item Extensive experiments on the Conic10K dataset demonstrate that Conic-Solver outperforms representative large language models and existing knowledge-based solvers in solving accuracy while producing verifiable step-by-step derivations.
 \end{enumerate}
 
-The remainder of this paper is organized as follows. Section~\ref{sec:related_work} reviews related work. Section~\ref{sec:problem_formulation} analyzes the characteristics of conic-section problems and formalizes the dual-track solving principle. Section~\ref{sec:method} presents the dual-layer problem representation model, the transformation pattern pool, the pattern predictor, and the pattern applicator. Section~\ref{sec:algorithm} describes the complete solving algorithm and illustrates how sequential pattern execution solves a problem. Section~\ref{sec:experiments} reports the experimental results. Section~\ref{sec:discussion} discusses the educational value, generalization boundary, and limitations of the method. Section~\ref{sec:conclusion} concludes the paper.
+The remainder of this paper is organized as follows. Section~\ref{sec:related_work} reviews related work. Section~\ref{sec:problem_formulation} analyzes the characteristics of conic-section problems and formalizes the dual-track solving principle. Section~\ref{sec:method} presents the problem representation model, the transformation pattern pool, the pattern predictor, and the pattern applicator. Section~\ref{sec:algorithm} describes the complete solving algorithm and illustrates how sequential pattern execution solves a problem. Section~\ref{sec:experiments} reports the experimental results. Section~\ref{sec:discussion} discusses the educational value, generalization boundary, and limitations of the method. Section~\ref{sec:conclusion} concludes the paper.
 
 
 \section{Related work}
@@ -85,7 +85,7 @@ To integrate domain knowledge with symbolic computation, our group has developed
 
 We later extended this relation-centric methodology to text-diagram function problems, in which functions are compound mathematical objects rather than scalar quantities. For piecewise linear functions, a relation-centric algorithm introduced period relations to represent domain-restricted line segments and developed an equation--function interaction solver~\citep{yu2022func-relation}. Building on that work, UDfSolver addressed six fundamental function types: linear, quadratic, inverse proportional, exponential, logarithmic, and power functions~\citep{xiong2026udfsolver}. UDfSolver introduced a uniform representation model to standardize function attributes and point incidence relations across different function types. It also proposed a decoupled inference strategy that separates a procedural inference layer from a pool of 27 function meta-models. During solving, its procedural layer invokes function meta-models either by matching a predefined inference pathway or by exhaustively traversing the meta-model pool.
 
-Conic-Solver is a natural continuation of this research line toward senior high school analytic geometry, and it inherits the core philosophy of structured state representation and modular knowledge pools. At the same time, conic-section problems introduce three structural challenges that go beyond arithmetic and elementary function problems. First, elementary and general function problems cover diverse analytic classes without a shared geometric constraint, making it difficult to establish a finite, general geometry--algebra correspondence across function types. In conic-section problems, by contrast, all curves share the single geometric constraint of intersecting a plane with a double circular cone. Every conic object carries a geometric identity and an algebraic expression simultaneously, and a single curve is linked to auxiliary geometric entities such as foci, vertices, directrices, asymptotes, focal chords, and tangent lines whose roles and parameters constrain each other across both tracks. Second, whereas elementary function solving requires 27 meta-models and short inference chains, conic-section solving requires 80 predefined geometry--algebra transformation patterns spanning G2G, G2A, A2A, and A2G. Third, because condition combinations in conic-section problems are highly diverse and solution chains are long, neither the predefined pathways nor the exhaustive pool traversal of UDfSolver remains effective. Predefined pathways cannot enumerate all valid multi-step combinations, while exhaustive traversal generates many applicable yet goal-irrelevant conditions. Conic-Solver resolves these challenges by introducing a dual-layer problem representation model and pairing a learned abstract-layer pattern predictor with a verified symbolic-layer pattern applicator.
+Conic-Solver is a natural continuation of this research line toward senior high school analytic geometry, and it inherits the core philosophy of structured state representation and modular knowledge pools. At the same time, conic-section problems introduce three structural challenges that go beyond arithmetic and elementary function problems. First, elementary and general function problems cover diverse analytic classes without a shared geometric constraint, making it difficult to establish a finite, general geometry--algebra correspondence across function types. In conic-section problems, by contrast, all curves share the single geometric constraint of intersecting a plane with a double circular cone. Every conic object carries a geometric identity and an algebraic expression simultaneously, and a single curve is linked to auxiliary geometric entities such as foci, vertices, directrices, asymptotes, focal chords, and tangent lines whose roles and parameters constrain each other across both tracks. Second, whereas elementary function solving requires 27 meta-models and short inference chains, conic-section solving requires 80 predefined geometry--algebra transformation patterns spanning G2G, G2A, A2A, and A2G. Third, because condition combinations in conic-section problems are highly diverse and solution chains are long, neither the predefined pathways nor the exhaustive pool traversal of UDfSolver remains effective. Predefined pathways cannot enumerate all valid multi-step combinations, while exhaustive traversal generates many applicable yet goal-irrelevant conditions. Conic-Solver addresses these challenges with a problem representation model that binds geometric roles to algebraic expressions, a pattern predictor that combines direction conditions with neural ranking, and a pattern applicator that verifies each step.
 
 Table~\ref{tab:related_work_comparison} summarizes how representative solving paradigms compare with Conic-Solver from the dual-track reasoning perspective. Across prior studies, existing systems either remain within a single track, translate diagrams into equations in one direction, embed linear algebraic rules solely as an auxiliary closure within Euclidean proofs, or generate text derivations without an explicit symbolic state. None of these approaches elevates bidirectional geometry--algebra transformation and its triggering conditions to a unified solving principle. Conic-Solver bridges this gap by explicitly representing both tracks, predefining reusable bidirectional transformation patterns, and jointly inspecting geometric and algebraic conditions to execute verified updates.
 
@@ -147,7 +147,7 @@ Large language models~\citep{wei2022chain,conic10k}
  & Explicit conic objects, regimes, and geometric roles
  & Exact equations, intrinsic parameters, and constraints
  & Explicit bidirectional G2G, G2A, A2A, and A2G
- & Joint dual-track abstract selection with symbolic verification \\
+ & Direction conditions and neural ranking over both tracks with symbolic verification \\
 \bottomrule
 \end{tabularx}
 \end{table*}
@@ -226,7 +226,7 @@ Let $\mathcal{C}$ denote a corpus of conic-section problems. The research proble
 
 All conic sections are governed by intersecting a double circular cone with a plane. Let $\alpha$ and $\beta$ denote the cone half-aperture angle and the inclination angle of the cutting plane relative to the cone axis, respectively. When the cutting plane avoids the cone apex, their relation partitions non-degenerate conics into four curve types: a circle ($\beta=90^\circ$), an ellipse ($\alpha<\beta<90^\circ$), a parabola ($\beta=\alpha$), and a hyperbola ($0\le\beta<\alpha$). Each inclination case directly determines the geometric locus properties of the curve and the intrinsic parameters of its equation, as summarized in Table~\ref{tab:conic_objects}. Although distinct inclination angles yield four curve types, all four curves belong to one unified conic family with finite algebraic forms and geometric structures. Within this quadratic domain, the same result can often be derived through either geometric reasoning or algebraic computation with different calculation costs. For instance, computing the focal distance on a parabola from coordinates introduces square roots, whereas applying the geometric definition reduces it to a linear distance to the directrix. Similarly, solving for the intersection coordinates of a chord yields complex square-root expressions, whereas using Vieta's formulas or the point-difference method keeps the calculation concise. Consequently, switching appropriately between geometric reasoning and algebraic computation is essential for solving conic-section problems.
 
-Since every conic object carries both a geometric role and an algebraic expression, solving proceeds along geometric and algebraic tracks. Table~\ref{tab:dual_track} summarizes their operands, strengths, limitations, and mutual dependencies. Consistent with Duval's theory of semiotic registers~\citep{duval2006cognitive}, which distinguishes intra-register treatment from cross-register conversion, each reasoning step either advances within one track or transfers conditions between the two tracks. Table~\ref{tab:projections} formalizes the resulting four types of geometry--algebra transformations: G2G, G2A, A2A, and A2G.
+Since every conic object carries both a geometric role and an algebraic expression, solving proceeds along geometric and algebraic tracks. Table~\ref{tab:dual_track} summarizes their operands, strengths, limitations, and mutual dependencies. Consistent with Duval's theory of semiotic registers~\citep{duval2006cognitive}, which distinguishes intra-register treatment from cross-register conversion, each reasoning step either advances within one track or transfers conditions between the two tracks. Table~\ref{tab:projections} formalizes the resulting four types of geometry--algebra transformations: G2G, G2A, A2A, and A2G. The required type depends on where the available condition lies and where the missing condition should be established. A cross-track transformation is needed when a condition known on one track must be expressed on the other. An intra-track transformation is needed when the missing condition can be derived on the same track.
 
 \begin{table*}[t]
 \centering
@@ -278,8 +278,8 @@ Dependency on the other track
 \addlinespace[3pt]
 \textbf{G2A}: Algebraization
  & Geometry $\rightarrow$ Algebra
- & Identify parameter roles or translate geometric conditions into algebraic relations
- & Substitute the coordinates of a point on a curve into the curve equation, or express the slope of an asymptote as $\pm b/a$. \\
+ & Translate geometric roles and relations into algebraic relations
+ & Substitute the coordinates of a point on a curve into the curve equation, or equate the slope of a given asymptote with $\pm b/a$. \\
 \addlinespace[3pt]
 \textbf{A2A}: Algebraic computation
  & Algebra $\rightarrow$ Algebra
@@ -288,13 +288,13 @@ Dependency on the other track
 \addlinespace[3pt]
 \textbf{A2G}: Geometric interpretation
  & Algebra $\rightarrow$ Geometry
- & Interpret algebraic equations or computed parameters as new geometric objects or attributes
+ & Interpret an algebraic equation or a computed parameter as the identity, attribute, or role of a geometric object
  & Read $x^2=4y$ as an upward-opening parabola with $p=2$, focus $F(0,1)$, and directrix $\mbox{$y=-1$}$. \\
 \bottomrule
 \end{tabularx}
 \end{table*}
 
-Taken together, these characteristics highlight three core requirements for automated conic-section solving. First, the solver needs a representation model that binds geometric roles directly to algebraic expressions across both tracks. Second, the solver should organize recurring geometry--algebra transformations into a pool of predefined patterns. Third, the solver must select an appropriate transformation that advances toward the solving goal while simplifying reasoning and calculations.
+Taken together, these characteristics highlight three core requirements for automated conic-section solving. First, the solver needs a representation model that binds geometric roles directly to algebraic expressions across both tracks. Second, the solver should organize recurring geometry--algebra transformations into a pool of predefined patterns. Third, the solver must determine which transformation is needed at each step, so that the derivation advances toward the solving goal while reasoning and calculations remain simple.
 
 \subsection{Solving principle}
 \label{sec:solving_principle}
@@ -307,179 +307,89 @@ R_0 \xrightarrow{P_0} R_1 \xrightarrow{P_1} \cdots \xrightarrow{P_{T-1}} R_T \xr
 \end{equation}
 where $R_t$ denotes the problem representation after $t$ steps, $P_t$ denotes the transformation pattern applied at step $t$, and $\hat{a}$ denotes the final answer extracted from $R_T$.
 
+Figure~\ref{fig:solving_principle} illustrates this principle. Each problem representation contains a geometric track and an algebraic track, and the two tracks are bound on the same objects. Starting from the initial representation, each pattern either advances within one track or crosses to the other. The solving process is therefore a path over the two tracks. Several transformations may be available at the same step, and the solver needs to select one that contributes to the solving goal. The process ends when the representation becomes answer-ready.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{Figures/fig1_solving_principle.pdf}
+\caption{Dual-track solving principle for conic-section problems. The problem representation evolves from $R_0$ to an answer-ready $R_T$ through a sequence of transformation patterns. Each pattern either advances within one track (G2G, A2A) or crosses the two tracks (A2G, G2A), while algebraic expressions remain bound to their geometric objects. Dashed arrows indicate alternative transformations at the same step. The four steps shown are an illustrative sequence.}
+\label{fig:solving_principle}
+\end{figure*}
+
 
 \section{Conic-Solver}
 \label{sec:method}
 
-This section presents the four core components of Conic-Solver that implement the solving principle in Equation~\eqref{eq:intro_transition}. Section~\ref{sec:method_overview} outlines the overall architecture and the interaction among the four components. Section~\ref{sec:representation} defines the dual-layer problem representation model. Section~\ref{sec:tp_pool} describes the construction and classification of the 80 transformation patterns. Sections~\ref{sec:predictor} and~\ref{sec:applicator} present the pattern predictor and the pattern applicator for step-by-step representation updating.
+This section presents the four core components of Conic-Solver that implement the solving principle in Equation~\eqref{eq:intro_transition}. Section~\ref{sec:method_overview} outlines the overall architecture and the interaction among the four components. Section~\ref{sec:representation} defines the problem representation model. Section~\ref{sec:tp_pool} describes the construction and classification of the 80 transformation patterns. Sections~\ref{sec:predictor} and~\ref{sec:applicator} present the pattern predictor and the pattern applicator for step-by-step representation updating.
 
 \subsection{Overview}
 \label{sec:method_overview}
 
-Implementing the dual-track solving principle in Equation~\eqref{eq:intro_transition} requires resolving the three core challenges identified in Section~\ref{sec:introduction}. To address these challenges, Conic-Solver integrates four core components. First, to overcome the absence of a unified conic representation, the dual-layer problem representation model preserves exact geometry--algebra correspondence on its symbolic layer while jointly summarizing geometric-track cues, algebraic-track progress, and goal deficits on its abstract layer. Second, the transformation pattern pool organizes 80 predefined geometry--algebra transformation patterns spanning G2G, G2A, A2A, and A2G with explicit preconditions and symbolic computation rules. Third, the pattern predictor reads the abstract layer to rank candidate patterns toward the solving goal. Fourth, the pattern applicator binds candidate patterns to concrete objects on the symbolic layer, verifies their preconditions, and executes the corresponding symbolic computation.
+Implementing the dual-track solving principle in Equation~\eqref{eq:intro_transition} requires resolving the three core challenges identified in Section~\ref{sec:introduction}. To address these challenges, Conic-Solver integrates four core components. First, to overcome the lack of a unified representation form, the problem representation model binds geometric conditions and algebraic expressions on shared objects and thus preserves exact geometry--algebra correspondence. Second, the transformation pattern pool organizes 80 predefined geometry--algebra transformation patterns spanning G2G, G2A, A2A, and A2G with explicit preconditions and symbolic computation rules. Third, the pattern predictor determines which transformation direction the current representation needs and ranks candidate patterns toward the solving goal. Fourth, the pattern applicator binds candidate patterns to concrete objects, verifies their preconditions, and executes the corresponding symbolic computation.
 
-Figure~\ref{fig:overview} depicts the iterative workflow among these four components. A central design choice in this workflow is to decouple neural pattern selection from symbolic pattern execution. At each step, the pattern predictor predicts candidate transformation patterns from the abstract layer without being distracted by concrete numerical coefficients. The pattern applicator then evaluates the ranked candidates on the symbolic layer and executes the transformation pattern instance. The updated symbolic layer refreshes the abstract layer for the next iteration. This closed-loop process terminates once the problem representation becomes answer-ready, allowing the final answer to be extracted directly.
+Figure~\ref{fig:overview} depicts one solving step and the interaction among these four components. A central design choice is to decouple pattern prediction from symbolic execution. The pattern predictor operates on abstract descriptors of the current representation, so its decision is not affected by concrete numerical coefficients. The pattern applicator operates on the exact representation, so every executed transformation is mathematically verified. At each step, the predictor proposes a ranked list of candidate patterns. The applicator evaluates these candidates in order and executes the first valid pattern instance. The derived condition is written back to its geometric object, which forms the representation for the next step. This closed-loop process terminates once the problem representation becomes answer-ready, allowing the final answer to be extracted directly.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{Figures/fig2_framework_imagegen_v5.png}
-\caption{Overview of Conic-Solver and its four core components: the dual-layer problem representation model, transformation pattern pool, pattern predictor, and pattern applicator. Initialization constructs the symbolic layer from the given conditions and derives its abstract descriptors using the solving goal. The predictor ranks patterns from the pool of 80 TPs using the abstract layer; the applicator binds and verifies candidate instances against the symbolic layer, executes their operations, and commits derived facts. The updated symbolic layer refreshes the abstract layer for the next selection. Answer-readiness is checked before each iteration; once the goal is satisfied, the solver returns the extracted answer and recorded derivation. Thick arrows emphasize the selection--application--update loop; thinner and dashed arrows show supporting data, control, and knowledge dependencies.}
+\includegraphics[width=\textwidth]{Figures/fig2_overview.pdf}
+\caption{Overview of Conic-Solver, shown as one solving step. The problem representation model binds geometric objects and algebraic expressions along two tracks. The pattern predictor abstracts the current representation into descriptors and combines direction conditions with neural ranking to propose the top-$k$ candidate patterns. The pattern applicator verifies and executes a candidate according to its definition in the transformation-pattern pool and writes the derived condition back. The step repeats until the representation is answer-ready. The example shows a newly derived algebraic condition, whereas other steps may add geometric conditions.}
 \label{fig:overview}
 \end{figure*}
 
 \subsection{Problem representation model}
 \label{sec:representation}
 
-In Conic-Solver, the problem representation model (RM) addresses the unified representation gap analyzed in Section~\ref{sec:characteristics} and fulfills two primary functions during dual-track reasoning. First, it explicitly binds geometric regimes and roles to algebraic expressions on shared objects, preserving exact geometry--algebra correspondence across both tracks. Storing geometric roles separately from algebraic equations disconnects parameters from their geometric objects and impedes bidirectional conversion. Second, to identify which transformation is required next, the representation must expose geometric conditions, algebraic progress, and the unresolved solving goal jointly in a compact form. Consider two intermediate representations that both contain a hyperbola, a line, and a point. When the line serves as an asymptote of the hyperbola, the asymptote slope relation applies. When the line intersects the hyperbola to form a chord bisected at that point, the midpoint-chord relation applies instead. Likewise, even when an asymptote is known geometrically, choosing between parameter extraction (A2G) and slope equation formulation (G2A) depends on whether the semi-axes have already been established on the algebraic track. Raw algebraic equations leave such structural roles implicit in numerical coefficients, whereas a high-level feature summary alone lacks the exact expressions required for symbolic calculation. To support both functions simultaneously, we formalize a dual-layer problem representation model.
+In Conic-Solver, the problem representation model (RM) addresses the unified representation gap analyzed in Section~\ref{sec:characteristics}. During solving, geometric conditions and algebraic expressions are repeatedly derived from each other. If they were stored separately, a computed parameter would lose its connection to the geometric object that it describes. Subsequent steps could then no longer determine which formula applies to this parameter. Geometric roles also need to be recorded explicitly, since an algebraic equation alone does not reveal them. Consider a representation that contains a hyperbola and a line. When the line serves as an asymptote of the hyperbola, the asymptote slope relation applies. When the line intersects the hyperbola to form a chord with a known midpoint, the midpoint-chord relation applies instead. The line equation may take the same form in both cases, yet the required transformations are different. Therefore, we formalize a problem representation model that binds geometric conditions and algebraic expressions on shared objects.
 
 \begin{definition}[Problem representation model]
-At step $t$, the problem representation model (RM) is defined as a pair
+At step $t$, the problem representation model (RM) is defined as a triple
 \begin{equation}
-R_t=\left(R_t^{\mathrm{sym}},R_t^{\mathrm{abs}}\right),
+R_t=\left(\mathcal{O}_t,\mathcal{R}_t,\mathcal{C}_t\right),
 \label{eq:rm}
 \end{equation}
-where $R_t^{\mathrm{sym}}$ denotes the symbolic layer and $R_t^{\mathrm{abs}}$ denotes the abstract layer. The symbolic layer records geometric objects with their algebraic expressions, inter-object geometric relations, and parameter constraints in exact form. The abstract layer consists of a finite set of binary descriptors that summarize the current representation and solving goal for pattern selection.
+where $\mathcal{O}_t$ denotes the set of geometric objects together with their algebraic expressions, $\mathcal{R}_t$ denotes the set of geometric relations between these objects, and $\mathcal{C}_t$ denotes the set of algebraic constraints. All entries are stored in exact symbolic form.
 \label{def:rm}
 \end{definition}
 
-\subsubsection{Symbolic layer}
+The object set is the core of this model. Each object represents a conic curve, a circle, a line, or a point. An object entry consists of a geometric part and an algebraic part. The geometric part stores the object type and its geometric attributes, such as focal orientation. The algebraic part stores the equation, intrinsic parameters, or coordinates of the same object. Since both parts belong to one entry, every symbol retains its geometric identity throughout the solving process. For example, an extracted value $a=2$ is recorded as the semi-axis of a specific hyperbola, so a later step can use it directly in the asymptote relation of that hyperbola.
 
-The symbolic layer records the exact problem conditions required for symbolic computation. Formally, at step $t$, the symbolic layer is structured as a triple $R_t^{\mathrm{sym}}=(\mathcal{O}_t,\mathcal{R}_t,\mathcal{C}_t)$, which organizes established conditions into three categories. The first category consists of geometric objects and their associated algebraic expressions. Each geometric object represents a conic curve, a circle, a line, or a point. Each curve or line object stores its geometric attributes, such as curve type and focal orientation, together with its algebraic expression, whereas each point object stores its symbolic or numerical coordinates. Attaching algebraic expressions and intrinsic parameters directly to their corresponding geometric objects ensures that every symbol retains its geometric identity throughout the solving process. The second category consists of geometric relations between objects. Typical examples include a point lying on a curve, a point serving as a focus of a curve, and a line serving as an asymptote of a hyperbola. The third category consists of algebraic constraints, which record parameter equalities and inequalities such as $m>0$ or $a>b>0$ explicitly.
+The other two sets record conditions that involve several objects or parameters. The relation set stores geometric relations between objects. Typical examples include a point lying on a curve, a point serving as a focus of a curve, and a line serving as an asymptote of a hyperbola. The constraint set stores parameter equalities and inequalities, such as $m>0$ or $a>b>0$.
 
-The initial symbolic layer is constructed directly from the formal problem input. Each given condition is parsed into a geometric object with its algebraic expression, a geometric relation between objects, or an algebraic constraint. For the hyperbola problem in Equation~\eqref{eq:example_problem}, this construction creates a hyperbola object with the equation $x^2/4-y^2/m^2=1$, a line object with the equation $5x-2y=0$ linked to the hyperbola by an asymptote relation, and an algebraic constraint $m>0$. The initial construction records only the stated conditions, ensuring that every subsequent inference step is carried out by a transformation pattern. Furthermore, every item in the symbolic layer stores its provenance, indicating either an initial problem condition or the specific transformation pattern step that derived it. This provenance mechanism ensures complete step-by-step traceability of the final derivation.
+This structure corresponds directly to the dual-track perspective. The geometric parts of the objects and the relation set constitute the geometric track. The algebraic parts of the objects and the constraint set constitute the algebraic track. The shared object entries bind the two tracks. The four types of transformations can therefore be expressed as updates of the same model. G2G and A2A transformations derive new conditions within one track. G2A transformations read geometric conditions and write algebraic relations to the bound objects, whereas A2G transformations read algebraic expressions and write geometric attributes, objects, or relations.
 
-\subsubsection{Abstract layer}
+The initial representation is constructed directly from the formal problem input. Each given condition is parsed into a geometric object with its algebraic expression, a geometric relation between objects, or an algebraic constraint. For the hyperbola problem in Equation~\eqref{eq:example_problem}, this construction creates a hyperbola object with the equation $x^2/4-y^2/m^2=1$, a line object with the equation $5x-2y=0$, an asymptote relation that links the line to the hyperbola, and an algebraic constraint $m>0$. The initial construction records only the stated conditions, ensuring that every subsequent inference step is carried out by a transformation pattern. Furthermore, every item in the RM stores its provenance, indicating either an initial problem condition or the specific transformation pattern step that derived it. This provenance mechanism ensures complete step-by-step traceability of the final derivation.
 
-While the symbolic layer retains full mathematical detail for computation, concrete numerical coefficients vary across problem instances and obscure high-level structural cues. To provide a compact and uniform input for pattern selection, the abstract layer projects the symbolic layer and the solving goal into a finite set of binary descriptors.
-
-\begin{definition}[Abstract descriptor]
-Let $\mathcal{D}=\{d_1,d_2,\ldots,d_{|\mathcal{D}|}\}$ denote a fixed ordered set of binary predicates. Each abstract descriptor $d\in\mathcal{D}$ evaluates whether the current symbolic layer and the solving goal satisfy a specific structural condition, taking values in $\{0,1\}$. At step $t$, the abstract layer is defined through a deterministic projection $\phi$ as
-\begin{equation}
-R_t^{\mathrm{abs}}=\phi\left(R_t^{\mathrm{sym}},g\right)=\left\{d\in\mathcal{D}\mid d\left(R_t^{\mathrm{sym}},g\right)=1\right\}.
-\label{eq:abstract_layer}
-\end{equation}
-\label{def:descriptor}
-\end{definition}
-
-Under this fixed ordering, the abstract layer is encoded as a binary vector $\mathbf{b}_t\in\{0,1\}^{|\mathcal{D}|}$, whose $j$-th entry equals $1$ when $d_j(R_t^{\mathrm{sym}},g)=1$ and $0$ otherwise. To guide transformation selection effectively, this descriptor vector must observe three complementary dimensions simultaneously: geometric-track observation, algebraic-track observation, and goal-deficit observation. Observing geometric roles alone cannot indicate whether intrinsic parameters or line--curve substitutions have already been computed on the algebraic track. Observing algebraic progress alone cannot indicate which curve regime or geometric role validates the next formula. Omitting the goal deficit permits valid updates that do not advance toward the target quantity. Guided by this dual-track requirement and an analysis of the Conic10K corpus, we organize 35 binary descriptors into five functional groups spanning these three observation dimensions, as listed in Table~\ref{tab:descriptors}. Specifically, geometric-track observation comprises curve-type, orientation, and given-role descriptors, where curve equation and given eccentricity also record initial algebraic expressions tied to curve identity. Algebraic-track observation comprises derivation-progress descriptors that track extracted parameters and intermediate algebraic milestones. Goal-deficit observation specifies which target quantity or geometric entity remains unresolved.
-
-\begin{table*}[t]
-\centering
-\small
-\renewcommand{\arraystretch}{1.2}
-\setlength{\tabcolsep}{5pt}
-\caption{The 35 abstract descriptors organized by dual-track observation dimension and five functional groups, together with their roles in dual-track reasoning.}
-\label{tab:descriptors}
-\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.1cm}>{\centering\arraybackslash}p{0.9cm}YY@{}}
-\toprule
-\textbf{Observation dimension} & \textbf{Functional group} & \textbf{Size} & \textbf{Descriptors} & \textbf{Role in dual-track reasoning} \\
-\midrule
-\multirow{3}{*}{\makecell[l]{Geometric-track\\observation\\(19 descriptors)}}
- & Curve type & 5
- & Ellipse; hyperbola; parabola; circle; multiple curves
- & Validate curve-specific parameter relations in G2A and A2A \\
-\cmidrule(lr){2-5}
- & Orientation & 4
- & Foci on the $x$-axis; foci on the $y$-axis; parabola opening along the $x$-axis; parabola opening along the $y$-axis
- & Determine parameter identity assignment and sign conventions in A2G and G2A \\
-\cmidrule(lr){2-5}
- & Given role$^{\dagger}$ & 10
- & Curve equation; focus; point on curve; asymptote; directrix; given eccentricity; chord or intersection; midpoint; tangency; perpendicularity
- & Record established geometric roles and initial algebraic conditions to trigger G2G, G2A, or A2G \\
-\midrule
-\makecell[l]{Algebraic-track\\observation\\(6 descriptors)}
- & Derivation progress & 6
- & Intrinsic parameters extracted; focal parameter $c$ related; line--curve equation substituted; Vieta relations established; discriminant evaluated; target expression formulated
- & Track intermediate algebraic milestones to distinguish consecutive steps and trigger A2A or A2G \\
-\midrule
-\makecell[l]{Goal-deficit\\observation\\(10 descriptors)}
- & Goal deficit & 10
- & Missing eccentricity; missing parameter value; missing curve equation; missing asymptote; missing directrix; missing focus or focal distance; missing length; missing area; missing range or extremum; missing distance, coordinate, or angle
- & Specify the unresolved gap to the solving goal to keep pattern selection goal-directed \\
-\midrule
-\textbf{Total} & \textbf{5 groups} & \textbf{35} & \multicolumn{2}{@{}l}{\footnotesize $^{\dagger}$Curve equation and given eccentricity indicate initial algebraic conditions associated with curve identity.} \\
-\bottomrule
-\end{tabularx}
-\end{table*}
-
-All 35 descriptors are evaluated by deterministic symbolic rules over the symbolic layer and the solving goal. First, the curve-type descriptors inspect the types of geometric objects declared in the symbolic layer. Second, the orientation descriptors inspect either the explicit orientation attribute of a curve or the canonical form of its algebraic equation. For instance, the positive $x^2$ term in $x^2/4-y^2/m^2=1$ directly activates the descriptor for foci on the $x$-axis. Third, the given-role descriptors check which curve equations and inter-object geometric relations have been established, such as an asymptote relation or point-on-curve incidence. Fourth, the goal-deficit descriptors compare the solving goal against the established symbolic entries, evaluating to $1$ while the requested quantity remains undetermined. Fifth, the derivation-progress descriptors check whether specific intermediate algebraic results have been recorded, such as extracted semi-axes, a related focal parameter, or Vieta root relations.
-
-As transformation patterns update the RM step by step, the descriptors change accordingly to reflect the derivation progress. When an A2G pattern establishes a new geometric object such as a focus or a directrix, the corresponding given-role descriptor changes from $0$ to $1$. When an A2G or A2A pattern computes an intermediate algebraic quantity without creating a new geometric object, the corresponding derivation-progress descriptor changes from $0$ to $1$. Consider the three-step sequence (TP 3, TP 11, and TP 13) for finding the eccentricity of an ellipse with foci on the $x$-axis. Initially, the active descriptors indicate an ellipse, foci on the $x$-axis, a curve equation, and a missing eccentricity. Applying TP 3 extracts the semi-axes $a$ and $b$, which activates the intrinsic-parameter descriptor and guides the selection of TP 11. Applying TP 11 computes $c$ via $a^2=b^2+c^2$, which activates the focal-parameter descriptor and guides the selection of TP 13 to evaluate $e=c/a$. Recording $e$ in the symbolic layer then updates the missing-eccentricity descriptor from $1$ to $0$. Through these updates, the five descriptor groups distinguish consecutive problem representations across a multi-step derivation.
-
-Table~\ref{tab:descriptor_tp} illustrates representative descriptor combinations from the corpus alongside their typical transformation patterns. These combinations are not used as a hard-coded lookup table by Conic-Solver; rather, they show how abstract descriptors narrow candidate patterns to a focused subset before exact symbolic verification. In our experiments, these frequent combinations also serve to construct a predefined-pathway baseline for comparison with learned pattern selection.
-
-\begin{table*}[t]
-\centering
-\small
-\renewcommand{\arraystretch}{1.15}
-\setlength{\tabcolsep}{5pt}
-\caption{Representative combinations of abstract descriptors and their corresponding transformation patterns. Pattern identifiers refer to Table~\ref{tab:tp_categories}; arrows indicate typical sequential transitions as derivation-progress descriptors are activated, and commas or ``or'' list alternative candidates at the same step.}
-\label{tab:descriptor_tp}
-\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-\begin{tabularx}{\textwidth}{@{}>{\centering\arraybackslash}p{0.6cm}Yp{4.6cm}@{}}
-\toprule
-\textbf{\#} & \textbf{Descriptor combination in $R_t^{\mathrm{abs}}$} & \textbf{Typical transformation patterns} \\
-\midrule
-\multicolumn{3}{@{}l}{\textit{Parameter and eccentricity solving}} \\
-1 & Ellipse, foci on the $x$-axis, curve equation, missing eccentricity & 3 $\rightarrow$ 11 $\rightarrow$ 13 \\
-2 & Hyperbola, foci on the $x$-axis, curve equation, missing eccentricity & 5 $\rightarrow$ 12 $\rightarrow$ 13 \\
-3 & Hyperbola, curve equation, asymptote, missing parameter value or asymptote & 5 $\rightarrow$ 21 \\
-4 & Hyperbola, asymptote, missing eccentricity & 5 $\rightarrow$ 21 $\rightarrow$ 13 \\
-5 & Hyperbola, given eccentricity, missing parameter value or curve equation & 13 $\rightarrow$ 11, 12, or 21 \\
-6 & Multiple curves, focus & 3 or 5 $\rightarrow$ 11 or 12 \\
-7 & Curve equation, missing length & 3 or 5 $\rightarrow$ 11 or 12 \\
-8 & Foci on the $y$-axis, curve equation & 4 or 6 \\
-\midrule
-\multicolumn{3}{@{}l}{\textit{Parabola and focal-distance relations}} \\
-9 & Parabola opening along the $x$-axis, curve equation, missing directrix or focus & 7 $\rightarrow$ 29 \\
-10 & Parabola, point on curve, missing focal distance & 7 or 9 $\rightarrow$ 2 $\rightarrow$ 29 (or 17) \\
-11 & Ellipse or hyperbola, point on curve, focus, missing length or angle & 0 or 1 \\
-12 & Focus, point on curve, missing area & 30--32, 56 \\
-13 & Asymptote, missing distance & 22, 52 \\
-\midrule
-\multicolumn{3}{@{}l}{\textit{Line--curve intersection and geometric relations}} \\
-14 & Chord or intersection, missing parameter value & 78 $\rightarrow$ 42, 43 \\
-15 & Midpoint, chord or intersection & 44--46, 54 \\
-16 & Chord or intersection, missing range or extremum & 65, 63, 79 \\
-17 & Tangency & 38, 39, 75, 76 \\
-18 & Perpendicularity & 49, 61 \\
-\bottomrule
-\end{tabularx}
-\end{table*}
-
-Iterative updates over this dual-layer representation continue until the solving goal is explicitly resolved.
+The representation is updated step by step until the solving goal is explicitly resolved.
 
 \begin{definition}[Answer-ready representation]
-A problem representation is called answer-ready if the target value, equation, or parameter range specified by the solving goal is explicitly determined in its symbolic layer without unresolved unknowns. Once an answer-ready representation is reached, the final answer is obtained by algebraic normalization alone as $\hat{a}=\mathrm{Extract}(R_T^{\mathrm{sym}},g)$.
+A problem representation is called answer-ready if the target value, equation, or parameter range specified by the solving goal is explicitly determined in the representation without unresolved unknowns. Once an answer-ready representation is reached, the final answer is obtained by algebraic normalization alone as $\hat{a}=\mathrm{Extract}(R_T,g)$.
 \label{def:answer_ready}
 \end{definition}
 
 Procedure~\ref{proc:representation} summarizes the construction of the initial problem representation from the formal input.
 
 \begin{procedure}[t]
-    \caption{Constructing the problem representation model}
+    \caption{Constructing the initial problem representation}
     \label{proc:representation}
     \small
-    \KwInput{conditions $F$, solving goal $g$, descriptor set $\mathcal{D}$}
-    \KwOutput{Initial problem representation model $(R_0^{\mathrm{sym}},R_0^{\mathrm{abs}})$}
+    \KwInput{Initial conditions $F$}
+    \KwOutput{Initial problem representation $R_0=(\mathcal{O}_0,\mathcal{R}_0,\mathcal{C}_0)$}
 
-    $R_0^{\mathrm{sym}} \leftarrow (\varnothing,\varnothing,\varnothing)$\;
-    \textbf{I-1: Symbolic Layer Construction}\;
-    \Tri
+    $(\mathcal{O}_0,\mathcal{R}_0,\mathcal{C}_0) \leftarrow (\varnothing,\varnothing,\varnothing)$\;
     \ForEach{condition $f \in F$}{
-        Parse $f$ into a geometric object with its algebraic expression, a geometric relation, or an algebraic constraint\;
-        Insert the parsed item into $R_0^{\mathrm{sym}}$ and record $f$ as its provenance\;
+        \textbf{I-1: Condition Parsing}\;
+        \Tri Parse $f$ into a geometric object with its algebraic expression, a geometric relation, or an algebraic constraint\;
+        \textbf{I-2: Object Binding}\;
+        \Tri Attach each algebraic expression to the geometric object that it describes\;
+        \Tri Insert the parsed item into $\mathcal{O}_0$, $\mathcal{R}_0$, or $\mathcal{C}_0$ and record $f$ as its provenance\;
     }
-    \textbf{I-2: Abstract Layer Construction}\;
-    \Tri Evaluate descriptor predicates: $R_0^{\mathrm{abs}} \leftarrow \{d \in \mathcal{D} \mid d(R_0^{\mathrm{sym}}, g) = 1\}$\;
-    \Return{$(R_0^{\mathrm{sym}}, R_0^{\mathrm{abs}})$}\;
+    \Return{$R_0=(\mathcal{O}_0,\mathcal{R}_0,\mathcal{C}_0)$}\;
 \end{procedure}
 
 \subsection{Transformation-pattern pool}
 \label{sec:tp_pool}
 
-In Conic-Solver, each step-by-step update of the problem representation is driven by a predefined geometry--algebra transformation pattern (TP). Each TP encapsulates a reusable step across the four transformation types, covering both cross-track conversions (G2A and A2G) and intra-track operations (G2G and A2A). As analyzed in Section~\ref{sec:characteristics}, since the cone intersection constraint restricts conic sections to a finite set of algebraic structures and geometric roles, the recurring bidirectional transformations across all conic types can be systematically predefined within a unified framework. Once the curve type and orientation preconditions required by a step are stated explicitly, the same framework handles ellipses, hyperbolas, parabolas, and circles consistently. By contrast, a standalone algebraic formula, such as $c^2=a^2+b^2$ or $y=\pm(b/a)x$, cannot directly update a problem representation. Specifically, a raw formula leaves unspecified which geometric objects its symbols denote, under what geometric and algebraic preconditions it applies, and which object in the symbolic layer receives the derived condition. To preserve exact geometry--algebra correspondence across updates, we formalize each recurring step as a structured transformation pattern.
+In Conic-Solver, each step-by-step update of the problem representation is driven by a predefined geometry--algebra transformation pattern (TP). Each TP encapsulates a reusable step across the four transformation types, covering both cross-track conversions (G2A and A2G) and intra-track operations (G2G and A2A). As analyzed in Section~\ref{sec:characteristics}, since the cone intersection constraint restricts conic sections to a finite set of algebraic structures and geometric roles, the recurring bidirectional transformations across all conic types can be systematically predefined within a unified framework. Once the curve type and orientation preconditions required by a step are stated explicitly, the same framework handles ellipses, hyperbolas, parabolas, and circles consistently. By contrast, a standalone algebraic formula, such as $c^2=a^2+b^2$ or $y=\pm(b/a)x$, cannot directly update a problem representation. Specifically, a raw formula leaves unspecified which geometric objects its symbols denote, under what geometric and algebraic preconditions it applies, and which object in the representation receives the derived condition. To preserve exact geometry--algebra correspondence across updates, we formalize each recurring step as a structured transformation pattern.
 
 \begin{definition}[Transformation pattern]
 A transformation pattern (TP) is defined as a quadruple
@@ -487,11 +397,11 @@ A transformation pattern (TP) is defined as a quadruple
 P_i=\langle I_i,G_i,A_i,W_i\rangle ,
 \label{eq:tp}
 \end{equation}
-where $I_i$ denotes a unique pattern identifier; $G_i$ denotes the precondition specification declaring the required geometric objects, inter-object relations, prerequisite parameters, and unresolved target quantity; $A_i$ denotes the symbolic operation that instantiates the mathematical relation on the bound objects and computes the result; and $W_i$ denotes the write-back rule that records the derived conditions onto the corresponding objects in the symbolic layer.
+where $I_i$ denotes a unique pattern identifier; $G_i$ denotes the precondition specification declaring the required geometric objects, inter-object relations, prerequisite parameters, and unresolved target quantity; $A_i$ denotes the symbolic operation that instantiates the mathematical relation on the bound objects and computes the result; and $W_i$ denotes the write-back rule that records the derived conditions onto the corresponding objects in the problem representation.
 \label{def:tp}
 \end{definition}
 
-These components govern how a transformation pattern updates the symbolic layer. First, the precondition $G_i$ checks whether the required geometric objects and prerequisite parameters are present, and confirms that the target condition has not yet been established. Second, once the preconditions are satisfied, the symbolic operation $A_i$ performs the mathematical deduction over the bound algebraic expressions. Because different patterns rely on recurring algebraic manipulations, these operations are composed from a small library of shared symbolic primitives built on SymPy~\citep{meurer2017sympy}. These primitives cover expression normalization, substitution, single-variable equation solving, bivariate quadratic elimination, Vieta symmetric reduction, discriminant evaluation, and constraint-based root filtering. Decoupling domain theorem semantics from low-level algebraic routines avoids duplicated implementation, enforces consistent constraint filtering, and simplifies adding new patterns. Third, the write-back rule $W_i$ attaches the computed result back to the bound geometric objects in the symbolic layer as a new attribute, relation, or constraint.
+These components govern how a transformation pattern updates the problem representation. First, the precondition $G_i$ checks whether the required geometric objects and prerequisite parameters are present, and confirms that the target condition has not yet been established. Second, once the preconditions are satisfied, the symbolic operation $A_i$ performs the mathematical deduction over the bound algebraic expressions. Because different patterns rely on recurring algebraic manipulations, these operations are composed from a small library of shared symbolic primitives built on SymPy~\citep{meurer2017sympy}. These primitives cover expression normalization, substitution, single-variable equation solving, bivariate quadratic elimination, Vieta symmetric reduction, discriminant evaluation, and constraint-based root filtering. Decoupling domain theorem semantics from low-level algebraic routines avoids duplicated implementation, enforces consistent constraint filtering, and simplifies adding new patterns. Third, the write-back rule $W_i$ attaches the computed result back to the bound geometric objects as a new attribute, relation, or constraint.
 
 Before constructing the pool of concrete transformation patterns, we clarify when each of the four transformation types should be applied and how it updates the dual-track representation. By analyzing senior high school analytic geometry principles together with standard reference derivations of conic-section problems in the Conic10K training set, we summarize the applicable conditions and core operations of A2G, G2G, G2A, and A2A transformations in Table~\ref{tab:transformation_rules}. Table~\ref{tab:transformation_examples} further presents five concrete examples showing how geometric and algebraic conditions jointly determine the next transformation and its execution.
 
@@ -572,14 +482,16 @@ Line intersecting a conic to form a chord; substituted quadratic equation alread
 
 Guided by these applicable conditions and transformation operations, we construct the predefined transformation pattern pool $\Lambda=\{P_0,\ldots,P_{K-1}\}$ with $K=80$ from senior high school analytic geometry principles and standard reference derivations of conic-section problems in the Conic10K corpus. Each pattern is derived by analyzing the recurring geometry--algebra transitions that bridge the gap between established conditions and the solving goal. Specifically, formalizing a pattern requires answering four construction questions: which geometric objects and conditions make the step applicable, how its parameters are interpreted and computed, what derived conditions are written back to which objects, and what downstream deductions or goal deficits these conditions resolve. Under this formulation, each pattern encapsulates a single theorem-level deduction step, and the pool size of 80 reflects the curriculum scope of conic-section solving rather than a fixed theoretical bound. Two deduction steps are defined as distinct patterns whenever they differ in their geometric preconditions, mathematical relations, or write-back targets. For instance, extracting semi-axes from an ellipse equation with foci on the $x$-axis (TP 3) and with foci on the $y$-axis (TP 4) constitute separate patterns, as they require different focal orientations and assign $a^2$ and $b^2$ to different denominator terms. Likewise, the parameter identity $a^2=b^2+c^2$ for an ellipse (TP 11) and $c^2=a^2+b^2$ for a hyperbola (TP 12) are separated by their curve-type preconditions and algebraic forms.
 
-Following the four types of geometry--algebra transformations in Table~\ref{tab:projections}, each pattern is classified by its dominant transformation direction, even when its execution involves auxiliary algebraic steps. This yields 45 G2A algebraization patterns, 15 A2G geometric interpretation patterns, 10 G2G geometric transformation patterns, and 10 A2A algebraic computation patterns. Within these four classes, the patterns are further grouped into nine functional subcategories according to the geometric roles and algebraic properties they handle. Table~\ref{tab:tp_categories} summarizes this taxonomy together with the occurrence proportions of each class in the training corpus.
+Some patterns can be executed in two modes. The two modes share the same mathematical relation but exchange the known condition and the derived condition. For instance, TP 21 encodes the relation between the asymptotes and the semi-axes of a hyperbola. When the semi-axes are known, TP 21 constructs the asymptote equations, which is an A2G transformation. When an asymptote is given, TP 21 equates its slope with $b/a$, which is a G2A transformation. The directrix patterns TP 27--29 can likewise be executed in both modes. The transformation direction of a solving step is therefore determined by the execution mode of the applied pattern, which in turn depends on the conditions available in the current representation.
+
+Following the four types of geometry--algebra transformations in Table~\ref{tab:projections}, each pattern is classified by its dominant transformation direction, even when its execution involves auxiliary algebraic steps. A pattern with two execution modes is classified by its forward mode, which constructs a geometric role from known parameters. This yields 45 G2A algebraization patterns, 15 A2G geometric interpretation patterns, 10 G2G geometric transformation patterns, and 10 A2A algebraic computation patterns. Within these four classes, the patterns are further grouped into nine functional subcategories according to the geometric roles and algebraic properties they handle. Table~\ref{tab:tp_categories} summarizes this taxonomy together with the occurrence proportions of each class in the training corpus.
 
 \begin{table*}[t]
 \centering
 \footnotesize
 \renewcommand{\arraystretch}{1.1}
 \setlength{\tabcolsep}{4pt}
-\caption{Taxonomy of the 80 transformation patterns, categorized by dominant geometry--algebra transformation type and nine functional subcategories. Corpus share denotes the proportion of pattern occurrences in the training corpus.}
+\caption{Taxonomy of the 80 transformation patterns, categorized by dominant geometry--algebra transformation type and nine functional subcategories. Patterns with two execution modes (TP 21 and TP 27--29) are listed under their forward mode. Corpus share denotes the proportion of pattern occurrences in the training corpus.}
 \label{tab:tp_categories}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.3cm}>{\centering\arraybackslash}p{0.8cm}YY@{}}
@@ -623,75 +535,276 @@ As shown in Table~\ref{tab:tp_categories}, G2A patterns (36.0\%) and A2G pattern
 \subsection{Pattern predictor}
 \label{sec:predictor}
 
-Given the transformation pattern pool, multi-step solving requires identifying which pattern advances the current problem representation toward the solving goal. At an intermediate representation, multiple patterns often satisfy their preconditions simultaneously, yet most of them derive conditions unrelated to the solving goal. Matching predefined inference pathways~\citep{xiong2026udfsolver} cannot cover the diverse condition combinations in conic-section problems, whereas exhaustively traversing the pool executes numerous irrelevant operations across multi-step chains. Therefore, Conic-Solver employs a learned pattern predictor on the abstract layer to rank candidate patterns at each step.
+Given the transformation pattern pool, multi-step solving requires identifying which pattern advances the current problem representation toward the solving goal. At an intermediate representation, multiple patterns often satisfy their preconditions simultaneously, yet most of them derive conditions unrelated to the solving goal. Matching predefined inference pathways~\citep{xiong2026udfsolver} cannot cover the diverse condition combinations in conic-section problems, whereas exhaustively traversing the pool executes numerous irrelevant operations across multi-step chains. Therefore, Conic-Solver employs a pattern predictor to rank candidate patterns at each step.
 
-Within the abstract layer, inspecting geometric-track observation, algebraic-track observation, and goal-deficit observation simultaneously indicates both the applicable domain knowledge and the required transformation direction. When a curve equation is given while the intrinsic parameters or auxiliary geometric roles required by the goal deficit remain absent on the geometric track, the joint descriptors favor A2G patterns to extract parameters or instantiate foci, directrices, and asymptotes. Once the relevant geometric objects and spatial relations are established, curve-type, orientation, and given-role descriptors jointly direct selection toward G2G locus deductions or G2A conversions into metric and slope equations. Conversely, when algebraic-track derivation-progress descriptors indicate established milestones such as extracted semi-axes or substituted line--curve equations, the predictor prioritizes A2A patterns for parameter solving, Vieta reduction, discriminant evaluation, or extremum analysis.
+Pattern prediction involves two questions. The first question is which transformation direction the current representation needs. It can be answered with explicit domain knowledge, since the four transformation types have clear applicable conditions, as summarized in Table~\ref{tab:transformation_rules}. The second question is which concrete pattern should be applied. This question is difficult to answer with explicit conditions alone, since many patterns share the same direction and their suitability depends on diverse combinations of conditions. The pattern predictor therefore combines direction conditions, which address the first question, with a neural ranking, which addresses the second.
 
-Because the abstract layer projects the symbolic state into a compact, semantically aligned binary vector, a lightweight multilayer perceptron suffices to model nonlinear interactions across the five descriptor groups. This design avoids interference from varying numerical coefficients or variable names in raw equations while keeping inference latency low. Formally, at step $t$, the pattern predictor maps the binary descriptor vector to a probability distribution over the transformation pattern pool:
+Figure~\ref{fig:predictor} shows the workflow of the pattern predictor. Its input consists of the current problem representation and the solving goal. The predictor first abstracts this input into binary descriptors. Based on the descriptors, the direction conditions assign a weight to each transformation direction, and a neural network scores each pattern in the pool. Soft fusion then combines the direction weights with the pattern scores. The output is a ranked list of the top-$k$ candidate patterns, which is passed to the pattern applicator.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{Figures/fig3_pattern_predictor.pdf}
+\caption{Workflow of the pattern predictor. The current problem representation and the solving goal are abstracted into binary descriptors. Four direction conditions compare what is known with what is missing on the two tracks and assign a weight to each transformation direction. In parallel, a neural network scores the 80 patterns. Soft fusion combines the two results, so a pattern in a less favored direction is ranked lower but not removed. The direction and the pattern of each verified step are recorded in the derivation. Bar lengths are schematic.}
+\label{fig:predictor}
+\end{figure*}
+
+\subsubsection{Abstract descriptors}
+
+The problem representation retains full mathematical detail for symbolic computation. However, its numerical coefficients and symbol names vary across problem instances and obscure the structural conditions that determine the next transformation. To provide a compact and uniform input for pattern prediction, the predictor first abstracts the problem representation and the solving goal into a finite set of binary descriptors.
+
+\begin{definition}[Abstract descriptor]
+Let $\mathcal{D}=\{d_1,d_2,\ldots,d_{|\mathcal{D}|}\}$ denote a fixed ordered set of binary predicates. Each abstract descriptor $d_j\in\mathcal{D}$ evaluates whether the current problem representation and the solving goal satisfy a specific structural condition. At step $t$, the descriptor vector is obtained through a deterministic abstraction function $\phi$ as
 \begin{equation}
-p_\omega\left(P_i\mid R_t^{\mathrm{abs}}\right)=\operatorname{softmax}_i\left(f_\omega\left(\mathbf{b}_t\right)\right),\qquad i=0,\ldots,K-1,
+\mathbf{b}_t=\phi\left(R_t,g\right)=\left(d_j(R_t,g)\right)_{j=1}^{|\mathcal{D}|},
+\label{eq:descriptor_vector}
+\end{equation}
+where each entry equals $1$ when the corresponding condition is satisfied and $0$ otherwise.
+\label{def:descriptor}
+\end{definition}
+
+To guide pattern prediction effectively, the descriptors must observe three complementary dimensions simultaneously: geometric-track observation, algebraic-track observation, and goal-deficit observation. Observing geometric roles alone cannot indicate whether intrinsic parameters or line--curve substitutions have already been computed on the algebraic track. Observing algebraic progress alone cannot indicate which curve regime or geometric role validates the next formula. Omitting the goal deficit permits valid updates that do not advance toward the target quantity. Guided by this requirement and an analysis of the Conic10K corpus, we organize 35 binary descriptors into five functional groups spanning these three observation dimensions, as listed in Table~\ref{tab:descriptors}. Specifically, geometric-track observation comprises curve-type, orientation, and given-role descriptors, where curve equation and given eccentricity also record initial algebraic expressions tied to curve identity. Algebraic-track observation comprises derivation-progress descriptors that track extracted parameters and intermediate algebraic milestones. Goal-deficit observation specifies which target quantity or geometric entity remains unresolved.
+
+\begin{table*}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{5pt}
+\caption{The 35 abstract descriptors organized by dual-track observation dimension and five functional groups, together with their roles in dual-track reasoning.}
+\label{tab:descriptors}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.1cm}>{\centering\arraybackslash}p{0.9cm}YY@{}}
+\toprule
+\textbf{Observation dimension} & \textbf{Functional group} & \textbf{Size} & \textbf{Descriptors} & \textbf{Role in dual-track reasoning} \\
+\midrule
+\multirow{3}{*}{\makecell[l]{Geometric-track\\observation\\(19 descriptors)}}
+ & Curve type & 5
+ & Ellipse; hyperbola; parabola; circle; multiple curves
+ & Validate curve-specific parameter relations in G2A and A2A \\
+\cmidrule(lr){2-5}
+ & Orientation & 4
+ & Foci on the $x$-axis; foci on the $y$-axis; parabola opening along the $x$-axis; parabola opening along the $y$-axis
+ & Determine parameter identity assignment and sign conventions in A2G and G2A \\
+\cmidrule(lr){2-5}
+ & Given role$^{\dagger}$ & 10
+ & Curve equation; focus; point on curve; asymptote; directrix; given eccentricity; chord or intersection; midpoint; tangency; perpendicularity
+ & Record established geometric roles and initial algebraic conditions to trigger G2G, G2A, or A2G \\
+\midrule
+\makecell[l]{Algebraic-track\\observation\\(6 descriptors)}
+ & Derivation progress & 6
+ & Intrinsic parameters extracted; focal parameter $c$ related; line--curve equation substituted; Vieta relations established; discriminant evaluated; target expression formulated
+ & Track intermediate algebraic milestones to distinguish consecutive steps and trigger A2A or A2G \\
+\midrule
+\makecell[l]{Goal-deficit\\observation\\(10 descriptors)}
+ & Goal deficit & 10
+ & Missing eccentricity; missing parameter value; missing curve equation; missing asymptote; missing directrix; missing focus or focal distance; missing length; missing area; missing range or extremum; missing distance, coordinate, or angle
+ & Specify the unresolved gap to the solving goal to keep pattern selection goal-directed \\
+\midrule
+\textbf{Total} & \textbf{5 groups} & \textbf{35} & \multicolumn{2}{@{}l}{\footnotesize $^{\dagger}$Curve equation and given eccentricity indicate initial algebraic conditions associated with curve identity.} \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+All 35 descriptors are evaluated by deterministic symbolic rules over the problem representation and the solving goal. First, the curve-type descriptors inspect the types of the geometric objects in the representation. Second, the orientation descriptors inspect either the explicit orientation attribute of a curve or the canonical form of its algebraic equation. For instance, the positive $x^2$ term in $x^2/4-y^2/m^2=1$ directly activates the descriptor for foci on the $x$-axis. Third, the given-role descriptors check which curve equations and inter-object geometric relations have been established, such as an asymptote relation or point-on-curve incidence. Fourth, the goal-deficit descriptors compare the solving goal against the established entries, evaluating to $1$ while the requested quantity remains undetermined. Fifth, the derivation-progress descriptors check whether specific intermediate algebraic results have been recorded, such as extracted semi-axes, a related focal parameter, or Vieta root relations.
+
+As transformation patterns update the problem representation step by step, the descriptors change accordingly to reflect the derivation progress. When an A2G pattern establishes a new geometric object such as a focus or a directrix, the corresponding given-role descriptor changes from $0$ to $1$. When an A2G or A2A pattern computes an intermediate algebraic quantity without creating a new geometric object, the corresponding derivation-progress descriptor changes from $0$ to $1$. Consider the three-step sequence (TP 3, TP 11, and TP 13) for finding the eccentricity of an ellipse with foci on the $x$-axis. Initially, the active descriptors indicate an ellipse, foci on the $x$-axis, a curve equation, and a missing eccentricity. Applying TP 3 extracts the semi-axes $a$ and $b$, which activates the intrinsic-parameter descriptor and guides the selection of TP 11. Applying TP 11 computes $c$ via $a^2=b^2+c^2$, which activates the focal-parameter descriptor and guides the selection of TP 13 to evaluate $e=c/a$. Recording $e$ in the problem representation then updates the missing-eccentricity descriptor from $1$ to $0$. Through these updates, the five descriptor groups distinguish consecutive problem representations across a multi-step derivation.
+
+Table~\ref{tab:descriptor_tp} lists representative descriptor combinations from the corpus together with their typical transformation patterns. These combinations show that the abstract descriptors can narrow the pool to a focused subset of candidate patterns before exact symbolic verification. Conic-Solver does not use them as a lookup table, since the possible condition combinations are too diverse to enumerate. In our experiments, they serve to construct a predefined-pathway baseline for comparison with the pattern predictor.
+
+\begin{table*}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{5pt}
+\caption{Representative combinations of abstract descriptors and their corresponding transformation patterns. Pattern identifiers refer to Table~\ref{tab:tp_categories}; arrows indicate typical sequential transitions as derivation-progress descriptors are activated, and commas or ``or'' list alternative candidates at the same step.}
+\label{tab:descriptor_tp}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\begin{tabularx}{\textwidth}{@{}>{\centering\arraybackslash}p{0.6cm}Yp{4.6cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Active abstract descriptors} & \textbf{Typical transformation patterns} \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Parameter and eccentricity solving}} \\
+1 & Ellipse, foci on the $x$-axis, curve equation, missing eccentricity & 3 $\rightarrow$ 11 $\rightarrow$ 13 \\
+2 & Hyperbola, foci on the $x$-axis, curve equation, missing eccentricity & 5 $\rightarrow$ 12 $\rightarrow$ 13 \\
+3 & Hyperbola, curve equation, asymptote, missing parameter value or asymptote & 5 $\rightarrow$ 21 \\
+4 & Hyperbola, asymptote, missing eccentricity & 5 $\rightarrow$ 21 $\rightarrow$ 13 \\
+5 & Hyperbola, given eccentricity, missing parameter value or curve equation & 13 $\rightarrow$ 11, 12, or 21 \\
+6 & Multiple curves, focus & 3 or 5 $\rightarrow$ 11 or 12 \\
+7 & Curve equation, missing length & 3 or 5 $\rightarrow$ 11 or 12 \\
+8 & Foci on the $y$-axis, curve equation & 4 or 6 \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Parabola and focal-distance relations}} \\
+9 & Parabola opening along the $x$-axis, curve equation, missing directrix or focus & 7 $\rightarrow$ 29 \\
+10 & Parabola, point on curve, missing focal distance & 7 or 9 $\rightarrow$ 2 $\rightarrow$ 29 (or 17) \\
+11 & Ellipse or hyperbola, point on curve, focus, missing length or angle & 0 or 1 \\
+12 & Focus, point on curve, missing area & 30--32, 56 \\
+13 & Asymptote, missing distance & 22, 52 \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Line--curve intersection and geometric relations}} \\
+14 & Chord or intersection, missing parameter value & 78 $\rightarrow$ 42, 43 \\
+15 & Midpoint, chord or intersection & 44--46, 54 \\
+16 & Chord or intersection, missing range or extremum & 65, 63, 79 \\
+17 & Tangency & 38, 39, 75, 76 \\
+18 & Perpendicularity & 49, 61 \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsubsection{Direction conditions}
+
+The direction conditions determine which type of transformation is needed at the current step. This decision depends on both tracks jointly. Consider the hyperbola problem in Equation~\eqref{eq:example_problem}, where the asymptote is given from the beginning. In the initial representation, the semi-axes have not been extracted, so the slope of the asymptote cannot yet be related to them. An A2G transformation is needed first to read the semi-axes from the curve equation. Once the semi-axes are available, a G2A transformation converts the same asymptote into the slope equation $m/2=5/2$. The geometric condition is identical at both steps, whereas the required direction changes with the progress on the algebraic track.
+
+This example reflects a general principle. A transformation is needed when the condition that it uses is already known and the condition that it derives is still missing. The tracks on which these two conditions lie determine the transformation direction. Based on this principle, we define one direction condition for each of the four transformation types.
+
+\begin{definition}[Direction condition]
+Let $\delta$ denote one of the four transformation directions, namely G2G, G2A, A2A, and A2G. The direction condition of $\delta$ is a binary predicate $c_\delta(\mathbf{b}_t)\in\{0,1\}$ over the abstract descriptors. It evaluates to $1$ when the descriptors indicate that the condition used by the transformation is known on its source track and the condition to be derived is missing on its target track.
+\label{def:direction_condition}
+\end{definition}
+
+Table~\ref{tab:direction_conditions} presents the four direction conditions. They express the applicable conditions in Table~\ref{tab:transformation_rules} in terms of the abstract descriptors, so each condition can be evaluated deterministically. For instance, the A2G condition holds when a curve equation is recorded while the intrinsic parameters have not been extracted. The G2A condition holds when the curve has been identified and a geometric role or relation is established, but the corresponding algebraic relation has not been formulated.
+
+\begin{table*}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{5pt}
+\caption{The four direction conditions, the descriptors that they examine, and typical situations in which each direction is needed.}
+\label{tab:direction_conditions}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{1.3cm}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{3.1cm}YY@{}}
+\toprule
+Direction & \textbf{Known} & \textbf{Missing} & \textbf{Descriptor evidence} & \textbf{Typical situations} \\
+\midrule
+A2G
+ & Curve equation or intrinsic parameters on the algebraic track
+ & Curve identity or geometric role on the geometric track
+ & Curve equation is active while intrinsic parameters are inactive; or intrinsic parameters are active while the asymptote, directrix, or focus required by the goal is inactive.
+ & Read the semi-axes from a standard equation; construct a directrix from the parameter $p$. \\
+\addlinespace[3pt]
+G2A
+ & Geometric role or relation of an identified curve
+ & Algebraic relation that expresses it
+ & A role such as asymptote, tangency, midpoint, or chord is active, and any given curve equation has been read; the line--curve equation or target expression is inactive.
+ & Equate the slope of a given asymptote with $b/a$; substitute a line into a curve equation. \\
+\addlinespace[3pt]
+A2A
+ & Equations or parameters on the algebraic track
+ & Parameter value, root relation, or range
+ & Intrinsic parameters, the substituted equation, or the target expression is active; the focal parameter, Vieta relations, discriminant, or target value is unresolved.
+ & Compute $c$ from $a$ and $b$; derive root relations from a quadratic equation. \\
+\addlinespace[3pt]
+G2G
+ & Complete set of related geometric roles
+ & Simpler geometric relation for the target
+ & Point on curve and the related focus or directrix are active; a length, angle, or area is missing.
+ & Replace a focal distance with a distance to the directrix; apply the law of cosines to a focal triangle. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Several direction conditions can hold at the same representation. Therefore, the predictor does not select a single direction but assigns a weight to each direction. The values of the four conditions are collected into a condition vector $\mathbf{c}_t\in\{0,1\}^4$. The weights are estimated from the directions taken under the same condition vector in the execution-verified training steps:
+\begin{equation}
+\rho\left(\delta\mid\mathbf{b}_t\right)=\frac{N(\mathbf{c}_t,\delta)+\epsilon}{\sum_{\delta'}\left(N(\mathbf{c}_t,\delta')+\epsilon\right)},
+\label{eq:direction_weight}
+\end{equation}
+where $N(\mathbf{c},\delta)$ denotes the number of training steps with condition vector $\mathbf{c}$ and transformation direction $\delta$, and $\epsilon>0$ is a smoothing constant. One direction receives a dominant weight when the conditions clearly indicate it. The weights are distributed over several directions when more than one transformation is plausible. Owing to the smoothing constant, every direction retains a positive weight.
+
+\subsubsection{Neural ranking}
+
+The direction conditions narrow the choice of transformation type, but they do not distinguish the patterns that share the same direction. The neural ranking addresses this problem by learning pattern relevance from solved problems. Since the abstract descriptors form a compact and semantically aligned binary vector, a lightweight multilayer perceptron suffices to model nonlinear interactions across the five descriptor groups. This design avoids interference from varying numerical coefficients or variable names in raw equations while keeping inference latency low. Formally, at step $t$, the neural network maps the descriptor vector to a probability distribution over the transformation pattern pool:
+\begin{equation}
+p_\omega\left(P_i\mid\mathbf{b}_t\right)=\operatorname{softmax}_i\left(f_\omega\left(\mathbf{b}_t\right)\right),\qquad i=0,\ldots,K-1,
 \label{eq:predictor}
 \end{equation}
-where $\mathbf{b}_t\in\{0,1\}^{|\mathcal{D}|}$ is the descriptor vector at step $t$ and $f_\omega$ denotes a multilayer perceptron parameterized by $\omega$. Each predicted probability estimates the relevance of the corresponding pattern for resolving the remaining goal deficit. Rather than committing solely to the top-ranked pattern, the predictor outputs the top-$k$ patterns in descending order of predicted probability and passes this candidate list to the pattern applicator.
+where $f_\omega$ denotes a multilayer perceptron parameterized by $\omega$. Each predicted probability estimates the relevance of the corresponding pattern for resolving the remaining goal deficit.
 
-The predictor is trained on verified representation--pattern pairs constructed from the Conic10K training corpus. Although each training problem provides a sequence of pattern identifiers extracted from its reference solution, written derivations occasionally omit intermediate parameter-extraction steps. Training directly on raw annotations would supervise the predictor to propose patterns whose symbolic preconditions are not yet satisfied. To eliminate this mismatch, we replay each annotated pattern sequence from the initial problem representation through the pattern applicator. An annotated step is retained as a training sample only when the pattern applicator verifies its preconditions on the symbolic layer and commits a valid update. The network parameters are optimized over all retained samples by minimizing the cross-entropy loss
+The network is trained on verified descriptor--pattern pairs constructed from the Conic10K training corpus. Although each training problem provides a sequence of pattern identifiers extracted from its reference solution, written derivations occasionally omit intermediate parameter-extraction steps. Training directly on raw annotations would supervise the network to propose patterns whose symbolic preconditions are not yet satisfied. To eliminate this mismatch, we replay each annotated pattern sequence from the initial problem representation through the pattern applicator. An annotated step is retained as a training sample only when the pattern applicator verifies its preconditions on the problem representation and commits a valid update. The direction of the executed mode is recorded for each retained step and provides the counts in Equation~\eqref{eq:direction_weight}. The network parameters are optimized over all retained samples by minimizing the cross-entropy loss
 \begin{equation}
-\mathcal{L}(\omega)=-\sum_{\left(R_t^{\mathrm{abs}},P_t^{\star}\right)\in\mathcal{T}}\log p_\omega\left(P_t^{\star}\mid R_t^{\mathrm{abs}}\right),
+\mathcal{L}(\omega)=-\sum_{\left(\mathbf{b}_t,P_t^{\star}\right)\in\mathcal{T}}\log p_\omega\left(P_t^{\star}\mid\mathbf{b}_t\right),
 \label{eq:predictor_loss}
 \end{equation}
-where $\mathcal{T}$ denotes the set of execution-verified training pairs and $P_t^{\star}$ denotes the verified pattern at step $t$. Through execution-verified replay, the predictor learns to prioritize patterns that are both goal-directed and executable under the current representation.
+where $\mathcal{T}$ denotes the set of execution-verified training pairs and $P_t^{\star}$ denotes the verified pattern at step $t$. Through execution-verified replay, the network learns to prioritize patterns that are both goal-directed and executable under the current representation.
+
+\subsubsection{Soft fusion}
+
+Soft fusion combines the direction weights with the neural scores into one ranking. A simple alternative is to use the direction conditions as a filter and discard every pattern outside the favored direction. This alternative is unreliable, since one representation may admit valid steps in more than one direction. Soft fusion avoids this problem by adjusting the ranking without removing any pattern. The fused score of a pattern is defined as
+\begin{equation}
+s_t\left(P_i\right)=\log p_\omega\left(P_i\mid\mathbf{b}_t\right)+\lambda\log\rho\left(\delta_i\mid\mathbf{b}_t\right),
+\label{eq:fusion}
+\end{equation}
+where $\delta_i$ denotes the transformation direction of the pattern at the current step and $\lambda\ge 0$ controls the influence of the direction conditions. For a pattern with two execution modes, the abstract descriptors determine which mode applies and therefore which direction is used. Setting $\lambda=0$ reduces the predictor to pure neural ranking. The value of $\lambda$ is selected on the development set.
+
+The predictor sorts all patterns by their fused scores and outputs the top-$k$ patterns together with their transformation directions. Passing several candidates to the pattern applicator allows the solver to continue when the first candidate fails symbolic verification. Once a candidate is applied, its direction is recorded in the derivation together with the pattern and its object binding. Each step of the derivation therefore shows both the applied pattern and the reason for choosing its direction. Procedure~\ref{proc:predictor} summarizes the prediction process.
+
+\begin{procedure}[t]
+    \caption{Predicting candidate transformation patterns}
+    \label{proc:predictor}
+    \small
+    \KwInput{Problem representation $R_t$, solving goal $g$, pattern pool $\Lambda$, trained network $p_\omega$, direction weights $\rho$, fusion coefficient $\lambda$, candidate size $k$}
+    \KwOutput{Ranked candidate list $\mathcal{Q}_t$ with transformation directions}
+    \textbf{II-1: Descriptor Abstraction}\;
+    \Tri Compute the descriptor vector $\mathbf{b}_t \leftarrow \phi(R_t,g)$\;
+    \textbf{II-2: Direction Weighting}\;
+    \Tri Evaluate the four direction conditions on $\mathbf{b}_t$ and obtain $\rho(\delta\mid\mathbf{b}_t)$ for each direction $\delta$\;
+    \textbf{II-3: Neural Ranking}\;
+    \Tri Compute $p_\omega(P_i\mid\mathbf{b}_t)$ for all $P_i\in\Lambda$\;
+    \textbf{II-4: Soft Fusion}\;
+    \Tri \ForEach{pattern $P_i \in \Lambda$}{
+        Determine the direction $\delta_i$ of $P_i$ from $\mathbf{b}_t$\;
+        $s_t(P_i) \leftarrow \log p_\omega(P_i\mid\mathbf{b}_t)+\lambda\log\rho(\delta_i\mid\mathbf{b}_t)$\;
+    }
+    \Return{the top-$k$ pairs $(P_i,\delta_i)$ in descending order of $s_t(P_i)$ as $\mathcal{Q}_t$}\;
+\end{procedure}
 
 \subsection{Pattern applicator}
 \label{sec:applicator}
 
-Since the pattern predictor operates solely on binary abstract descriptors, it neither inspects exact algebraic expressions nor specifies concrete object bindings. Consequently, a top-ranked candidate pattern may still lack an exact symbolic prerequisite or admit multiple candidate bindings when the representation contains several curves, lines, or points. Thus, Conic-Solver pairs the pattern predictor with a symbolic pattern applicator that instantiates, verifies, and executes candidate patterns on the symbolic layer.
+Since the pattern predictor operates solely on binary abstract descriptors, it neither inspects exact algebraic expressions nor specifies concrete object bindings. Consequently, a top-ranked candidate pattern may still lack an exact symbolic prerequisite or admit multiple candidate bindings when the representation contains several curves, lines, or points. Thus, Conic-Solver pairs the pattern predictor with a symbolic pattern applicator that instantiates, verifies, and executes candidate patterns on the exact problem representation.
 
 \begin{definition}[Pattern instance and representation update]
-Given a transformation pattern $P_i=\langle I_i,G_i,A_i,W_i\rangle$, a pattern instance is defined as a pair $(P_i,\theta)$, where $\theta$ denotes an object binding that maps the object roles declared in $G_i$ to concrete objects in $R_t^{\mathrm{sym}}$. Applying $(P_i,\theta)$ to $R_t$ defines the symbolic update operator
+Given a transformation pattern $P_i=\langle I_i,G_i,A_i,W_i\rangle$, a pattern instance is defined as a pair $(P_i,\theta)$, where $\theta$ denotes an object binding that maps the object roles declared in $G_i$ to concrete objects in $R_t$. Applying $(P_i,\theta)$ to $R_t$ defines the update operator
 \begin{equation}
 \mathrm{Apply}\left(R_t,P_i,\theta\right)=
 \begin{cases}
-W_i\left(A_i\left(R_t^{\mathrm{sym}},\theta\right),R_t^{\mathrm{sym}}\right) & \text{if } G_i\left(R_t^{\mathrm{sym}},\theta\right)=1\text{ and }A_i\left(R_t^{\mathrm{sym}},\theta\right)\text{ is valid},\\
+W_i\left(A_i\left(R_t,\theta\right),R_t\right) & \text{if } G_i\left(R_t,\theta\right)=1\text{ and }A_i\left(R_t,\theta\right)\text{ is valid},\\
 \bot & \text{otherwise}.
 \end{cases}
 \label{eq:apply}
 \end{equation}
-When $\mathrm{Apply}(R_t,P_i,\theta)\neq\bot$, its output forms the updated symbolic layer $R_{t+1}^{\mathrm{sym}}$, and the updated abstract layer is obtained as $R_{t+1}^{\mathrm{abs}}=\phi(R_{t+1}^{\mathrm{sym}},g)$.
+When $\mathrm{Apply}(R_t,P_i,\theta)\neq\bot$, its output forms the updated problem representation $R_{t+1}$.
 \label{def:transform}
 \end{definition}
 
-Given a candidate transformation pattern from the predictor, the applicator evaluates Equation~\eqref{eq:apply} through four sequential stages. First, in role binding, the applicator enumerates all object tuples in the symbolic layer that match the required object types and inter-object relations. In the hyperbola asymptote pattern, for instance, only a line linked to the hyperbola by an asymptote relation is bound, whereas unrelated lines are excluded. Second, in precondition verification, the applicator checks each candidate binding to confirm that all prerequisite parameters and expressions are present and that the target condition has not yet been established. Third, in symbolic execution, the applicator runs the pattern operation on a temporary copy of the symbolic layer via the shared primitives and filters computed roots against existing parameter constraints. In Equation~\eqref{eq:example_problem}, equating the asymptote slope yields $m=\pm 5$, and applying the constraint $m>0$ retains the unique value $m=5$. Fourth, in write-back and abstraction refresh, once a unique and consistent new condition is obtained, the applicator records the derived condition together with its provenance onto the bound objects, forming the updated symbolic layer and refreshing the abstract descriptors.
+Given a candidate transformation pattern from the predictor, the applicator evaluates Equation~\eqref{eq:apply} through four sequential stages. First, in role binding, the applicator enumerates all object tuples in the representation that match the required object types and inter-object relations. In the hyperbola asymptote pattern, for instance, only a line linked to the hyperbola by an asymptote relation is bound, whereas unrelated lines are excluded. Second, in precondition verification, the applicator checks each candidate binding to confirm that all prerequisite parameters and expressions are present and that the target condition has not yet been established. Third, in symbolic execution, the applicator runs the pattern operation on a temporary copy of the representation via the shared primitives and filters computed roots against existing parameter constraints. In Equation~\eqref{eq:example_problem}, equating the asymptote slope yields $m=\pm 5$, and applying the constraint $m>0$ retains the unique value $m=5$. Fourth, in write-back, once a unique and consistent new condition is obtained, the applicator records the derived condition together with its provenance onto the bound objects, which forms the updated representation. The provenance includes the applied pattern, its object binding, and its transformation direction.
 
-When a candidate instance fails during verification or execution, the applicator leaves the symbolic layer unchanged and records a rejection status. During precondition verification, an instance is rejected as inapplicable when a required geometric or algebraic prerequisite is absent, or as redundant when its target condition is already established. During symbolic execution, an instance is rejected as undetermined when multiple roots remain admissible after constraint filtering, as conflicting when its result contradicts an established condition, or as redundant when the computation yields no new condition. Procedure~\ref{proc:applicator} details this workflow for a candidate pattern.
+When a candidate instance fails during verification or execution, the applicator leaves the problem representation unchanged and records a rejection status. During precondition verification, an instance is rejected as inapplicable when a required geometric or algebraic prerequisite is absent, or as redundant when its target condition is already established. During symbolic execution, an instance is rejected as undetermined when multiple roots remain admissible after constraint filtering, as conflicting when its result contradicts an established condition, or as redundant when the computation yields no new condition. Procedure~\ref{proc:applicator} details this workflow for a candidate pattern.
 
 \begin{procedure}[t]
     \caption{Applying a selected transformation pattern}
     \label{proc:applicator}
     \small
-    \KwInput{Problem representation $R_t=(R_t^{\mathrm{sym}},R_t^{\mathrm{abs}})$, solving goal $g$, candidate transformation pattern $P_i=\langle I_i,G_i,A_i,W_i\rangle$}
-    \KwOutput{Updated representation $R_{t+1}$, or a set of diagnostic rejection outcomes $\mathcal{O}$}
-    $\mathcal{O} \leftarrow \varnothing$\;
-    \textbf{II-1: Role Binding}\;
-    \Tri Enumerate all object bindings $\Theta_i$ in $R_t^{\mathrm{sym}}$ that match the object types and relations in $G_i$\;
+    \KwInput{Problem representation $R_t$, candidate transformation pattern $P_i=\langle I_i,G_i,A_i,W_i\rangle$ with direction $\delta_i$}
+    \KwOutput{Updated representation $R_{t+1}$, or a set of diagnostic rejection outcomes $\mathcal{E}$}
+    $\mathcal{E} \leftarrow \varnothing$\;
+    \textbf{III-1: Role Binding}\;
+    \Tri Enumerate all object bindings $\Theta_i$ in $R_t$ that match the object types and relations in $G_i$\;
     \ForEach{binding $\theta \in \Theta_i$}{
-        \textbf{II-2: Precondition Check}\;
+        \textbf{III-2: Precondition Check}\;
         \Tri
-        \If{$G_i(R_t^{\mathrm{sym}},\theta)=0$}{
-            $\mathcal{O} \leftarrow \mathcal{O} \cup \{\texttt{inapplicable} \text{ or } \texttt{redundant}\}$\;
+        \If{$G_i(R_t,\theta)=0$}{
+            $\mathcal{E} \leftarrow \mathcal{E} \cup \{\texttt{inapplicable} \text{ or } \texttt{redundant}\}$\;
             \textbf{continue}\;
         }
-        \textbf{II-3: Symbolic Execution}\;
-        \Tri Execute $A_i(R_t^{\mathrm{sym}},\theta)$ on a copy of $R_t^{\mathrm{sym}}$ using shared symbolic primitives and filter the results by constraints\;
-        \If{the result contradicts $R_t^{\mathrm{sym}}$, remains non-unique, or adds no new condition}{
-            $\mathcal{O} \leftarrow \mathcal{O} \cup \{\texttt{conflicting}, \texttt{undetermined}, \text{or } \texttt{redundant}\}$\;
+        \textbf{III-3: Symbolic Execution}\;
+        \Tri Execute $A_i(R_t,\theta)$ on a copy of $R_t$ using shared symbolic primitives and filter the results by constraints\;
+        \If{the result contradicts $R_t$, remains non-unique, or adds no new condition}{
+            $\mathcal{E} \leftarrow \mathcal{E} \cup \{\texttt{conflicting}, \texttt{undetermined}, \text{or } \texttt{redundant}\}$\;
             \textbf{continue}\;
         }
-        \textbf{II-4: Write-back and Abstraction Update}\;
-        \Tri $R_{t+1}^{\mathrm{sym}} \leftarrow W_i(A_i(R_t^{\mathrm{sym}},\theta), R_t^{\mathrm{sym}})$; attach provenance $(P_i,\theta)$ to each new condition\;
-        \Tri $R_{t+1}^{\mathrm{abs}} \leftarrow \phi(R_{t+1}^{\mathrm{sym}}, g)$\;
-        \Return{$R_{t+1}=(R_{t+1}^{\mathrm{sym}}, R_{t+1}^{\mathrm{abs}})$}\;
+        \textbf{III-4: Write-back}\;
+        \Tri $R_{t+1} \leftarrow W_i(A_i(R_t,\theta), R_t)$; attach provenance $(P_i,\theta,\delta_i)$ to each new condition\;
+        \Return{$R_{t+1}$}\;
     }
-    \Return{$\mathcal{O}$}\;
+    \Return{$\mathcal{E}$}\;
 \end{procedure}
 
 Together, the four components above define how a single reasoning step is represented, selected, verified, and committed. Section~\ref{sec:algorithm} integrates these components into the complete solving algorithm and illustrates its end-to-end execution on a representative problem.
@@ -705,7 +818,7 @@ This section integrates the four components presented in Section~\ref{sec:method
 \subsection{Solving algorithm}
 \label{sec:solving_algorithm}
 
-Algorithm~\ref{alg:conic_solver} presents the complete solving procedure of Conic-Solver in two stages. In the first stage, the algorithm invokes Procedure~\ref{proc:representation} to construct the initial dual-layer problem representation from the formal conditions and solving goal. In the second stage, the algorithm enters an iterative selection--application loop. At the start of each iteration, the solver checks whether the current problem representation satisfies the answer-ready criterion in Definition~\ref{def:answer_ready}. When the solving goal remains unresolved, the pattern predictor evaluates the abstract layer and outputs the top-$k$ candidate patterns from the transformation pattern pool. The pattern applicator then tests these candidates in descending order of predicted probability through Procedure~\ref{proc:applicator}. Upon obtaining the first verified update, the solver commits the updated representation, appends the verified pattern instance and its newly derived conditions to the derivation trace, and proceeds to the next step. If no candidate in the ranked list yields a valid update or reaches the maximum number of steps, the algorithm terminates and returns the recorded diagnostic status. Figure~\ref{fig:algorithm_flowchart} depicts the complete control flow of Conic-Solver, corresponding directly to the pseudocode in Algorithm~\ref{alg:conic_solver}. Starting from the initial conditions and solving goal, the flowchart illustrates how the solver inspects geometric and algebraic conditions jointly at each iteration, predicts candidate transformations from the predefined pool, verifies object bindings and symbolic preconditions, and updates both representation layers until the goal is resolved.
+Algorithm~\ref{alg:conic_solver} presents the complete solving procedure of Conic-Solver in two stages. In the first stage, the algorithm invokes Procedure~\ref{proc:representation} to construct the initial problem representation from the formal conditions. In the second stage, the algorithm enters an iterative prediction--application loop. At the start of each iteration, the solver checks whether the current problem representation satisfies the answer-ready criterion in Definition~\ref{def:answer_ready}. When the solving goal remains unresolved, the pattern predictor outputs the top-$k$ candidate patterns from the transformation pattern pool through Procedure~\ref{proc:predictor}. The pattern applicator then tests these candidates in descending order of their fused scores through Procedure~\ref{proc:applicator}. Upon obtaining the first verified update, the solver commits the updated representation, appends the verified pattern instance, its transformation direction, and the newly derived conditions to the derivation trace, and proceeds to the next step. If no candidate in the ranked list yields a valid update or reaches the maximum number of steps, the algorithm terminates and returns the recorded diagnostic status. Figure~\ref{fig:algorithm_flowchart} depicts the complete control flow of Conic-Solver, corresponding directly to the pseudocode in Algorithm~\ref{alg:conic_solver}. Starting from the initial conditions and solving goal, the flowchart illustrates how the solver inspects geometric and algebraic conditions jointly at each iteration, predicts candidate transformations from the predefined pool, verifies object bindings and symbolic preconditions, and updates the problem representation until the goal is resolved.
 
 \begin{figure*}[t]
 \centering
@@ -713,16 +826,16 @@ Algorithm~\ref{alg:conic_solver} presents the complete solving procedure of Coni
 Figure placeholder: Flowchart of the Conic-Solver algorithm corresponding to Algorithm~\ref{alg:conic_solver}.
 Recommended standard flowchart layout (rectangles for operations, diamonds for decision branches):
 (1) Input: formal conditions $F$ and solving goal $g$.
-(2) Stage 1 (Initialization): construct initial symbolic layer $R_0^{\mathrm{sym}}$ and abstract layer $R_0^{\mathrm{abs}}$ via Procedure~\ref{proc:representation}; set $t \leftarrow 0$.
+(2) Stage 1 (Initialization): construct initial problem representation $R_0$ via Procedure~\ref{proc:representation}; set $t \leftarrow 0$.
 (3) Decision 1 (Diamond): Is $R_t$ answer-ready for $g$? If Yes $\rightarrow$ Extract normalized answer $\hat{a}$ and output $(\hat{a}, \tau)$.
 (4) Decision 2 (Diamond): Is $t < T_{\max}$? If No $\rightarrow$ Terminate and output unresolved (step budget exhausted).
-(5) Stage 2.2 (Prediction): Read joint geometric and algebraic descriptors from $R_t^{\mathrm{abs}}$; Pattern Predictor ranks top-$k$ candidate patterns $\mathcal{C}_t$ (spanning A2G, G2G, G2A, and A2A) from the 80 predefined TPs.
-(6) Stage 2.3 (Verification and Execution Loop over $P_i \in \mathcal{C}_t$): Pattern Applicator binds objects on $R_t^{\mathrm{sym}}$ and checks preconditions (Procedure~\ref{proc:applicator}).
+(5) Stage 2.2 (Prediction): Abstract $R_t$ and $g$ into descriptors $\mathbf{b}_t$; evaluate the four direction conditions and the neural ranking; fuse both scores and output the top-$k$ candidate patterns $\mathcal{Q}_t$ with their directions (Procedure~\ref{proc:predictor}).
+(6) Stage 2.3 (Verification and Execution Loop over $P_i \in \mathcal{Q}_t$): Pattern Applicator binds objects on $R_t$ and checks preconditions (Procedure~\ref{proc:applicator}).
 (7) Decision 3 (Diamond): Are preconditions satisfied and symbolic execution valid without conflict?
-If No $\rightarrow$ Record diagnostic rejection and try next candidate in $\mathcal{C}_t$ (if $\mathcal{C}_t$ is exhausted, terminate with diagnostic report).
-If Yes $\rightarrow$ Write derived conditions back to $R_{t+1}^{\mathrm{sym}}$, refresh abstract descriptors $R_{t+1}^{\mathrm{abs}}$, append $(P_i, \theta)$ to trace $\tau$, increment $t \leftarrow t+1$, and loop back to Decision 1.
+If No $\rightarrow$ Record diagnostic rejection and try next candidate in $\mathcal{Q}_t$ (if $\mathcal{Q}_t$ is exhausted, terminate with diagnostic report).
+If Yes $\rightarrow$ Write derived conditions back to form $R_{t+1}$, append $(P_i, \theta, \delta_i)$ to trace $\tau$, increment $t \leftarrow t+1$, and loop back to Decision 1.
 }}
-\caption{Flowchart of the Conic-Solver algorithm, illustrating how joint geometric and algebraic conditions guide iterative pattern prediction, symbolic precondition verification, and dual-layer representation updates in correspondence with Algorithm~\ref{alg:conic_solver}.}
+\caption{Flowchart of the Conic-Solver algorithm, illustrating how joint geometric and algebraic conditions guide iterative pattern prediction, symbolic precondition verification, and representation updates in correspondence with Algorithm~\ref{alg:conic_solver}.}
 \label{fig:algorithm_flowchart}
 \end{figure*}
 
@@ -730,35 +843,35 @@ If Yes $\rightarrow$ Write derived conditions back to $R_{t+1}^{\mathrm{sym}}$, 
     \caption{The Proposed Algorithm: Conic-Solver}
     \label{alg:conic_solver}
     \small
-    \KwInput{Initial conditions $F$, solving goal $g$, pattern pool $\Lambda$, trained predictor $p_\omega$, candidate size $k$, step budget $T_{\max}$}
+    \KwInput{Initial conditions $F$, solving goal $g$, pattern pool $\Lambda$, trained network $p_\omega$, direction weights $\rho$, fusion coefficient $\lambda$, candidate size $k$, step budget $T_{\max}$}
     \KwOutput{Extracted answer $\hat{a}$ and verified derivation $\tau$, or a diagnostic failure report}
     \textit{Stage 1: Problem Representation}:\\
     \Begin{
-        Use Procedure \ref{proc:representation} to construct the initial representation $R_0=(R_0^{\mathrm{sym}},R_0^{\mathrm{abs}})$ from $(F,g)$\;
+        Use Procedure \ref{proc:representation} to construct the initial representation $R_0$ from $F$\;
         $\tau \leftarrow (\,)$; $t \leftarrow 0$\;
     }
-    \textit{Stage 2: Selection--Application Loop}:\\
+    \textit{Stage 2: Prediction--Application Loop}:\\
     \Begin{
         \While{$t < T_{\max}$}{
             \textit{Stage 2.1}: Answer check\;
             \If{$R_t$ is answer-ready for $g$}{
-                $\hat{a} \leftarrow \mathrm{Extract}(R_t^{\mathrm{sym}}, g)$\;
+                $\hat{a} \leftarrow \mathrm{Extract}(R_t, g)$\;
                 \Return{$(\hat{a}, \tau)$}\;
             }
-            \textit{Stage 2.2}: Pattern selection\;
-            \Tri Compute $p_\omega(P_i \mid R_t^{\mathrm{abs}})$ for all $P_i \in \Lambda$; take the top-$k$ patterns as ranked candidates $\mathcal{C}_t$\;
+            \textit{Stage 2.2}: Pattern prediction\;
+            \Tri Use Procedure \ref{proc:predictor} to obtain the ranked candidates $\mathcal{Q}_t$ from $(R_t,g)$\;
             \textit{Stage 2.3}: Pattern application\;
             \Tri $R_{t+1} \leftarrow \bot$\;
-            \ForEach{$P_i \in \mathcal{C}_t$ in ranked order}{
+            \ForEach{$(P_i,\delta_i) \in \mathcal{Q}_t$ in ranked order}{
                 Apply $P_i$ to $R_t$ via Procedure \ref{proc:applicator}\;
                 \If{Procedure \ref{proc:applicator} returns a valid representation}{
-                    $R_{t+1} \leftarrow$ the returned representation $(R_{t+1}^{\mathrm{sym}}, R_{t+1}^{\mathrm{abs}})$\;
-                    Append $(P_i,\theta)$ and its newly written conditions to $\tau$\;
+                    $R_{t+1} \leftarrow$ the returned representation\;
+                    Append $(P_i,\theta,\delta_i)$ and its newly written conditions to $\tau$\;
                     \textbf{break}\;
                 }
             }
             \If{$R_{t+1} = \bot$}{
-                \Return{unresolved, with the rejection outcomes of $\mathcal{C}_t$ at $R_t$}\;
+                \Return{unresolved, with the rejection outcomes of $\mathcal{Q}_t$ at $R_t$}\;
             }
             $t \leftarrow t+1$\;
         }
@@ -766,9 +879,9 @@ If Yes $\rightarrow$ Write derived conditions back to $R_{t+1}^{\mathrm{sym}}$, 
     \Return{unresolved (step budget $T_{\max}$ exhausted)}\;
 \end{algorithm}
 
-Within this iterative loop, multi-step dependencies are resolved through alternating updates across the geometric and algebraic tracks. At the outset, the transformation pattern that directly computes the target quantity is typically inapplicable, as its required geometric roles or intrinsic parameters have not yet been established. During the initial iteration, the applicator discards premature candidates and commits an executable pattern whose preconditions already hold on the symbolic layer. Executing this step derives intermediate conditions, such as extracted semi-axes, solved equation parameters, or newly instantiated foci and directrices. Recording these derived conditions has two complementary effects. On the symbolic layer, the new entries supply the exact geometric roles and parameter values required by subsequent patterns on either track. On the abstract layer, refreshing the descriptors activates the corresponding given-role or derivation-progress indicators, guiding the predictor at the next step toward downstream patterns. Through this step-by-step progression, successive pattern applications close intermediate prerequisite gaps until the solving goal is explicitly determined.
+Within this iterative loop, multi-step dependencies are resolved through alternating updates across the geometric and algebraic tracks. At the outset, the transformation pattern that directly computes the target quantity is typically inapplicable, as its required geometric roles or intrinsic parameters have not yet been established. During the initial iteration, the applicator discards premature candidates and commits an executable pattern whose preconditions already hold in the current representation. Executing this step derives intermediate conditions, such as extracted semi-axes, solved equation parameters, or newly instantiated foci and directrices. Recording these derived conditions has two complementary effects. For the pattern applicator, the new entries supply the exact geometric roles and parameter values required by subsequent patterns on either track. For the pattern predictor, the updated representation activates the corresponding given-role or derivation-progress descriptors. The direction weights and the neural ranking at the next step change accordingly and lead the solver toward downstream patterns. Through this step-by-step progression, successive pattern applications close intermediate prerequisite gaps until the solving goal is explicitly determined.
 
-Once an answer-ready representation is reached, the extraction step retrieves the target entry from the symbolic layer and normalizes its algebraic form without invoking additional domain theorems. Specifically, for a value goal, extraction verifies that the target quantity reduces to an explicit constant expression free of unresolved parameters. For an equation goal, extraction confirms that all coefficients of the target curve or line equation are determined and formats the equation in canonical form. For a range goal, extraction consolidates the established parameter inequalities on the target variable into an explicit interval. Since every committed step strictly adds verified conditions without overwriting established entries, the representation evolves monotonically, and the recorded derivation trace provides a complete sequence of verifiable deduction steps.
+Once an answer-ready representation is reached, the extraction step retrieves the target entry from the representation and normalizes its algebraic form without invoking additional domain theorems. Specifically, for a value goal, extraction verifies that the target quantity reduces to an explicit constant expression free of unresolved parameters. For an equation goal, extraction confirms that all coefficients of the target curve or line equation are determined and formats the equation in canonical form. For a range goal, extraction consolidates the established parameter inequalities on the target variable into an explicit interval. Since every committed step strictly adds verified conditions without overwriting established entries, the representation evolves monotonically, and the recorded derivation trace provides a complete sequence of verifiable deduction steps.
 
 \subsection{Complete workflow for solving an example using Conic-Solver}
 \label{sec:worked_example}
@@ -781,43 +894,43 @@ g={}&\mathrm{Distance}(A,\mathrm{Focus}(G)).
 \end{aligned}
 \label{eq:example_parabola}
 \end{equation}
-Initially, $a$ remains unknown on the algebraic track, and the focus of the parabola has not been instantiated on the geometric track. Figure~\ref{fig:execution_trace} depicts the two-step execution trace across four stages: initialization, two pattern applications, and answer extraction. The candidate checks shown in the workflow illustrate symbolic applicability verification rather than specific predictor probability values.
+Initially, $a$ remains unknown on the algebraic track, and the focus of the parabola has not been instantiated on the geometric track. Figure~\ref{fig:execution_trace} depicts the two-step execution trace across four stages: initialization, two pattern applications, and answer extraction. The candidate checks described below illustrate symbolic verification and do not represent specific predictor scores.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{Figures/fig4_trace_imagegen_v2.png}
-\caption{Illustrative dual-layer execution trace for the parabola problem in Equation~\eqref{eq:example_parabola}. TP 9 uses the incident point to recover $a=4$ and $p=2$, establish upward opening, and instantiate the focus $(0,1)$. Committing these conditions activates the focus descriptor in the updated representation and supplies the prerequisites for TP 17, while the focal-distance deficit remains active. TP 17 then computes and commits the distance $5/4$, clearing the deficit and producing an answer-ready representation. Upward arrows denote deterministic abstraction updates; read and commit arrows distinguish symbolic inputs from representation updates. Teal entries highlight newly established conditions or descriptor changes. Only selected descriptors are shown, and candidate checks illustrate applicability rather than an observed predictor ranking.}
+\includegraphics[width=\textwidth]{Figures/fig4_execution_trace.pdf}
+\caption{Execution trace of Conic-Solver for the parabola problem in Equation~\eqref{eq:example_parabola}. Each representation binds the geometric conditions and the algebraic expressions of the parabola and the point. TP 9 reads the curve equation through the incident point, determines $a=4$ and $p=2$, and establishes the upward opening direction and the focus $(0,1)$. These conditions satisfy the prerequisites of TP 17, which formulates the focal distance and obtains $5/4$. Conditions added at each step are marked in black. The lower part of each representation lists the known and missing conditions that determine the direction of the next transformation.}
 \label{fig:execution_trace}
 \end{figure*}
 
-Step 1: Constructing the initial problem representation. Procedure~\ref{proc:representation} parses the formal input into the initial symbolic layer, registering a parabola object with equation $x^2=ay$, a point object at $(1,1/4)$, and a point-on-curve incidence relation. Deterministic descriptor evaluation then activates five indicators in the initial abstract layer: parabola, parabola opening along the $y$-axis, curve equation, point on curve, and missing focus or focal distance. Although the equation form $x^2=ay$ indicates symmetry along the $y$-axis, whether the parabola opens upward or downward remains undetermined in the symbolic layer while the sign of $a$ is unknown.
+Step 1: Constructing the initial problem representation. Procedure~\ref{proc:representation} parses the formal input into the initial problem representation, registering a parabola object with equation $x^2=ay$, a point object at $(1,1/4)$, and a point-on-curve incidence relation. The representation and the solving goal are then abstracted into descriptors, of which five are active: parabola, parabola opening along the $y$-axis, curve equation, point on curve, and missing focus or focal distance. Although the equation form $x^2=ay$ indicates symmetry along the $y$-axis, whether the parabola opens upward or downward remains undetermined while the sign of $a$ is unknown.
 
-Step 2: Executing the first transformation pattern. At this stage, the joint abstract descriptors record a parabola along the vertical axis with an incident point, no extracted algebraic parameters, and an unresolved focal-distance deficit. This joint configuration favors an A2G parameter-interpretation step over direct distance calculation. Consider how Procedure~\ref{proc:applicator} verifies candidate patterns against the initial symbolic layer. If the parabola focal-radius pattern (TP 17) is tested at this stage, verification rejects it as inapplicable, since evaluating the focal radius requires both a determined focal parameter and an established opening direction. If the downward-opening standard-equation pattern (TP 10, corresponding to $x^2=-2py$ with $p>0$) is tested, substituting $(1,1/4)$ into the curve equation yields $a=4>0$, which contradicts the downward-opening condition and causes the candidate to be rejected as conflicting. By contrast, when the upward-opening standard-equation pattern (TP 9) is bound to the parabola and its incident point, all preconditions hold. Its symbolic operation substitutes $(1,1/4)$ into the curve equation to obtain $1=a/4$ and solves for $a=4$ through G2A and A2A primitives. Matching $x^2=4y$ against the canonical form $x^2=2py$ then performs an A2G interpretation that determines $p=2$, establishes the upward opening direction, and instantiates the focus at $(0,1)$. The write-back rule records these derived conditions onto the parabola in the symbolic layer. Refreshing the abstract layer subsequently activates both the focus geometric-role descriptor and the intrinsic-parameter algebraic-progress descriptor, while the focal-distance deficit descriptor remains active until the numerical distance is computed.
+Step 2: Executing the first transformation pattern. At this stage, the abstract descriptors record a parabola along the vertical axis with an incident point, no extracted algebraic parameters, and an unresolved focal-distance deficit. The curve equation is known, whereas the intrinsic parameters are missing, so the A2G condition in Table~\ref{tab:direction_conditions} holds. The G2A condition does not hold, since the curve equation has not yet been read. The solver therefore favors interpreting the curve equation over calculating the distance directly. Consider how Procedure~\ref{proc:applicator} verifies candidate patterns against the initial representation. If the parabola focal-radius pattern (TP 17) is tested at this stage, verification rejects it as inapplicable, since evaluating the focal radius requires both a determined focal parameter and an established opening direction. If the downward-opening standard-equation pattern (TP 10, corresponding to $x^2=-2py$ with $p>0$) is tested, substituting $(1,1/4)$ into the curve equation yields $a=4>0$, which contradicts the downward-opening condition and causes the candidate to be rejected as conflicting. By contrast, when the upward-opening standard-equation pattern (TP 9) is bound to the parabola and its incident point, all preconditions hold. Its symbolic operation substitutes $(1,1/4)$ into the curve equation to obtain $1=a/4$ and solves for $a=4$ through G2A and A2A primitives. Matching $x^2=4y$ against the canonical form $x^2=2py$ then performs an A2G interpretation that determines $p=2$, establishes the upward opening direction, and instantiates the focus at $(0,1)$. The write-back rule records these derived conditions onto the parabola object. In the updated representation, both the focus descriptor and the intrinsic-parameter descriptor become active, while the focal-distance deficit descriptor remains active until the numerical distance is computed.
 
-Step 3: Executing the second transformation pattern. With the refreshed abstract layer indicating that both the geometric focus role and the algebraic focal parameter are established while the focal-distance deficit persists, the solver transitions from A2G interpretation to G2A--A2A evaluation. In the second iteration, applying the parabola focal-radius pattern (TP 17) to the parabola and the incident point passes precondition verification. Its symbolic operation instantiates the upward focal-radius relation $|AF|=y_A+p/2=1/4+1$ and evaluates the exact distance $5/4$. The write-back rule records this distance in the symbolic layer, and refreshing the abstract layer updates the focal-distance deficit descriptor from $1$ to $0$.
+Step 3: Executing the second transformation pattern. The updated descriptors indicate that the focus and the focal parameter are established, while the focal-distance deficit persists. The curve has now been identified and its point relation is known, but the target distance has not been expressed algebraically. The G2A condition therefore holds, and the solver moves from A2G interpretation to G2A formulation. In the second iteration, applying the parabola focal-radius pattern (TP 17) to the parabola and the incident point passes precondition verification. Its symbolic operation instantiates the upward focal-radius relation $|AF|=y_A+p/2=1/4+1$ and evaluates the exact distance $5/4$. The write-back rule records this distance in the representation, which changes the focal-distance deficit descriptor from $1$ to $0$.
 
-Step 4: Extracting the final answer. At the start of the subsequent iteration, Algorithm~\ref{alg:conic_solver} inspects the symbolic layer against the solving goal and confirms that the current representation satisfies Definition~\ref{def:answer_ready}. Answer extraction directly normalizes and returns the value $5/4$ together with the two-step verified derivation trace. Table~\ref{tab:example_trace} summarizes this execution trajectory.
+Step 4: Extracting the final answer. At the start of the subsequent iteration, Algorithm~\ref{alg:conic_solver} inspects the current representation against the solving goal and confirms that it satisfies Definition~\ref{def:answer_ready}. Answer extraction directly normalizes and returns the value $5/4$ together with the two-step verified derivation trace. Table~\ref{tab:example_trace} summarizes this execution trajectory.
 
 \begin{table*}[t]
 \centering
 \small
 \renewcommand{\arraystretch}{1.2}
 \setlength{\tabcolsep}{5pt}
-\caption{Step-by-step representation updates produced by Conic-Solver for the parabola problem in Equation~\eqref{eq:example_parabola}.}
+\caption{Step-by-step representation updates produced by Conic-Solver for the parabola problem in Equation~\eqref{eq:example_parabola}. The type in parentheses denotes the dominant transformation direction of each committed pattern.}
 \label{tab:example_trace}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \begin{tabularx}{\textwidth}{@{}>{\centering\arraybackslash}p{0.9cm}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{2.7cm}YY@{}}
 \toprule
-\textbf{Step} & \textbf{Committed pattern} & \textbf{Track transitions} & \textbf{Symbolic operation} & \textbf{Derived conditions recorded} \\
+\textbf{Step} & \textbf{Committed pattern} & \textbf{Internal operations} & \textbf{Symbolic operation} & \textbf{Derived conditions recorded} \\
 \midrule
 1
- & \makecell[l]{\textbf{TP 9}:\\Standard equation of\\upward-opening parabola}
+ & \makecell[l]{\textbf{TP 9} (A2G):\\Standard equation of\\upward-opening parabola}
  & \makecell[l]{G2A $\rightarrow$ A2A\\$\rightarrow$ A2G}
  & \makecell[l]{Substitute $A(1,1/4)$ into $x^2=ay$:\\$1=a/4\Rightarrow a=4$;\\match $x^2=4y$ with $x^2=2py$:\\$p=2$}
  & \makecell[l]{$a=4$; $p=2$;\\upward opening;\\focus $(0,1)$} \\
 \midrule
 2
- & \makecell[l]{\textbf{TP 17}:\\Focal radius of a parabola}
+ & \makecell[l]{\textbf{TP 17} (G2A):\\Focal radius of a parabola}
  & G2A $\rightarrow$ A2A
  & \makecell[l]{Focal-radius formula:\\$\lvert AF\rvert=y_A+p/2=1/4+1$}
  & \makecell[l]{$\mathrm{Distance}(A,\mathrm{Focus}(G))=5/4$} \\
@@ -825,13 +938,13 @@ Step 4: Extracting the final answer. At the start of the subsequent iteration, A
 \end{tabularx}
 \end{table*}
 
-Comparing this two-step derivation with the reference solution in Conic10K illustrates that distinct pattern sequences can validly resolve the same problem. Specifically, the reference derivation constructs the directrix $y=-1$ via TP 29 (A2G) and applies the parabola locus definition via TP 2 (G2G) to equate $|AF|$ with $1/4-(-1)=5/4$. Conic-Solver obtains the same verified result in two steps, as TP 17 directly encapsulates the focal-radius relation of an upward-opening parabola. Both derivations represent valid sequences in the transformation pattern pool, and both rely on an initial A2G step to interpret $a=4$ into the upward opening direction and $p=2$ prior to evaluating the focal distance.
+Comparing this two-step derivation with the reference solution in Conic10K illustrates that distinct pattern sequences can validly resolve the same problem. Specifically, the reference derivation constructs the directrix $y=-1$ via TP 29 (A2G) and applies the parabola locus definition via TP 2 (G2G) to equate $|AF|$ with $1/4-(-1)=5/4$. Conic-Solver obtains the same verified result in two steps, as TP 17 directly encapsulates the focal-radius relation of an upward-opening parabola. Both derivations represent valid sequences in the transformation pattern pool, and both rely on an initial A2G step to interpret $a=4$ into the upward opening direction and $p=2$ prior to evaluating the focal distance. After this step, the two derivations proceed in different directions. This observation explains why soft fusion adjusts the ranking of directions without excluding any of them.
 
 
 \section{Experiments}
 \label{sec:experiments}
 
-This section evaluates Conic-Solver on conic-section problems to answer five research questions. First, we test whether Conic-Solver outperforms large language models, pure symbolic solvers, and knowledge-based baselines in both accuracy and efficiency under fair input settings. Second, we examine whether the pool of 80 transformation patterns covers the vast majority of test problems. Third, we evaluate whether the 35 abstract descriptors guide pattern selection more effectively than raw symbolic text or earlier coarse features. Fourth, we quantify how each descriptor group, replay filtering, and candidate verification contribute to performance and search cost. Fifth, we examine robustness across derivation lengths and diagnose the remaining failure modes.
+This section evaluates Conic-Solver on conic-section problems to answer five research questions. First, we test whether Conic-Solver outperforms large language models, pure symbolic solvers, and knowledge-based baselines in both accuracy and efficiency under fair input settings. Second, we examine whether the pool of 80 transformation patterns covers the vast majority of test problems. Third, we evaluate whether the 35 abstract descriptors guide pattern selection more effectively than raw symbolic text or earlier coarse features. Fourth, we quantify how each descriptor group, the direction conditions, replay filtering, and candidate verification contribute to performance and search cost. Fifth, we examine robustness across derivation lengths and diagnose the remaining failure modes.
 
 \subsection{Experimental setup}
 \label{sec:setup}
@@ -850,7 +963,7 @@ To examine how Conic-Solver addresses the dual-track challenges of conic-section
 
 The second group is a pure symbolic computer algebra baseline. It translates all initial conditions directly into a system of polynomial equations and inequalities and invokes SymPy to solve for the target in one pass~\citep{meurer2017sympy}. This baseline measures the limits of unguided algebraic elimination without geometric roles or step-by-step pattern transitions.
 
-The third group consists of knowledge-based baselines that share the same pool of 80 transformation patterns and the same pattern applicator as Conic-Solver, differing only in pattern selection. The prior-frequency baseline ranks all patterns by their empirical training frequency regardless of the current representation. The meta-model baseline adapts the decoupled inference strategy of UDfSolver~\citep{xiong2026udfsolver}. It first matches the initial abstract layer against the frequent descriptor combinations in Table~\ref{tab:descriptor_tp} to execute a predefined pathway. If no pathway matches or reaches an answer-ready representation, it traverses the pattern pool in a fixed order and applies every valid pattern until saturation. Comparing Conic-Solver against these two baselines directly isolates the contribution of learned abstract-layer selection.
+The third group consists of knowledge-based baselines that share the same pool of 80 transformation patterns and the same pattern applicator as Conic-Solver, differing only in pattern selection. The prior-frequency baseline ranks all patterns by their empirical training frequency regardless of the current representation. The meta-model baseline adapts the decoupled inference strategy of UDfSolver~\citep{xiong2026udfsolver}. It first matches the initial abstract descriptors against the frequent descriptor combinations in Table~\ref{tab:descriptor_tp} to execute a predefined pathway. If no pathway matches or reaches an answer-ready representation, it traverses the pattern pool in a fixed order and applies every valid pattern until saturation. Comparing Conic-Solver against these two baselines directly isolates the contribution of the pattern predictor.
 
 \subsubsection{Evaluation metrics}
 
@@ -862,7 +975,7 @@ Finally, we assess search efficiency on solved problems using three metrics: ave
 
 \subsubsection{Implementation details}
 
-The pattern predictor is a multilayer perceptron with three hidden layers of 64, 128, and 64 units and ReLU activations. It maps the 35-dimensional binary descriptor vector to logits over the 80 transformation patterns. We train the predictor with the Adam optimizer using a learning rate of TBD and a batch size of TBD for TBD epochs, selecting the checkpoint with the highest development-set accuracy. Based on development-set tuning, the candidate list size is set to $k=\text{TBD}$ and the maximum step budget is set to TBD steps. The coverage breadth-first search is bounded to a depth of TBD steps. All symbolic primitives and equivalence checks use SymPy version TBD.
+The neural network in the pattern predictor is a multilayer perceptron with three hidden layers of 64, 128, and 64 units and ReLU activations. It maps the 35-dimensional binary descriptor vector to logits over the 80 transformation patterns. We train the network with the Adam optimizer using a learning rate of TBD and a batch size of TBD for TBD epochs, selecting the checkpoint with the highest development-set accuracy. The direction weights are estimated on the replayed training steps with a smoothing constant of TBD, and the fusion coefficient is set to $\lambda=\text{TBD}$ on the development set. Based on development-set tuning, the candidate list size is set to $k=\text{TBD}$ and the maximum step budget is set to TBD steps. The coverage breadth-first search is bounded to a depth of TBD steps. All symbolic primitives and equivalence checks use SymPy version TBD.
 
 \subsection{Overall performance and efficiency}
 \label{sec:overall_results}
@@ -909,13 +1022,13 @@ Meta-model inference (UDfSolver-style) & Formal & TBD & TBD & TBD & TBD & TBD & 
 \end{tabular}}
 \end{table*}
 
-Comparing the natural-language and formal input results of contemporary language models separates parsing difficulty from reasoning difficulty. Providing exact formal conditions removes textual ambiguity and shifts model accuracy by TBD percentage points on average. Even under the formal setting, however, the strongest language model still trails Conic-Solver by TBD percentage points. This gap confirms that the main bottleneck lies in multi-step geometry--algebra reasoning rather than language comprehension. Without an explicit symbolic layer to enforce object bindings and preconditions, autoregressive generation frequently confuses curve parameters or drops domain constraints across steps.
+Comparing the natural-language and formal input results of contemporary language models separates parsing difficulty from reasoning difficulty. Providing exact formal conditions removes textual ambiguity and shifts model accuracy by TBD percentage points on average. Even under the formal setting, however, the strongest language model still trails Conic-Solver by TBD percentage points. This gap confirms that the main bottleneck lies in multi-step geometry--algebra reasoning rather than language comprehension. Without an explicit problem representation to enforce object bindings and preconditions, autoregressive generation frequently confuses curve parameters or drops domain constraints across steps.
 
 Comparing Conic-Solver against the symbolic and knowledge-based baselines confirms the value of dual-track patterns and learned selection. SymPy joint solving resolves only TBD\% of the test problems. It succeeds on direct algebraic equations, yet fails or times out when parameters must be interpreted back into geometric roles through A2G steps before forming subsequent G2A relations. Among knowledge-based baselines sharing the same pool, the prior-frequency predictor reaches only TBD\%, and the UDfSolver-style meta-model baseline reaches TBD\%. Both trail Conic-Solver substantially because static frequencies and fixed-order traversal cannot adapt to diverse multi-step condition combinations.
 
-Across answer categories, the advantage of Conic-Solver is most pronounced on expressions, coordinates, and intervals or sets. On simple numerical problems, strong language models remain competitive because short calculations reduce error propagation. By contrast, determining a curve equation or a parameter range requires tracking multiple coupled constraints, such as focal orientation, discriminant positivity, and non-zero leading coefficients. Conic-Solver explicitly records and verifies each constraint on the symbolic layer before extracting the final answer.
+Across answer categories, the advantage of Conic-Solver is most pronounced on expressions, coordinates, and intervals or sets. On simple numerical problems, strong language models remain competitive because short calculations reduce error propagation. By contrast, determining a curve equation or a parameter range requires tracking multiple coupled constraints, such as focal orientation, discriminant positivity, and non-zero leading coefficients. Conic-Solver explicitly records and verifies each constraint in the problem representation before extracting the final answer.
 
-Table~\ref{tab:efficiency} further compares solving efficiency across the symbolic and knowledge-based methods. Compared with the UDfSolver-style meta-model baseline, Conic-Solver reduces average tested pattern instances from TBD to TBD and lowers average solving time from TBD to TBD seconds. Fixed-order pool traversal repeatedly tests applicable yet goal-irrelevant patterns, inflating both verification cost and derivation length. Ranking goal-directed candidates from the abstract layer enables Conic-Solver to solve problems in fewer steps with far lower symbolic overhead.
+Table~\ref{tab:efficiency} further compares solving efficiency across the symbolic and knowledge-based methods. Compared with the UDfSolver-style meta-model baseline, Conic-Solver reduces average tested pattern instances from TBD to TBD and lowers average solving time from TBD to TBD seconds. Fixed-order pool traversal repeatedly tests applicable yet goal-irrelevant patterns, inflating both verification cost and derivation length. Ranking goal-directed candidates with the pattern predictor enables Conic-Solver to solve problems in fewer steps with far lower symbolic overhead.
 
 \begin{table}[t]
 \centering
@@ -964,10 +1077,10 @@ All & TBD & TBD & TBD \\
 
 As shown in Table~\ref{tab:coverage}, the 80 transformation patterns cover TBD\% of all test problems. This high coverage shows that diverse conic-section problems can be decomposed into a compact set of reusable G2G, G2A, A2A, and A2G patterns. Coverage is highest on TBD problems (TBD\%) and lowest on TBD problems (TBD\%). The remaining uncovered problems stem mainly from specialized geometric constructions outside the current pool and multi-parameter inequality systems beyond the current symbolic primitives. Across covered problems, Conic-Solver realizes TBD\% of the reachable accuracy, showing that the predictor--applicator loop reliably recovers valid chains for solvable problems.
 
-\subsection{Pattern selection from the abstract layer}
+\subsection{Pattern selection from abstract descriptors}
 \label{sec:selection_results}
 
-Conic-Solver projects the symbolic layer into 35 binary abstract descriptors to guide pattern selection. To test whether this abstraction retains the decisive structural cues, we compare our predictor against three alternatives using different inputs: the prior-frequency baseline, an earlier 28-dimensional handcrafted feature vector, and a Transformer encoder reading serialized text of the full symbolic layer. Table~\ref{tab:selection} reports Acc@$k$ and Valid@$k$ on execution-verified replayed test representations.
+Conic-Solver abstracts the problem representation and the solving goal into 35 binary descriptors to guide pattern selection. To test whether this abstraction retains the decisive structural cues, we compare our neural ranking against three alternatives using different inputs: the prior-frequency baseline, an earlier 28-dimensional handcrafted feature vector, and a Transformer encoder reading serialized text of the full problem representation. Direction conditions are disabled in this comparison, so the results reflect only the effect of the input. Table~\ref{tab:selection} reports Acc@$k$ and Valid@$k$ on execution-verified replayed test representations.
 
 \begin{table}[t]
 \centering
@@ -982,7 +1095,7 @@ Representation input & \makecell{Acc@1\\(\%)} & \makecell{Acc@3\\(\%)} & \makece
 \midrule
 Prior frequency (representation-independent) & TBD & TBD & TBD & TBD & TBD \\
 Coarse handcrafted features (28-dim) & TBD & TBD & TBD & TBD & TBD \\
-Serialized symbolic layer (Transformer) & TBD & TBD & TBD & TBD & TBD \\
+Serialized representation (Transformer) & TBD & TBD & TBD & TBD & TBD \\
 Abstract descriptors (35-dim, ours) & TBD & TBD & TBD & TBD & TBD \\
 \bottomrule
 \end{tabularx}
@@ -1012,6 +1125,8 @@ Conic-Solver (full model) & TBD & -- & TBD \\
 \quad w/o given-role descriptors & TBD & TBD & TBD \\
 \quad w/o goal-deficit descriptors & TBD & TBD & TBD \\
 \quad w/o derivation-progress descriptors & TBD & TBD & TBD \\
+\quad w/o direction conditions ($\lambda{=}0$) & TBD & TBD & TBD \\
+\quad w/ hard direction filtering & TBD & TBD & TBD \\
 \quad w/o replay filtering in training & TBD & TBD & TBD \\
 \quad w/o top-$k$ applicator verification ($k{=}1$) & TBD & TBD & TBD \\
 \bottomrule
@@ -1019,6 +1134,8 @@ Conic-Solver (full model) & TBD & -- & TBD \\
 \end{table}
 
 Removing any descriptor group degrades both accuracy and efficiency, confirming the necessity of observing geometric-track cues, algebraic-track cues, and goal deficits jointly. First, removing orientation descriptors lowers accuracy by TBD percentage points and raises tested instances to TBD, as the predictor cannot distinguish focal-axis or opening-direction patterns without repeated applicator rejections. Second, removing given-role descriptors drops accuracy by TBD percentage points because the predictor loses track of available geometric entities such as asymptotes, tangents, and midpoints. Third, removing goal-deficit descriptors causes a drop of TBD percentage points and increases attempts to TBD, since the predictor proposes valid yet goal-irrelevant updates until the step budget is exhausted. Fourth, removing derivation-progress descriptors lowers accuracy by TBD percentage points because consecutive representations along a multi-step chain become harder to distinguish once algebraic-track milestones are hidden. Taken together, the accuracy drops observed when ablating either geometric-track groups or algebraic-track progress confirm that neither track alone suffices to select the appropriate transformation.
+
+The next two rows examine the role of the direction conditions. The first variant sets the fusion coefficient to zero and relies on the neural ranking alone. The second variant removes every pattern outside the direction with the largest weight before ranking. Their accuracy differs from that of the full model by TBD and TBD percentage points, respectively. Comparing the two variants with the full model shows whether explicit direction knowledge benefits pattern selection and whether soft fusion is preferable to a hard filter.
 
 The last two rows verify the training and execution mechanisms. Training on raw pattern annotations without replay filtering decreases accuracy by TBD percentage points, as raw sequences often supervise premature patterns whose symbolic prerequisites are not yet established. Restricting verification to $k=1$ reduces accuracy by TBD percentage points. Because abstract descriptors intentionally omit exact numerical preconditions, top-$k$ verification allows the applicator to reject an inapplicable top-1 candidate safely and execute the next valid pattern.
 
@@ -1078,18 +1195,18 @@ As derivation length grows from 1--2 steps to 5 or more steps, average cross-tra
 
 To illustrate how Conic-Solver resolves the three core challenges of dual-track reasoning, Table~\ref{tab:case_study} compares Conic-Solver with a representative large language model on three test problems from Section~\ref{sec:characteristics}.
 
-Case 1 examines orientation-gated correspondence between A2G and G2A steps. The problem gives an ellipse equation with foci on the $y$-axis and asks for an unknown parameter from its eccentricity. The language model defaults to the $x$-axis template and assigns the $x^2$ denominator to $a^2$ instead of $b^2$, producing a fluent yet incorrect calculation of $e=c/a$. In Conic-Solver, the $y$-axis orientation descriptor guides the predictor to prioritize TP 4 over TP 3, and the applicator explicitly rejects TP 3 on the symbolic layer. Conic-Solver then executes TP 11 and TP 13 on the verified parameters to obtain the exact answer.
+Case 1 examines orientation-gated correspondence between A2G and G2A steps. The problem gives an ellipse equation with foci on the $y$-axis and asks for an unknown parameter from its eccentricity. The language model defaults to the $x$-axis template and assigns the $x^2$ denominator to $a^2$ instead of $b^2$, producing a fluent yet incorrect calculation of $e=c/a$. In Conic-Solver, the $y$-axis orientation descriptor guides the predictor to prioritize TP 4 over TP 3, and the applicator explicitly rejects TP 3 during precondition verification. Conic-Solver then executes TP 11 and TP 13 on the verified parameters to obtain the exact answer.
 
-Case 2 examines A2G object realization and cross-track relay back to geometry. The problem provides a hyperbola equation with an unknown parameter together with a focus-to-asymptote distance condition and asks for the eccentricity. After solving for the equation parameter, the language model confuses the asymptote slope $b/a$ with $a/b$ and fails to update the focal parameter consistently, leading to an incorrect result. In Conic-Solver, executing TP 5 records verified semi-axes onto the hyperbola object, and TP 21 instantiates the exact asymptote lines on the symbolic layer. Subsequent distance evaluation via TP 22 and parameter solving via TP 12 read these verified attributes directly, preserving consistency across both tracks.
+Case 2 examines A2G object realization and cross-track relay back to geometry. The problem provides a hyperbola equation with an unknown parameter together with a focus-to-asymptote distance condition and asks for the eccentricity. After solving for the equation parameter, the language model confuses the asymptote slope $b/a$ with $a/b$ and fails to update the focal parameter consistently, leading to an incorrect result. In Conic-Solver, executing TP 5 records verified semi-axes onto the hyperbola object, and TP 21 instantiates the exact asymptote lines as geometric objects. Subsequent distance evaluation via TP 22 and parameter solving via TP 12 read these verified attributes directly, preserving consistency across both tracks.
 
-Case 3 examines goal-directed selection and constraint tracking over a long line--conic intersection chain. A line intersects a hyperbola at two distinct points, and the goal asks for a parameter range under a chord condition. The language model substitutes the line into the curve equation correctly, yet omits the discriminant condition $\Delta>0$ and the non-zero leading-coefficient requirement, yielding an overly broad interval. Guided by the intersection and missing-range descriptors, Conic-Solver sequentially executes line--curve substitution (TP 78), Vieta root relations (TP 42), discriminant verification (TP 65), and interval solving (TP 63). Every derived constraint is stored on the symbolic layer and enforced before answer extraction.
+Case 3 examines goal-directed selection and constraint tracking over a long line--conic intersection chain. A line intersects a hyperbola at two distinct points, and the goal asks for a parameter range under a chord condition. The language model substitutes the line into the curve equation correctly, yet omits the discriminant condition $\Delta>0$ and the non-zero leading-coefficient requirement, yielding an overly broad interval. Guided by the intersection and missing-range descriptors, Conic-Solver sequentially executes line--curve substitution (TP 78), Vieta root relations (TP 42), discriminant verification (TP 65), and interval solving (TP 63). Every derived constraint is stored in the problem representation and enforced before answer extraction.
 
 \begin{table*}[t]
 \centering
 \caption{Qualitative comparison between Conic-Solver and a representative large language model on three Conic10K test problems illustrating orientation-gated correspondence (Case 1), A2G object realization and relay (Case 2), and multi-step constraint tracking in line--conic intersection (Case 3).}
 \label{tab:case_study}
 \fbox{\parbox{0.94\textwidth}{
-Table placeholder. For each case, display: (1) the problem statement and formal input; (2) the derivation generated by the language model with its geometry--algebra error highlighted; and (3) the step-by-step trace of Conic-Solver showing the active abstract descriptors, committed TPs with their transformation types, and verified conditions recorded on the symbolic layer.
+Table placeholder. For each case, display: (1) the problem statement and formal input; (2) the derivation generated by the language model with its geometry--algebra error highlighted; and (3) the step-by-step trace of Conic-Solver showing the active abstract descriptors, committed TPs with their transformation types, the corresponding transformation directions, and verified conditions recorded in the problem representation.
 }}
 \end{table*}
 
@@ -1130,14 +1247,14 @@ The six failure modes correspond directly to the pattern pool, symbolic primitiv
 
 While answer accuracy is the standard benchmark for mathematical reasoning systems, an algorithm intended for intelligent tutoring must also satisfy pedagogical requirements~\citep{nguyen2018criteria,nawaz2024ai}. Following the evaluation framework established in our prior study on function problem solving~\citep{xiong2026udfsolver}, we assess the educational utility of Conic-Solver across four criteria: answer accuracy, step explainability, reasoning transparency, and system extensibility.
 
-First, high answer accuracy is the prerequisite for reliable tutoring, and the experimental results in Section~\ref{sec:overall_results} verify that Conic-Solver outperforms both large language models and prior symbolic solvers. Second, step explainability requires that the granularity of each algorithmic step match human cognitive steps. Unlike Gr\"obner basis elimination, which produces opaque intermediate polynomials, every step in Conic-Solver applies one transformation pattern from $\Lambda$ at the exact granularity of a high school analytic geometry theorem or method. Third, reasoning transparency requires that both successful steps and invalid attempts be fully traceable. In Conic-Solver, every derived condition in $R_t^{\mathrm{sym}}$ records the exact pattern instance $(P_i,\theta)$ and the prerequisite conditions that produced it. Equally important, when a candidate pattern fails on $R_t^{\mathrm{sym}}$, the applicator returns an explicit diagnostic outcome—such as `inapplicable` due to a missing parameter or `conflicting` due to a violated orientation constraint—which mirrors the formative feedback a teacher provides when a student applies a formula prematurely. Fourth, system extensibility requires that new domain knowledge can be added modularly. Adding a new conic property or algebraic technique to Conic-Solver only requires defining a new quadruple $P_i=\langle I_i,G_i,A_i,W_i\rangle$ composed from the shared symbolic primitives, without modifying the representation structure or the solving loop.
+First, high answer accuracy is the prerequisite for reliable tutoring, and the experimental results in Section~\ref{sec:overall_results} verify that Conic-Solver outperforms both large language models and prior symbolic solvers. Second, step explainability requires that the granularity of each algorithmic step match human cognitive steps. Unlike Gr\"obner basis elimination, which produces opaque intermediate polynomials, every step in Conic-Solver applies one transformation pattern from $\Lambda$ at the exact granularity of a high school analytic geometry theorem or method. Third, reasoning transparency requires that both successful steps and invalid attempts be fully traceable. In Conic-Solver, every derived condition records the pattern instance, the transformation direction, and the prerequisite conditions that produced it. A learner can therefore see both which pattern was applied and why a transformation in that direction was needed. Equally important, when a candidate pattern fails verification, the applicator returns an explicit diagnostic outcome—such as `inapplicable` due to a missing parameter or `conflicting` due to a violated orientation constraint—which mirrors the formative feedback a teacher provides when a student applies a formula prematurely. Fourth, system extensibility requires that new domain knowledge can be added modularly. Adding a new conic property or algebraic technique to Conic-Solver only requires defining a new quadruple $P_i=\langle I_i,G_i,A_i,W_i\rangle$ composed from the shared symbolic primitives, without modifying the representation structure or the solving loop.
 
 \subsection{Methodological implications and generalization}
 \label{sec:generalization}
 
 Beyond solving conic-section problems, the dual-track solving methodology developed in this paper offers a general blueprint for complex mathematical domains where geometric or structural identities are tightly coupled with algebraic expressions. Specifically, our approach is applicable to any problem class that satisfies three conditions: (1) each mathematical object simultaneously carries a structural identity and an algebraic carrier; (2) derivations advance through step-by-step transitions that bridge the deficit between established conditions and the solving goal; and (3) the choice of the next transition is governed by a compact set of structural roles and deficits.
 
-For any domain meeting these conditions, a solver can be systematically constructed by following the four-stage workflow established in this work: analyzing step transitions along the four transformation types (G2G, G2A, A2A, and A2G), encapsulating recurring transitions into transformation patterns via the four construction questions, extracting binary abstract descriptors that capture object roles and goal deficits, and coupling a learned abstract-layer predictor with a verified symbolic-layer applicator. Several major topics in secondary and undergraduate mathematics fit this paradigm naturally. In spatial analytic geometry, solids and planes carry both Euclidean incidence relations and three-dimensional coordinate or vector equations. In trigonometric and calculus function analysis, curve properties such as periodicity, symmetry axes, and tangent extrema interact bidirectionally with algebraic parameters and derivatives. Applying our framework to these domains requires constructing domain-specific pattern pools and descriptor sets, while the dual-layer representation architecture and the predictor--applicator loop remain unchanged.
+For any domain meeting these conditions, a solver can be systematically constructed by following the four-stage workflow established in this work: analyzing step transitions along the four transformation types (G2G, G2A, A2A, and A2G), encapsulating recurring transitions into transformation patterns via the four construction questions, extracting binary abstract descriptors that capture object roles and goal deficits, and coupling a pattern predictor with a symbolic pattern applicator. Several major topics in secondary and undergraduate mathematics fit this paradigm naturally. In spatial analytic geometry, solids and planes carry both Euclidean incidence relations and three-dimensional coordinate or vector equations. In trigonometric and calculus function analysis, curve properties such as periodicity, symmetry axes, and tangent extrema interact bidirectionally with algebraic parameters and derivatives. Applying our framework to these domains requires constructing domain-specific pattern pools and descriptor sets, while the object-bound representation and the predictor--applicator loop remain unchanged.
 
 At the same time, this methodology has a well-defined boundary. Problem classes whose primary difficulty lies in discovering creative auxiliary constructions within a single track—such as Olympiad Euclidean geometry proofs~\citep{trinh2024alphageometry}—do not decompose primarily into deficit-driven G2A and A2G transitions. Similarly, word problems grounded in open-ended real-world scenarios first require commonsense scene modeling~\citep{peng_scene-attention_2025} before formal mathematical reasoning can begin.
 
@@ -1154,16 +1271,16 @@ Third, the predictor is trained via supervised behavioral cloning on replayed re
 
 Fourth, as shown in the error analysis, the current pattern applicator commits a transition only when the derived parameter value is unique under the current constraints, reporting `undetermined` when multiple branches remain admissible. Problems that require explicit case analysis—such as solving for a conic equation when the focal axis can be either the $x$-axis or the $y$-axis—require extending the representation-update loop to maintain a tree of branching states in parallel.
 
-Fifth, the current stopping criterion relies solely on checking whether the symbolic layer is answer-ready or whether the step budget $T_{\max}$ is exhausted, without a quantitative measure of how close an intermediate state $R_t$ is to the target state $R_T$.
+Fifth, the current stopping criterion relies solely on checking whether the problem representation is answer-ready or whether the step budget $T_{\max}$ is exhausted, without a quantitative measure of how close an intermediate state $R_t$ is to the target state $R_T$.
 
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-This paper investigated the automated step-by-step solving of conic-section problems in analytic geometry. Starting from the single geometric constraint of intersecting a plane with a double circular cone, we showed that conic sections share a finite set of algebraic structures and geometric roles, allowing their bidirectional geometry--algebra transformations to be predefined within a unified framework. Within this educational domain, quadratic constraints give conic sections rich geometric properties while keeping their algebraic computations simple when appropriate representations are selected. Since no single explicit expression directly unifies these roles and parameter relations for multi-step solving, derivations unfold along a geometric track and an algebraic track. Moving beyond the general recognition that geometry and algebra are complementary, we systematically summarized when and how to apply G2G, G2A, A2A, and A2G transformations, and formalized conic-section problem solving as a problem representation evolution process driven by predefined bidirectional transformation patterns.
+This paper investigated the automated step-by-step solving of conic-section problems in analytic geometry. Starting from the single geometric constraint of intersecting a plane with a double circular cone, we showed that conic sections share a finite set of algebraic structures and geometric roles, allowing their bidirectional geometry--algebra transformations to be predefined within a unified framework. Within this educational domain, quadratic constraints give conic sections rich geometric properties while keeping their algebraic computations simple when appropriate representations are selected. Since every conic object carries both a geometric role and an algebraic expression, derivations unfold along a geometric track and an algebraic track. Moving beyond the general recognition that geometry and algebra are complementary, we systematically summarized when and how to apply G2G, G2A, A2A, and A2G transformations, and formalized conic-section problem solving as a problem representation evolution process driven by predefined bidirectional transformation patterns.
 
-To realize this formulation, we proposed the Conic-Solver algorithm built upon three core components. First, we designed a dual-layer problem representation model whose symbolic layer preserves exact geometry--algebra correspondence and whose abstract layer summarizes geometric-track observation, algebraic-track observation, and goal deficits through 35 binary descriptors. Second, using curriculum knowledge and standard reference derivations, we constructed a pool of 80 predefined geometry--algebra transformation patterns (TPs) across all four transformation types, encapsulating explicit preconditions, shared symbolic primitives, and write-back rules. Third, we paired a neural pattern predictor on the abstract layer with a symbolic pattern applicator on the symbolic layer. Through their closed-loop interaction, each executed pattern commits verified conditions to the symbolic layer and refreshes the joint abstract descriptors, progressively unlocking downstream prerequisites across both tracks until an answer-ready representation is reached.
+To realize this formulation, we proposed the Conic-Solver algorithm built upon three core components. First, we designed a problem representation model that binds geometric roles and algebraic expressions on shared objects and preserves exact geometry--algebra correspondence. Second, using curriculum knowledge and standard reference derivations, we constructed a pool of 80 predefined geometry--algebra transformation patterns (TPs) across all four transformation types, encapsulating explicit preconditions, shared symbolic primitives, and write-back rules. Third, we paired a pattern predictor with a symbolic pattern applicator. The predictor summarizes both tracks and the solving goal through 35 binary descriptors and combines four direction conditions with a neural ranking. The applicator verifies each candidate before execution. Through their closed-loop interaction, each executed pattern adds verified conditions to the representation and progressively satisfies downstream prerequisites across both tracks until an answer-ready representation is reached.
 
 Experimental evaluations on the Conic10K benchmark demonstrated that Conic-Solver achieves an answer accuracy of TBD\%, substantially outperforming large language models, standalone computer algebra solving, and existing knowledge-based solvers. Empirical analyses further confirmed that the 80 transformation patterns cover TBD\% of the test problems and that the 35 abstract descriptors enable accurate and efficient candidate selection across long reasoning chains.
 
-Future work will proceed in three directions. First, we plan to introduce a quantitative state-progress and uncertainty estimator over the dual-layer state, enabling the solver to prioritize transformations that yield the largest progress toward the solving goal and providing a principled stopping signal alongside answer-readiness. Second, we will explore integrating Conic-Solver with large language models, using the pattern predictor and the symbolic applicator to guide and verify step-by-step language generation. Third, we will extend the dual-track transformation pattern framework to natural-language and diagram inputs as well as broader analytic domains such as spatial vector geometry and calculus.
+Future work will proceed in three directions. First, we plan to introduce a quantitative state-progress and uncertainty estimator over the problem representation, enabling the solver to prioritize transformations that yield the largest progress toward the solving goal and providing a principled stopping signal alongside answer-readiness. Second, we will explore integrating Conic-Solver with large language models, using the pattern predictor and the symbolic applicator to guide and verify step-by-step language generation. Third, we will extend the dual-track transformation pattern framework to natural-language and diagram inputs as well as broader analytic domains such as spatial vector geometry and calculus.
