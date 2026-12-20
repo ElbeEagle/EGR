@@ -4,25 +4,23 @@
 \begin{document}
 \begin{tikzpicture}
 % ---- input: representation and goal are separate ----
-\draw[ln,fill=white,rounded corners=1.5mm] (0,22) rectangle (29,60);
+\draw[ln,fill=white,rounded corners=1.5mm] (0,25) rectangle (29,60);
 \node at (14.5,56.4) {\textbf{Representation} $R_t$};
-\draw[inner] (1.5,40) rectangle (27.5,52.5); \draw[inner] (1.5,24) rectangle (27.5,36.5);
-\foreach \x in {6,23}{\node[geo,minimum size=4mm] (p) at (\x,48.4) {}; \node[alg,minimum size=3.8mm] (q) at (\x,32.7) {}; \draw[bind] (p)--(q);}
-\draw[ln] (8.1,48.4)--(20.9,48.4);
-\node[font=\minf] at (14.5,42.6) {Geometric}; \node[font=\minf] at (14.5,26.6) {Algebraic};
-\node[box,minimum width=29mm,minimum height=6.5mm] (go) at (14.5,13) {\textbf{Goal} $g$};
+\draw[inner] (1.5,42) rectangle (27.5,52.5); \draw[inner] (1.5,27) rectangle (27.5,37.5);
+\foreach \x in {6.5,22.5}{\node[geo,minimum size=4.2mm] (p) at (\x,47.25) {}; \node[alg,minimum size=3.9mm] (q) at (\x,32.25) {}; \draw[bind] (p)--(q);}
+\draw[ln] (8.7,47.25)--(20.3,47.25);
+\node[box,minimum width=29mm,minimum height=6.5mm] (go) at (14.5,17.75) {\textbf{Goal} $g$};
 % ---- predictor region ----
 \draw[ln,tint,rounded corners=1.5mm] (35,0) rectangle (156,72);
 \node[font=\bfseries\mainf,anchor=base] at (95.5,67.3) {Pattern predictor};
 % descriptors
-\draw[ln,fill=white,rounded corners=1.5mm] (38,8) rectangle (63.5,60);
+\draw[ln,fill=white,rounded corners=1.5mm] (38,14.5) rectangle (63.5,60);
 \node at (50.75,56.4) {\textbf{Descriptors} $\mathbf b_t$};
-\foreach \y/\t in {49.5/Geometric track,34.5/Algebraic track,19.5/Goal deficit} \node[anchor=base west,font=\minf] at (40,\y) {\t};
-\vect{40}{44.4}{1,0,1,1,0,\cdotsm,0} \vect{40}{29.4}{1,0,0,\cdotsm,0} \vect{40}{14.4}{0,1,0,0,\cdotsm,0}
+\foreach \y/\t in {50/Geometric track,37.5/Algebraic track,25/Goal deficit} \node[anchor=base west,font=\minf] at (40,\y) {\t};
+\vect{40}{44.9}{1,0,1,1,0,\cdotsm,0} \vect{40}{32.4}{1,0,0,\cdotsm,0} \vect{40}{19.9}{0,1,0,0,\cdotsm,0}
 % direction estimator
 \draw[ln,fill=white,rounded corners=1.5mm] (69,27.5) rectangle (126,64);
-\node[anchor=base west,font=\bfseries\subf] at (71.5,59.5) {Direction estimator}; \node[anchor=base east,font=\minf] at (124.5,59.5) {weight $\rho$};
-\fill[band] (69.8,50.2) rectangle (125.2,57.9);
+\node[anchor=base,font=\bfseries\subf] at (97.5,59.5) {Direction estimator}; \node[anchor=base east,font=\minf] at (124.5,59.5) {weight $\rho$};
 \foreach \y/\n/\s/\d/\k/\m/\w/\c in {
   54/G2A/g/a/role or relation/its equation/5/black,
   46.3/A2G/a/g/equation or parameter/identity or role/1/weak,
@@ -31,10 +29,10 @@
  \micon{72.5}{\y}{\s}{\d} \node[anchor=west,font=\bfseries\subf] at (80.8,\y) {\n};
  \node[anchor=west,align=left,font=\fontsize{7.2}{8.2}\selectfont] at (87.4,\y) {known: \k\\missing: \m};
  \draw[ln] (119.9,\y-2.3)--(119.9,\y+2.3); \fill[\c] (119.9,\y-1.2) rectangle ++(\w,2.4);}
-\foreach \y in {42.6,35.2} \draw[line width=0.3pt,weak] (70.5,\y)--(124.5,\y);
+\foreach \y in {50.15,42.6,35.2} \draw[line width=0.3pt,weak] (70.5,\y)--(124.5,\y);
 % pattern ranker
 \draw[ln,fill=white,rounded corners=1.5mm] (69,2.5) rectangle (126,24.5);
-\node[anchor=base west,font=\bfseries\subf] at (71.5,20.2) {Pattern ranker}; \node[anchor=base east,font=\minf] at (124.5,20.2) {score $p_\omega$};
+\node[anchor=base,font=\bfseries\subf] at (97.5,20.2) {Pattern ranker}; \node[anchor=base east,font=\minf] at (124.5,20.2) {score $p_\omega$};
 \foreach \i/\y in {1/14.2,2/10.7,3/7.2} \coordinate (u\i) at (74,\y);
 \foreach \i/\y in {1/15.95,2/12.45,3/8.95,4/5.45} \coordinate (v\i) at (80,\y);
 \foreach \i/\y in {1/14.2,2/10.7,3/7.2} \coordinate (z\i) at (86,\y);
@@ -49,7 +47,7 @@
 \node[box,minimum width=23mm,minimum height=12mm,align=center] (fu) at (141.5,35) {\textbf{Soft fusion}\\[0.8mm]\minf$\log p_\omega+\lambda\log\rho$};
 \draw[flow] (63.5,35)--(66.2,35)|-(69,46); \draw[flow] (63.5,35)--(66.2,35)|-(69,13.5);
 \draw[flow] (126,46)-|(fu.north); \draw[flow] (126,13.5)-|(fu.south);
-\draw[main] (29,41)--(38,41); \draw[main] (go.east)--(38,13);
+\draw[main] (29,39.75)--(38,39.75); \draw[main] (go.east)--(38,17.75);
 % ---- output ----
 \draw[ln,fill=white,rounded corners=1.5mm] (162,23.5) rectangle (186,49);
 \node[font=\bfseries\subf] at (174,45.3) {Top-$k$ patterns};
@@ -60,5 +58,11 @@
 \node[box,dsh,minimum width=24mm,minimum height=6.5mm,font=\minf] (ap) at (174,15.2) {Pattern applicator};
 \node[box,minimum width=24mm,minimum height=8mm,font=\minf] (tr) at (174,4) {Derivation $\tau$:\\\minf direction, pattern};
 \draw[flow] (174,23.5)--(ap); \draw[flow] (ap)--(tr);
+% ---- legend ----
+\begin{scope}[shift={(0,-5.5)}]
+\node[geo,minimum size=3.6mm] at (31,0) {}; \node[anchor=base west] at (34,-1) {Geometric condition};
+\node[alg,minimum size=3.4mm] at (74,0) {}; \node[anchor=base west] at (77,-1) {Algebraic condition};
+\draw[bind] (115,0)--(122,0); \node[anchor=base west] at (123.3,-1) {Geometry--algebra correspondence};
+\end{scope}
 \end{tikzpicture}
 \end{document}

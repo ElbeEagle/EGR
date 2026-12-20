@@ -37,6 +37,7 @@
 | --- | --- | --- | --- |
 | 问题表示模型 | `problem representation model (RM)` | $R_t=(\mathcal{O}_t,\mathcal{R}_t,\mathcal{C}_t)$ | 只保留精确的符号表示：按对象组织几何身份与代数表达，保存二者的对应关系，并记录关系、约束和来源。不包含求解目标 $g$。几何内容构成几何轨，代数内容构成代数轨。全文唯一的二元结构是双轨。 |
 | 几何–代数对应 | `geometry--algebra correspondence` | 图中为双线双箭头 | 几何角色与其代数表达之间的对应关系。RM 只保存（`maintain` / `record`）；由初始化建立，并在应用器写回时扩展（`establish` / `extend`）。 |
+| 几何条件 / 代数条件 | `geometric condition` / `algebraic condition` | 图中为圆圈 / 方块 | 四张图的统一图例用语。几何条件包括对象、角色、属性与关系；代数条件包括方程、参数值、坐标与约束。 |
 | 抽象描述子 | `abstract descriptors` | $\mathbf{b}_t=\phi(R_t,g)$ / $\mathcal{D}$ | 模式预测器的第一步，不属于问题表示。由 RM 与求解目标确定性计算出 35 个二值描述子，覆盖几何轨、代数轨与目标缺口。 |
 | 方向估计器 | `direction estimator` | $\rho(\delta\mid\mathbf{b}_t)$，$\delta\in\{$G2G, G2A, A2A, A2G$\}$ | 模式预测器的组件之一：判断需要哪类转换，输出四个方向的权重 `direction weights`，不选定单一方向。内部依据是四条方向条件；权重由回放训练步中相同条件组合下各方向的出现次数加平滑估计。 |
 | 方向条件 | `direction conditions` | $c_\delta(\mathbf{b}_t)$ | 方向估计器内部的四条判断式，由领域知识写定，不作模块名使用。说明哪些条件已建立、哪些仍缺失。 |

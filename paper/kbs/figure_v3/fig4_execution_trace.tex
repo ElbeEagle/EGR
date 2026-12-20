@@ -18,12 +18,11 @@
  \draw[ln] (g\l)--node[above=0.3mm,font=\minf]{$P$ on $G$}(p\l); \draw[bind] (g\l)--(e\l); \draw[bind] (p\l)--(q\l);
  \node[anchor=base west,font=\minf] at (2.4,52.6) {parabola $G$}; \node[anchor=base east,font=\minf] at (33.6,52.6) {point $P$};
  \node[anchor=base west,font=\minf] at (2.4,15.6) {$y^2=4x$}; \node[anchor=base east,font=\minf] at (33.6,15.6) {$x_P=2$};
- \node[anchor=base,font=\minf] at (20.5,37.5) {Geometric}; \node[anchor=base,font=\minf] at (18.3,15.6) {Algebraic};
 \end{scope}}
 % ---- derived conditions and their correspondence ----
 \foreach \x/\c in {84/black,148/white}{
- \node[nc,fill=\c] at (\x+11,45.3) {}; \node[anchor=base west,font=\minf] at (\x+12.9,44.4) {opens right};
- \node[nc,fill=\c] (f) at (\x+11,41.8) {}; \node[anchor=base west,font=\minf] at (\x+12.9,40.9) {focus $F$};
+ \node[nc,fill=\c] at (\x+11,44.4) {}; \node[anchor=base west,font=\minf] at (\x+12.9,43.5) {opens right};
+ \node[nc,fill=\c] (f) at (\x+11,40) {}; \node[anchor=base west,font=\minf] at (\x+12.9,39.1) {focus $F$};
  \node[na,fill=\c] (c) at (\x+11,30) {}; \node[anchor=base west,font=\minf] at (\x+12.9,29.1) {$(1,0)$};
  \node[na,fill=\c] at (\x+11,25.6) {}; \node[anchor=base west,font=\minf] at (\x+12.9,24.7) {$p=2$};
  \draw[sb] (f)--(c);}
@@ -34,18 +33,18 @@
 \node at (166,6.5) {\textbf{Answer-ready:} $3$};
 % ---- applied patterns ----
 \foreach \x/\n/\s/\d/\t in {60.5/7/a/g/A2G,124.5/17/g/a/G2A}{
- \draw[ln,fill=white,rounded corners=1.5mm] (\x,16) rectangle (\x+19,53.5);
- \node[font=\bfseries\mainf] at (\x+9.5,49.6) {TP \n}; \micon{\x+2.8}{44}{\s}{\d} \node[anchor=west,font=\bfseries\subf] at (\x+11,44) {\t};
+ \draw[tpbox] (\x,15) rectangle (\x+19,54.5);
+ \node[font=\bfseries\mainf] at (\x+9.5,49.6) {TP \n}; \micon{\x+2.8}{43.8}{\s}{\d} \node[anchor=west,font=\bfseries\subf] at (\x+11,43.8) {\t};
  \draw[line width=0.3pt,weak] (\x+1.5,40.5)--(\x+17.5,40.5);
  \draw[main] (\x-4.5,34.7)--(\x,34.7); \draw[main] (\x+19,34.7)--(\x+23.5,34.7);}
 \node[align=center,font=\minf] at (70,28.5) {$y^2=4x$\\[0.6mm]$=2px$\\[0.6mm]$\Rightarrow p=2$};
 \node[align=center,font=\minf] at (134,28.5) {$|PF|$\\[0.6mm]$=x_P+\frac p2$\\[0.6mm]$=2+1$\\[0.6mm]$=3$};
 % ---- legend ----
 \begin{scope}[shift={(0,-5)}]
-\node[geo,minimum size=3.6mm] at (2,0) {}; \node[anchor=base west] at (5,-1) {Geometric condition};
-\node[alg,minimum size=3.4mm] at (44,0) {}; \node[anchor=base west] at (47,-1) {Algebraic expression};
-\draw[bind] (86,0)--(93,0); \node[anchor=base west] at (94.5,-1) {Geometry--algebra correspondence};
-\node[nc,fill=black,minimum size=2.7mm] at (150,0) {}; \node[na,fill=black,minimum size=2.5mm] at (154,0) {}; \node[anchor=base west] at (157,-1) {Added by this step};
+\node[geo,minimum size=3.6mm] at (8,0) {}; \node[anchor=base west] at (11,-1) {Geometric condition};
+\node[alg,minimum size=3.4mm] at (45,0) {}; \node[anchor=base west] at (48,-1) {Algebraic condition};
+\draw[bind] (80,0)--(87,0); \node[anchor=base west] at (88.3,-1) {Geometry--algebra correspondence};
+\node[nc,fill=black,minimum size=2.7mm] at (136,0) {}; \node[na,fill=black,minimum size=2.5mm] at (139.5,0) {}; \node[anchor=base west] at (142.3,-1) {Condition added by this step};
 \end{scope}
 \end{tikzpicture}
 \end{document}

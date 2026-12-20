@@ -12,8 +12,8 @@
 \foreach \i/\x/\l in {0/51/0,1/71/1,2/91/2,3/111/3,4/131/4,5/150/T}{
  \draw[line width=0.6pt,fill=white,rounded corners=1.5mm] (\x-5,20) rectangle (\x+5,70);
  \node[draw,line width=0.6pt,fill=white,rounded corners=0.8mm,minimum width=8mm,minimum height=5.6mm,font=\fontsize{9.5}{11}\selectfont] (r\i) at (\x,75.6) {$\boldsymbol{R}_{\l}$};
- \node[geo] (g\i) at (\x,59) {\bfseries G}; \node[alg] (a\i) at (\x,31) {\bfseries A}; \draw[bind] (\x,51)--(\x,39);}
-\draw[line width=0.6pt,rounded corners=1.1mm] (145.8,20.8) rectangle (154.2,69.2);
+ \draw[inner] (\x-3.9,53.5) rectangle (\x+3.9,64.5); \draw[inner] (\x-3.9,25.5) rectangle (\x+3.9,36.5);
+ \node[geo,minimum size=4.8mm] (g\i) at (\x,59) {}; \node[alg,minimum size=4.5mm] (a\i) at (\x,31) {}; \draw[bind] (g\i)--(a\i);}
 \node[font=\minf] at (150,81) {answer-ready};
 % ---- solving direction with pattern names ----
 \foreach \p/\q in {0/1,1/2,2/3,3/4} \draw[prog] ($(r\p.east)+(1,0)$)--node[above=0.6mm,font=\minf,text=weak]{$P_{\p}$}($(r\q.west)+(-1,0)$);
@@ -29,13 +29,13 @@
 \node[box,minimum width=20mm,minimum height=15mm] (out) at (176,45) {\textbf{Solution}\\$(\hat a,\tau)$};
 \draw[flow] (in)--(46,45); \draw[flow] (155,45)--node[above=1.2mm]{Extract}(out);
 % ---- legend ----
-\begin{scope}[shift={(0,12)}]
-\ifdefined\showalt\def\xa{30}\def\xb{61}\def\xc{113}\else\def\xa{39}\def\xb{80}\def\xc{138}\fi
-\node[geo,minimum size=4mm] at (2,0) {\bfseries\minf G}; \node[anchor=base west] at (5,-1) {Geometric object};
-\node[alg,minimum size=3.8mm] at (\xa,0) {\bfseries\minf A}; \node[anchor=base west] at (\xa+3,-1) {Algebraic expression};
-\draw[bind] (\xb,0)--(\xb+7,0); \node[anchor=base west] at (\xb+8.5,-1) {Geometry--algebra correspondence};
-\draw[main] (\xc,0)--(\xc+7,0); \node[anchor=base west] at (\xc+8.5,-1) {Geometry--algebra transformation};
-\ifdefined\showalt \draw[alt] (165,0)--(171,0); \node[anchor=base west] at (172.5,-1) {Alternative};\fi
+\begin{scope}[shift={(0,12.5)}]
+\ifdefined\showalt\def\xo{5}\def\xa{39}\def\xb{70}\def\xc{121}\else\def\xo{12}\def\xa{49}\def\xb{83}\def\xc{136}\fi
+\node[geo,minimum size=3.6mm] at (\xo,0) {}; \node[anchor=base west] at (\xo+3,-1) {Geometric condition};
+\node[alg,minimum size=3.4mm] at (\xa,0) {}; \node[anchor=base west] at (\xa+3,-1) {Algebraic condition};
+\draw[bind] (\xb,0)--(\xb+7,0); \node[anchor=base west] at (\xb+8.3,-1) {Geometry--algebra correspondence};
+\ifdefined\showalt \draw[main] (\xc,0)--(\xc+7,0); \node[anchor=base west] at (\xc+8.3,-1) {Transformation}; \draw[alt] (155,0)--(161,0); \node[anchor=base west] at (162.3,-1) {Alternative};
+\else \draw[main] (\xc,0)--(\xc+7,0); \node[anchor=base west] at (\xc+8.3,-1) {Geometry--algebra transformation};\fi
 \end{scope}
 \end{tikzpicture}
 \end{document}

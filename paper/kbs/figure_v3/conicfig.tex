@@ -15,7 +15,7 @@
   tint/.style={fill=band}, sel/.style={fill=band,line width=1.1pt},
   flow/.style={line width=0.7pt,-{Latex[length=2mm,width=1.5mm]}},
   main/.style={line width=1.2pt,-{Latex[length=2.5mm,width=2mm]}},
-  bind/.style={{Implies[]}-{Implies[]},double,double distance=0.8mm,line width=0.5pt}, % double line: correspondence, not a transformation
+  bind/.style={{Implies[]}-{Implies[]},double,double distance=0.75mm,line width=0.7pt}, % double line: correspondence, not a transformation
   geo/.style={circle,draw,line width=0.7pt,fill=white,minimum size=5.4mm},
   alg/.style={rectangle,draw,line width=0.7pt,fill=white,minimum size=5mm},
   badge/.style={circle,fill=black,text=white,minimum size=3.6mm,font=\bfseries\minf},
@@ -35,3 +35,5 @@
 % \micon: compact version of \ticon
 \newcommand{\micon}[4]{\node[#3,minimum size=2.4mm] (ti) at (#1,#2) {}; \node[#4,minimum size=2.3mm] (tj) at ($(#1,#2)+(6.2,0)$) {};
   \draw[line width=0.6pt,-{Latex[length=1.3mm,width=1.1mm]}] (ti)--(tj);}
+% Transformation pattern: large corner radius, so that it differs clearly from a representation
+\tikzset{tpbox/.style={ln,fill=white,rounded corners=7mm}}
