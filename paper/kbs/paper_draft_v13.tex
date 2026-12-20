@@ -332,7 +332,7 @@ Figure~\ref{fig:overview} depicts one solving step and the interaction among the
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{Figures/fig2_overview.pdf}
-\caption{Overview of Conic-Solver, shown as one solving step. A transformation pattern $P_t$ converts the representation $R_t$ into $R_{t+1}$. Each representation records geometric and algebraic conditions along two tracks and maintains their correspondence. The pattern predictor abstracts the current representation into descriptors and combines a direction estimator with a pattern ranker to propose candidate patterns from the pool. The pattern applicator verifies these candidates in ranked order, and the first valid one becomes the applied pattern. The step repeats until the representation is answer-ready. The example shows a newly derived algebraic condition, whereas other steps may add geometric conditions.}
+\caption{Overview of Conic-Solver, shown as one solving step. A transformation pattern $P_t$ converts the representation $R_t$ into $R_{t+1}$. Each representation records geometric and algebraic conditions along two tracks and maintains their correspondence. The pattern predictor abstracts the current representation into descriptors and combines a direction estimator with a pattern ranker to propose candidate patterns from the pool. The pattern applicator verifies these candidates in ranked order, and the first valid one becomes the applied pattern. The stacked shapes represent these candidates. The step repeats until the representation is answer-ready. The example shows a newly derived algebraic condition, whereas other steps may add geometric conditions.}
 \label{fig:overview}
 \end{figure*}
 
@@ -548,7 +548,7 @@ Figure~\ref{fig:predictor} shows the workflow of the pattern predictor. Its inpu
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{Figures/fig3_pattern_predictor.pdf}
-\caption{Workflow of the pattern predictor. The current problem representation and the solving goal are abstracted into binary descriptors. The direction estimator evaluates four direction conditions, which compare what is known with what is missing on the two tracks, and assigns a weight to each transformation direction. In parallel, the pattern ranker scores the 80 patterns with a neural network. Soft fusion combines the two outputs, so a pattern in a less favored direction is ranked lower but not removed. The direction and the pattern of each verified step are recorded in the derivation. Bar lengths are schematic.}
+\caption{Workflow of the pattern predictor. The current problem representation and the solving goal are abstracted into binary descriptors. The direction estimator evaluates four direction conditions, which compare what is known with what is missing on the two tracks, and assigns a weight to each transformation direction. In parallel, the pattern ranker scores the 80 patterns with a neural network. Soft fusion combines the two outputs, so a pattern in a less favored direction is ranked lower but not removed. The stacked shapes represent the top-$k$ candidates passed to the pattern applicator. Bar lengths are schematic.}
 \label{fig:predictor}
 \end{figure*}
 

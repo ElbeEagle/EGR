@@ -1,0 +1,50 @@
+\documentclass[border=1mm]{standalone}
+\input{conicfig}
+\tikzset{nc/.style={circle,draw,line width=0.5pt,fill=white,minimum size=2.1mm},na/.style={rectangle,draw,line width=0.5pt,fill=white,minimum size=1.95mm},
+ sb/.style={line width=0.4pt,{Implies[]}-{Implies[]},double,double distance=0.5mm}}
+\begin{document}
+\begin{tikzpicture}
+\node[anchor=base west] at (0,68) {\textbf{Given:} parabola $G$: $y^2=4x$; \ point $P$ on $G$ with $x_P=2$\qquad \textbf{Goal:} distance from $P$ to the focus of $G$};
+% ---- tracks ----
+\path[track] (0,36.5) rectangle (186,56); \path[track] (0,13.5) rectangle (186,33);
+\node[font=\bfseries\subf,align=center] at (9.5,46.3) {Geometric\\track}; \node[font=\bfseries\subf,align=center] at (9.5,23.3) {Algebraic\\track};
+% ---- representations ----
+\foreach \x/\l in {20/0,84/1,148/2}{\begin{scope}[shift={(\x,0)}]
+ \draw[ln,fill=white,rounded corners=1.5mm] (0,0) rectangle (36,63);
+ \node[font=\bfseries\mainf] at (18,59.5) {Representation $R_{\l}$};
+ \draw[inner] (1.3,36.5) rectangle (34.7,56); \draw[inner] (1.3,13.5) rectangle (34.7,33);
+ \node[geo,minimum size=3.8mm] (g\l) at (5.3,49) {}; \node[geo,minimum size=3.8mm] (p\l) at (30.7,49) {};
+ \node[alg,minimum size=3.6mm] (e\l) at (5.3,21.5) {}; \node[alg,minimum size=3.6mm] (q\l) at (30.7,21.5) {};
+ \draw[ln] (g\l)--node[above=0.3mm,font=\minf]{$P$ on $G$}(p\l); \draw[bind] (g\l)--(e\l); \draw[bind] (p\l)--(q\l);
+ \node[anchor=base west,font=\minf] at (2.4,52.6) {parabola $G$}; \node[anchor=base east,font=\minf] at (33.6,52.6) {point $P$};
+ \node[anchor=base west,font=\minf] at (2.4,15.6) {$y^2=4x$}; \node[anchor=base east,font=\minf] at (33.6,15.6) {$x_P=2$};
+\end{scope}}
+% ---- derived conditions and their correspondence ----
+\foreach \x/\c in {84/black,148/white}{
+ \node[nc,fill=\c] at (\x+11,44.4) {}; \node[anchor=base west,font=\minf] at (\x+12.9,43.5) {opens right};
+ \node[nc,fill=\c] (f) at (\x+11,40) {}; \node[anchor=base west,font=\minf] at (\x+12.9,39.1) {focus $F$};
+ \node[na,fill=\c] (c) at (\x+11,30) {}; \node[anchor=base west,font=\minf] at (\x+12.9,29.1) {$(1,0)$};
+ \node[na,fill=\c] at (\x+11,25.6) {}; \node[anchor=base west,font=\minf] at (\x+12.9,24.7) {$p=2$};
+ \draw[sb] (f)--(c);}
+\node[na,fill=black] at (159,21.2) {}; \node[anchor=base west,font=\minf] at (160.9,20.3) {$|PF|=3$};
+% ---- known / missing ----
+\foreach \x/\k/\m in {20/curve equation/{opening, focus},84/{focus, point on curve}/equation for $|PF|$}{
+ \node[anchor=base west,font=\minf] at (\x+2.4,8.3) {\textbf{Known:} \k}; \node[anchor=base west,font=\minf] at (\x+2.4,3.8) {\textbf{Missing:} \m};}
+\node at (166,6.5) {\textbf{Answer-ready:} $3$};
+% ---- applied patterns ----
+\foreach \x/\n/\s/\d/\t in {60.5/7/a/g/A2G,124.5/17/g/a/G2A}{
+ \tpshape{\x}{15}{19}{39.5}
+ \node[font=\bfseries\mainf] at (\x+9.5,49.6) {TP \n}; \micon{\x+2.8}{43.8}{\s}{\d} \node[anchor=west,font=\bfseries\subf] at (\x+11,43.8) {\t};
+ \draw[line width=0.3pt,weak] (\x+1.5,40.5)--(\x+17.5,40.5);
+ \draw[main] (\x-4.5,34.7)--(\x,34.7); \draw[main] (\x+19,34.7)--(\x+23.5,34.7);}
+\node[align=center,font=\minf] at (70,28.5) {$y^2=4x$\\[0.6mm]$=2px$\\[0.6mm]$\Rightarrow p=2$};
+\node[align=center,font=\minf] at (134,28.5) {$|PF|$\\[0.6mm]$=x_P+\frac p2$\\[0.6mm]$=2+1$\\[0.6mm]$=3$};
+% ---- legend ----
+\begin{scope}[shift={(0,-5)}]
+\node[geo,minimum size=3.6mm] at (8,0) {}; \node[anchor=base west] at (11,-1) {Geometric condition};
+\node[alg,minimum size=3.4mm] at (45,0) {}; \node[anchor=base west] at (48,-1) {Algebraic condition};
+\draw[bind] (80,0)--(87,0); \node[anchor=base west] at (88.3,-1) {Geometry--algebra correspondence};
+\node[nc,fill=black,minimum size=2.7mm] at (136,0) {}; \node[na,fill=black,minimum size=2.5mm] at (139.5,0) {}; \node[anchor=base west] at (142.3,-1) {Condition added by this step};
+\end{scope}
+\end{tikzpicture}
+\end{document}

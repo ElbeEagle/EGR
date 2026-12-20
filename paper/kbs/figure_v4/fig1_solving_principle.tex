@@ -1,0 +1,38 @@
+\documentclass[border=1mm]{standalone}
+\input{conicfig}
+\tikzset{prog/.style={line width=0.4pt,weak,-{Straight Barb[length=0.9mm,width=1.3mm]}}}
+\begin{document}
+\begin{tikzpicture}
+\fill[band] (22,52) rectangle (156,66); \fill[band] (22,24) rectangle (156,38);
+\foreach \y in {52,66,24,38} \draw[dsh,weak] (22,\y)--(156,\y);
+\node[align=center] at (34,59) {\textbf{Geometric track}\\[0.5mm]\minf objects, roles,\\\minf relations};
+\node[align=center] at (34,31) {\textbf{Algebraic track}\\[0.5mm]\minf equations,\\\minf constraints};
+% ---- representations R_t: header attached to the column ----
+\foreach \i/\x/\l in {0/51/0,1/71/1,2/91/2,3/111/3,4/131/4,5/150/T}{
+ \draw[line width=0.6pt,fill=white,rounded corners=1.5mm] (\x-5,20) rectangle (\x+5,70);
+ \node[draw,line width=0.6pt,fill=white,rounded corners=0.8mm,minimum width=8mm,minimum height=5.6mm,font=\fontsize{9.5}{11}\selectfont] (r\i) at (\x,75.6) {$\boldsymbol{R}_{\l}$};
+ \draw[inner] (\x-3.9,53.5) rectangle (\x+3.9,64.5); \draw[inner] (\x-3.9,25.5) rectangle (\x+3.9,36.5);
+ \node[geo,minimum size=4.8mm] (g\i) at (\x,59) {}; \node[alg,minimum size=4.5mm] (a\i) at (\x,31) {}; \draw[bind] (g\i)--(a\i);}
+\node[font=\minf] at (150,81) {answer-ready};
+% ---- solving direction with pattern names ----
+\foreach \p/\q in {0/1,1/2,2/3,3/4} \draw[prog] ($(r\p.east)+(1,0)$)--node[above=0.6mm,font=\minf,text=weak]{$P_{\p}$}($(r\q.west)+(-1,0)$);
+\draw[prog] ($(r4.east)+(1,0)$)--node[above=0.9mm,font=\minf,text=weak]{$\cdots$}($(r5.west)+(-1,0)$);
+% ---- transformations ----
+\draw[main] (a0)--(g1); \node[font=\bfseries\minf,fill=white,inner sep=0.5mm] at (61,45) {A2G};
+\draw[main] (g1)--(g2); \node[font=\bfseries\minf] at (81,62) {G2G};
+\draw[main] (g2)--(a3); \node[font=\bfseries\minf,fill=white,inner sep=0.5mm] at (101,45) {G2A};
+\draw[main] (a3)--(a4); \node[font=\bfseries\minf] at (121,34) {A2A};
+\node at (140.5,59) {$\cdots$}; \node at (140.5,31) {$\cdots$};
+\node[box,minimum width=19mm,minimum height=15mm] (in) at (9.5,45) {\textbf{Problem}\\$x=(F,g)$};
+\node[box,minimum width=20mm,minimum height=15mm] (out) at (176,45) {\textbf{Solution}\\$(\hat a,\tau)$};
+\draw[flow] (in)--(46,45); \draw[flow] (155,45)--node[above=1.2mm]{Extract}(out);
+% ---- legend ----
+\begin{scope}[shift={(0,12.5)}]
+\def\xo{12}\def\xa{49}\def\xb{83}\def\xc{136}
+\node[geo,minimum size=3.6mm] at (\xo,0) {}; \node[anchor=base west] at (\xo+3,-1) {Geometric condition};
+\node[alg,minimum size=3.4mm] at (\xa,0) {}; \node[anchor=base west] at (\xa+3,-1) {Algebraic condition};
+\draw[bind] (\xb,0)--(\xb+7,0); \node[anchor=base west] at (\xb+8.3,-1) {Geometry--algebra correspondence};
+\draw[main] (\xc,0)--(\xc+7,0); \node[anchor=base west] at (\xc+8.3,-1) {Geometry--algebra transformation};
+\end{scope}
+\end{tikzpicture}
+\end{document}

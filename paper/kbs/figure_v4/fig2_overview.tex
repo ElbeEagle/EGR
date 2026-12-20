@@ -1,0 +1,49 @@
+\documentclass[border=1mm]{standalone}
+\input{conicfig}
+\begin{document}
+\begin{tikzpicture}
+% ---- tracks (bottom layer, as in Fig. 1) ----
+\path[track] (0,43) rectangle (188,55.5); \path[track] (0,21) rectangle (188,33.5);
+\node[font=\bfseries\subf] at (12.5,49.25) {Geometric track}; \node[font=\bfseries\subf] at (12.5,27.25) {Algebraic track};
+% ---- main line: representation -> pattern -> representation ----
+\foreach \x/\t in {26/t,148/{t+1}}{
+ \draw[ln,fill=white,rounded corners=1.5mm] (\x,18) rectangle (\x+38,62);
+ \node[font=\bfseries\mainf] at (\x+19,58.8) {Representation $R_{\t}$};
+ \draw[inner] (\x+1.6,43) rectangle (\x+36.4,55.5); \draw[inner] (\x+1.6,21) rectangle (\x+36.4,33.5);
+ \node[geo,minimum size=4.8mm] (g1\x) at (\x+7.5,49.25) {}; \node[geo,minimum size=4.8mm] (g2\x) at (\x+30.5,49.25) {};
+ \node[alg,minimum size=4.5mm] (a1\x) at (\x+7.5,27.25) {}; \node[alg,minimum size=4.5mm] (a2\x) at (\x+30.5,27.25) {};
+ \draw[ln] (g1\x)--node[above=0.4mm]{relation} (g2\x); \draw[bind] (g1\x)--(a1\x); \draw[bind] (g2\x)--(a2\x);}
+\node[alg,minimum size=4.5mm,fill=black] (new) at (167,27.25) {}; \draw[ln] (new)--(a2148);
+\tpstack{96.5}{18.25}{23}{40}{2}
+\foreach \y/\w in {45.2/Transformation,41.2/pattern} \node[font=\fontsize{8.5}{10}\bfseries\selectfont] at (108,\y) {\w};
+\node[font=\fontsize{11}{13}\selectfont] at (108,32.5) {$P_t$};
+\draw[main] (64,38.25)--(96.5,38.25); \draw[main] (123.5,38.25)--(148,38.25);
+% ---- predictor: proposes candidate patterns ----
+\draw[ln,fill=white,rounded corners=1.5mm] (26,73) rectangle (125,94);
+\node[font=\bfseries\mainf] at (75.5,90.8) {Pattern predictor};
+\draw[ln,fill=white,rounded corners=1mm] (29,75.5) rectangle (61,87.5); \node at (45,84.4) {Abstract descriptors}; \vect{33}{77.2}{1,0,1,1,0,\cdotsm,1,0}
+\node[box,minimum width=25mm,minimum height=5.2mm] (dir) at (80,84.9) {Direction estimator}; \node[box,minimum width=25mm,minimum height=5.2mm] (nn) at (80,78.1) {Pattern ranker};
+\node[box,rounded corners=3.9mm,minimum width=22.5mm,minimum height=8mm] (top) at (110,81.5) {Top-$k$ patterns};
+\draw[flow] (61,81.5)--(64,81.5)|-(dir.west); \draw[flow] (61,81.5)--(64,81.5)|-(nn.west);
+\draw[line width=0.7pt] (dir.east)-|(94.6,81.5) (nn.east)-|(94.6,81.5); \draw[flow] (94.6,81.5)--(top.west);
+\draw[flow] (45,62)--(45,75.5); \draw[flow] (top.south)--(110,62.1); \node[anchor=west] at (111,68) {Candidates};
+% ---- pool and applicator: define and apply the pattern ----
+\draw[ln,fill=white,rounded corners=1.5mm] (40,-1.5) rectangle (114,10.5);
+\node[font=\bfseries\mainf] at (77,7.2) {Transformation-pattern pool $\Lambda$};
+\foreach \x/\s/\d/\n in {45/g/a/G2A,62.3/a/g/A2G,79.6/g/g/G2G,96.9/a/a/A2A}{\micon{\x}{1.8}{\s}{\d}\node[anchor=base west,font=\bfseries\subf] at (\x+7.9,0.7) {\n};}
+\node[ln,draw,fill=white,rounded corners=1.5mm,minimum width=35mm,minimum height=12mm,font=\bfseries\mainf] at (136.5,4.5) {Pattern applicator};
+\draw[flow] (108,10.5)--node[left=1mm]{Define}(108,18.25);
+\draw[line width=1.2pt] (136.5,10.5)--(136.5,38.25); \node[anchor=west] at (137.8,14.4) {Apply};
+% ---- problem, answer, loop ----
+\node[box,minimum width=20mm,minimum height=10mm] (pr) at (10,67.5) {Problem\\$x=(F,g)$}; \draw[flow] (pr.east)-|(33.5,62);
+\node[box,minimum width=26mm,minimum height=10mm] (an) at (167,81.5) {Answer $\hat a$ and\\derivation $\tau$}; \draw[flow] (167,62)--node[right=1mm]{Answer-ready}(an.south);
+\draw[flow] (178.5,18)--(178.5,-6)-|(33.5,18); \node[fill=white,inner xsep=1.5mm] at (106,-6) {Not answer-ready: $t\leftarrow t+1$};
+% ---- legend ----
+\begin{scope}[shift={(-3.5,-12.5)}]
+\node[geo,minimum size=3.6mm] at (14,0) {}; \node[anchor=base west] at (17,-1) {Geometric condition};
+\node[alg,minimum size=3.4mm] at (52,0) {}; \node[anchor=base west] at (55,-1) {Algebraic condition};
+\draw[bind] (88,0)--(95,0); \node[anchor=base west] at (96.3,-1) {Geometry--algebra correspondence};
+\node[alg,minimum size=3.4mm,fill=black] at (146,0) {}; \node[anchor=base west] at (149,-1) {Condition added by this step};
+\end{scope}
+\end{tikzpicture}
+\end{document}
