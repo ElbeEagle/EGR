@@ -26,7 +26,7 @@
 | 表示缺口 | `unified representation form` | 现有研究缺乏统一的问题表示形式来同时覆盖不同圆锥曲线并直接关联其代数形式与几何结构。 |
 | 核心推理视角 | `geometry--algebra dual-track reasoning`（简称 `dual-track reasoning`） | 解题沿两条互补且相互依赖的推理轨展开：`geometric reasoning track`（简称 `geometric track`）与 `algebraic reasoning track`（简称 `algebraic track`）。 |
 | 认知理论背书 | `semiotic registers`（Duval, 2006；引用键 `duval2006cognitive`） | 区分轨内处理（`intra-register treatment`，对应 G2G、A2A）与跨轨转换（`cross-register conversion`，对应 G2A、A2G），作为双轨视角的认知学理支撑。 |
-| 四类几何–代数变换 | `geometry--algebra transformations` | `G2G`（`geometric reasoning`，Geometry $\rightarrow$ Geometry，轨内）；`G2A`（`algebraization`，Geometry $\rightarrow$ Algebra，跨轨）；`A2A`（`algebraic computation`，Algebra $\rightarrow$ Algebra，轨内）；`A2G`（`geometric interpretation`，Algebra $\rightarrow$ Geometry，跨轨）。 |
+| 四类几何–代数变换 | `geometry--algebra transformations` | `G2G`（`geometric reasoning`，Geometry $\rightarrow$ Geometry，轨内）；`G2A`（`algebraization`，Geometry $\rightarrow$ Algebra，跨轨）；`A2A`（`algebraic computation`，Algebra $\rightarrow$ Algebra，轨内）；`A2G`（`geometric interpretation`，Algebra $\rightarrow$ Geometry，跨轨）。写入内容：G2G 为几何条件；A2A 为代数条件；G2A 为已有几何对象的代数关系；A2G 为新的几何角色及其对应的代数值。 |
 | 求解形式化 | `problem representation evolution` / `dual-track solving principle` | 将圆锥曲线求解建模为由预定义几何–代数变换模式驱动的问题表示逐步演化过程（$R_0 \xrightarrow{P_0} R_1 \xrightarrow{P_1} \cdots \xrightarrow{P_{T-1}} R_T \xrightarrow{\mathrm{Extract}} \hat{a}$）。 |
 
 ---
@@ -35,7 +35,8 @@
 
 | 中文名称 | 固定英文术语 | 符号 | 简要说明 |
 | --- | --- | --- | --- |
-| 问题表示模型 | `problem representation model (RM)` | $R_t=(\mathcal{O}_t,\mathcal{R}_t,\mathcal{C}_t)$ | 只保留精确的符号表示：按对象绑定几何身份与代数表达，并记录关系、约束和来源。几何内容构成几何轨，代数内容构成代数轨。全文唯一的二元结构是双轨。 |
+| 问题表示模型 | `problem representation model (RM)` | $R_t=(\mathcal{O}_t,\mathcal{R}_t,\mathcal{C}_t)$ | 只保留精确的符号表示：按对象组织几何身份与代数表达，保存二者的对应关系，并记录关系、约束和来源。不包含求解目标 $g$。几何内容构成几何轨，代数内容构成代数轨。全文唯一的二元结构是双轨。 |
+| 几何–代数对应 | `geometry--algebra correspondence` | 图中为双线双箭头 | 几何角色与其代数表达之间的对应关系。RM 只保存（`maintain` / `record`）；由初始化建立，并在应用器写回时扩展（`establish` / `extend`）。 |
 | 抽象描述子 | `abstract descriptors` | $\mathbf{b}_t=\phi(R_t,g)$ / $\mathcal{D}$ | 模式预测器的第一步，不属于问题表示。由 RM 与求解目标确定性计算出 35 个二值描述子，覆盖几何轨、代数轨与目标缺口。 |
 | 方向估计器 | `direction estimator` | $\rho(\delta\mid\mathbf{b}_t)$，$\delta\in\{$G2G, G2A, A2A, A2G$\}$ | 模式预测器的组件之一：判断需要哪类转换，输出四个方向的权重 `direction weights`，不选定单一方向。内部依据是四条方向条件；权重由回放训练步中相同条件组合下各方向的出现次数加平滑估计。 |
 | 方向条件 | `direction conditions` | $c_\delta(\mathbf{b}_t)$ | 方向估计器内部的四条判断式，由领域知识写定，不作模块名使用。说明哪些条件已建立、哪些仍缺失。 |
@@ -60,6 +61,7 @@
 | `pattern selector` | `pattern predictor` | 统一预测模块命名。 |
 | `dual-layer` / `symbolic layer` / `abstract layer` | `problem representation model` / `abstract descriptors` | 避免与 `dual-track` 并列成两组二元结构；抽象描述子由 RM 计算得到，不是独立的表示层。 |
 | $R_t^{\mathrm{sym}}$ / $R_t^{\mathrm{abs}}$ | $R_t$ / $\mathbf{b}_t$ | 随表示模型简化统一符号。 |
+| RM `binds ...` / `geometry--algebra binding` | RM `maintains the correspondence ...` / `geometry--algebra correspondence` | `bind` 只用于应用器把模式角色对应到具体对象（`role binding` / `object binding`）。 |
 | `direction rules` | `direction conditions` | 与图、表中的写法一致，避免理解为硬性规则。 |
 | `neural ranking` / `neural pattern ranker` / `direction conditions`（作模块名） | `pattern ranker` / `direction estimator` | 两个组件统一使用对称的模块名。 |
 | `state-transform` | `problem representation evolution` / `dual-track solving principle` / `representation-update loop` | 全文不再使用 `state-transform`。 |

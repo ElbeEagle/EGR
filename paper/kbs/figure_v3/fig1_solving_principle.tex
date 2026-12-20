@@ -1,7 +1,7 @@
 \documentclass[border=1mm]{standalone}
 \input{conicfig}
-\tikzset{alt/.style={line width=0.7pt,weak,dash pattern=on 1.6pt off 1.3pt,-{Latex[length=1.8mm,width=1.4mm]}},
-  prog/.style={line width=0.4pt,weak,-{Straight Barb[length=0.9mm,width=1.3mm]}}}
+% \showalt is defined by fig1_solving_principle_alt.tex to draw the alternative transformations.
+\tikzset{prog/.style={line width=0.4pt,weak,-{Straight Barb[length=0.9mm,width=1.3mm]}}}
 \begin{document}
 \begin{tikzpicture}
 \fill[band] (22,52) rectangle (156,66); \fill[band] (22,24) rectangle (156,38);
@@ -23,18 +23,19 @@
 \draw[main] (g1)--(g2); \node[font=\bfseries\minf] at (81,62) {G2G};
 \draw[main] (g2)--(a3); \node[font=\bfseries\minf,fill=white,inner sep=0.5mm] at (101,45) {G2A};
 \draw[main] (a3)--(a4); \node[font=\bfseries\minf] at (121,34) {A2A};
-\draw[alt] (g2)--(g3); \draw[alt] (a2)--(a3);
+\ifdefined\showalt \draw[alt] (g2)--(g3); \draw[alt] (a2)--(a3);\fi
 \node at (140.5,59) {$\cdots$}; \node at (140.5,31) {$\cdots$};
 \node[box,minimum width=19mm,minimum height=15mm] (in) at (9.5,45) {\textbf{Problem}\\$x=(F,g)$};
 \node[box,minimum width=20mm,minimum height=15mm] (out) at (176,45) {\textbf{Solution}\\$(\hat a,\tau)$};
 \draw[flow] (in)--(46,45); \draw[flow] (155,45)--node[above=1.2mm]{Extract}(out);
 % ---- legend ----
 \begin{scope}[shift={(0,12)}]
-\node[geo,minimum size=4mm] at (2,0) {\bfseries\minf G}; \node[anchor=base west] at (5.5,-1) {Geometric object};
-\node[alg,minimum size=3.8mm] at (34,0) {\bfseries\minf A}; \node[anchor=base west] at (37.5,-1) {Algebraic expression};
-\draw[bind] (70,0)--(78,0); \node[anchor=base west] at (80,-1) {Binding on the same object};
-\draw[main] (120,0)--(127,0); \node[anchor=base west] at (129,-1) {Transformation};
-\draw[alt] (154,0)--(161,0); \node[anchor=base west] at (163,-1) {Alternative};
+\ifdefined\showalt\def\xa{30}\def\xb{61}\def\xc{113}\else\def\xa{39}\def\xb{80}\def\xc{138}\fi
+\node[geo,minimum size=4mm] at (2,0) {\bfseries\minf G}; \node[anchor=base west] at (5,-1) {Geometric object};
+\node[alg,minimum size=3.8mm] at (\xa,0) {\bfseries\minf A}; \node[anchor=base west] at (\xa+3,-1) {Algebraic expression};
+\draw[bind] (\xb,0)--(\xb+7,0); \node[anchor=base west] at (\xb+8.5,-1) {Geometry--algebra correspondence};
+\draw[main] (\xc,0)--(\xc+7,0); \node[anchor=base west] at (\xc+8.5,-1) {Geometry--algebra transformation};
+\ifdefined\showalt \draw[alt] (165,0)--(171,0); \node[anchor=base west] at (172.5,-1) {Alternative};\fi
 \end{scope}
 \end{tikzpicture}
 \end{document}

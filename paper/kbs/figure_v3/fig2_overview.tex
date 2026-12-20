@@ -2,54 +2,57 @@
 \input{conicfig}
 \begin{document}
 \begin{tikzpicture}
-% ---- predictor (decision) ----
-\draw[ln,tint,rounded corners=1.5mm] (42,74) rectangle (142,107);
-\node[font=\bfseries\mainf] at (92,103) {Pattern predictor: which transformation is needed now?};
-\node[box,minimum width=25mm,minimum height=15mm] (desc) at (57.5,87) {Abstract\\descriptors\\[0.4mm]\minf geo\,$|$\,alg\,$|$\,goal};
-\node[box,minimum width=31mm,minimum height=8.5mm] (dir) at (93,93) {Direction estimator};
-\node[box,minimum width=31mm,minimum height=8.5mm] (nn) at (93,81) {Pattern ranker};
-\node[box,minimum width=20mm,minimum height=15mm] (top) at (128,87) {Top-$k$\\patterns};
-\draw[flow] (desc.east)--++(4,0)|-(dir.west); \draw[flow] (desc.east)--++(4,0)|-(nn.west);
-\draw[flow] (dir.east)-|($(top.west)+(-4.5,0)$)--(top.west); \draw[line width=0.7pt] (nn.east)-|($(top.west)+(-4.5,0)$);
+% ---- tracks (bottom layer, as in Fig. 1) ----
+\path[track] (0,39.5) rectangle (186,51.5); \path[track] (0,19) rectangle (186,31);
+\node[font=\bfseries\subf] at (12,45.5) {Geometric track}; \node[font=\bfseries\subf] at (12,25.3) {Algebraic track};
+% ---- predictor ----
+\draw[ln,tint,rounded corners=1.5mm] (51,62.5) rectangle (159,82);
+\node[font=\bfseries\mainf] at (105,79) {Pattern predictor};
+\draw[ln,fill=white,rounded corners=1mm] (54,64.5) rectangle (87,76);
+\node at (70.5,73) {Abstract descriptors}; \vect{58.5}{65.9}{1,0,1,1,0,\cdotsm,1,0}
+\node[box,minimum width=30mm,minimum height=5.2mm] (dir) at (110.5,73.1) {Direction estimator};
+\node[box,minimum width=30mm,minimum height=5.2mm] (nn) at (110.5,67.1) {Pattern ranker};
+\node[box,minimum width=22mm,minimum height=7mm] (top) at (145,70.1) {Top-$k$ patterns};
+\draw[flow] (87,70.1)--(91,70.1)|-(dir.west); \draw[flow] (87,70.1)--(91,70.1)|-(nn.west);
+\draw[flow] (dir.east)-|(129.5,70.1)--(top.west); \draw[line width=0.7pt] (nn.east)-|(129.5,70.1);
 % ---- representations ----
-\foreach \x/\t in {0/t,139/{t+1}}{
- \begin{scope}[shift={(\x,0)}]
-  \draw[ln,fill=white,rounded corners=1.5mm] (0,22) rectangle (45,64);
-  \node[font=\bfseries\mainf] at (22.5,60.2) {Representation $R_{\t}$};
-  \fill[band] (1.5,41.5) rectangle (43.5,56.8); \fill[band] (1.5,23.5) rectangle (43.5,38.8);
-  \node[font=\itshape\subf] at (22.5,44) {Geometric track};
-  \node[font=\itshape\subf] at (22.5,26) {Algebraic track};
-  \node[geo] (g1\x) at (8,51) {}; \node[geo] (g2\x) at (37,51) {};
-  \node[alg] (a1\x) at (8,33) {}; \node[alg] (a2\x) at (37,33) {};
-  \draw[ln] (g1\x)--node[above=0.6mm,font=\minf]{relation} (g2\x);
-  \draw[bind] (g1\x)--(a1\x); \draw[bind] (g2\x)--(a2\x);
- \end{scope}}
-\node[alg,fill=black] (new) at (162.5,33) {}; \draw[ln] (new)--(a2139); 
+\foreach \x/\t in {25/t,146/{t+1}}{
+ \draw[ln,fill=white,rounded corners=1.5mm] (\x,16.5) rectangle (\x+38,57.5);
+ \node[font=\bfseries\mainf] at (\x+19,54.6) {Representation $R_{\t}$};
+ \draw[inner] (\x+1.5,39.5) rectangle (\x+36.5,51.5); \draw[inner] (\x+1.5,19) rectangle (\x+36.5,31);
+ \node[geo,minimum size=4.4mm] (g1\x) at (\x+6.5,47) {}; \node[geo,minimum size=4.4mm] (g2\x) at (\x+31.5,47) {};
+ \node[alg,minimum size=4.1mm] (a1\x) at (\x+6.5,27.7) {}; \node[alg,minimum size=4.1mm] (a2\x) at (\x+31.5,27.7) {};
+ \draw[ln] (g1\x)--node[above=0.4mm,font=\minf]{relation} (g2\x);
+ \draw[bind] (g1\x)--(a1\x); \draw[bind] (g2\x)--(a2\x);
+ \node[font=\subf] at (\x+19,42) {Geometric}; \node[font=\subf] at (\x+19,21.6) {Algebraic};}
+\node[alg,minimum size=4.1mm,fill=black] (new) at (166,27.7) {}; \draw[ln] (new)--(a2146);
 % ---- applicator ----
-\draw[ln,fill=white,rounded corners=1.5mm] (69,26) rectangle (115,62);
-\node[font=\bfseries\mainf] at (92,57.5) {Pattern applicator};
-\foreach \i/\y/\t in {1/51/Bind objects,2/44.5/Verify preconditions,3/38/Execute symbolic operation,4/31.5/Write back}
-  \node[box,rounded corners=0.6mm,minimum width=40mm,minimum height=4.7mm] (s\i) at (92,\y) {\t};
-\foreach \p/\q in {1/2,2/3,3/4} \draw[line width=0.6pt,-{Latex[length=1.1mm,width=1.2mm]}] (s\p)--(s\q);
+\draw[ln,fill=white,rounded corners=1.5mm] (83,16.5) rectangle (126,57.5);
+\node[font=\bfseries\mainf] at (104.5,54.2) {Pattern applicator};
+\foreach \i/\y/\t in {1/47.6/Bind objects,2/39.1/Verify preconditions,3/30.6/Execute symbolic operation,4/22.1/Write back}
+  \node[box,rounded corners=0.6mm,minimum width=39mm,minimum height=5.2mm] (s\i) at (104.5,\y) {\t};
+\foreach \p/\q in {1/2,2/3,3/4} \draw[line width=0.6pt,-{Latex[length=1.4mm,width=1.3mm]}] (s\p)--(s\q);
 % ---- pool ----
-\draw[ln,fill=white,rounded corners=1.5mm] (42,0) rectangle (142,16);
-\node[font=\bfseries\mainf] at (92,12) {Transformation-pattern pool $\Lambda$ (80 predefined patterns)};
-\foreach \x/\s/\d/\n in {47/g/a/G2A,71.5/a/g/A2G,96/g/g/G2G,120.5/a/a/A2A}{\ticon{\x}{4.5}{\s}{\d}\node[anchor=west,font=\bfseries\subf] at (\x+10.3,4.5) {\n};}
+\draw[ln,fill=white,rounded corners=1.5mm] (43,2) rectangle (166,10);
+\node[font=\bfseries\mainf,anchor=base west] at (46,4.8) {Transformation-pattern pool $\Lambda$};
+\foreach \x/\s/\d/\n in {98/g/a/G2A,115.5/a/g/A2G,133/g/g/G2G,150.5/a/a/A2A}{\micon{\x}{6}{\s}{\d}\node[anchor=base west,font=\bfseries\subf] at (\x+8,4.9) {\n};}
 % ---- flows ----
-\node[box,minimum width=23mm,minimum height=10mm] (pr) at (11.5,92) {Problem\\$x=(F,g)$};
-\node[box,minimum width=27mm,minimum height=10mm] (an) at (170.5,92) {Answer $\hat a$ and\\derivation $\tau$};
-\draw[flow] (pr.south)--(11.5,64) node[pos=0.5,right=1mm]{Initialize};
-\draw[main] (34,64)|-(desc.west); \node[anchor=west] at (35.5,69) {Abstract};
-\draw[main] (top.south)--(128,68.5)-|(92,62); \node at (110,66) {Candidates};
-\draw[main] (45,44)--node[above=0.8mm]{Exact}node[below=0.8mm]{conditions}(69,44);
-\draw[main] (115,44)--node[above=0.8mm]{Verified}node[below=0.8mm]{update}(139,44);
-\draw[flow] (92,16)--(92,26); \node[anchor=west] at (93.5,21) {Pattern definitions};
-\draw[flow] (170.5,64)--node[left=1mm]{Answer-ready}(an.south);
-\draw[main] (161.5,22)--(161.5,-5.5)-|(22.5,22); \node at (92,-8.3) {Not answer-ready: $t\leftarrow t+1$};
+\node[box,minimum width=22mm,minimum height=9mm] (pr) at (31,70.1) {Problem\\$x=(F,g)$};
+\node[box,minimum width=23mm,minimum height=9mm] (an) at (174.5,70.1) {Answer $\hat a$ and\\derivation $\tau$};
+\draw[flow] (pr.south)--node[left=0.8mm]{Initialize}(31,57.5);
+\draw[main] (47,57.5)|-(54,70.1); \node[anchor=west] at (48.3,60) {Abstract};
+\draw[main] (top.south)--(145,60)-|(104.5,57.5); \node[anchor=west] at (146.2,60.1) {Candidates};
+\draw[main] (63,35.2)--node[above=0.5mm]{Exact}node[below=0.5mm]{conditions}(83,35.2);
+\draw[main] (126,35.2)--node[above=0.5mm]{Verified}node[below=0.5mm]{update}(146,35.2);
+\draw[flow] (104.5,10)--(104.5,16.5); \node[anchor=west] at (106,13.1) {Pattern definitions};
+\draw[flow] (174.5,57.5)--(an.south); \node[anchor=west] at (176,61.6) {Ready};
+\draw[main] (174.5,16.5)--(174.5,-2)-|(35,16.5); \node[fill=white,inner xsep=1.5mm] at (104.5,-2) {Not answer-ready: $t\leftarrow t+1$};
 % ---- legend ----
-\node[geo,minimum size=3.6mm] at (3,-15) {}; \node[anchor=west] at (6,-15) {Geometric object};
-\node[alg,minimum size=3.4mm] at (39,-15) {}; \node[anchor=west] at (42,-15) {Algebraic expression};
-\draw[bind] (80,-15)--(87,-15); \node[anchor=west] at (89,-15) {Geometry--algebra binding};
-\node[alg,minimum size=3.4mm,fill=black] at (135,-15) {}; \node[anchor=west] at (138,-15) {Condition added by this step};
+\begin{scope}[shift={(0,-8.5)}]
+\node[geo,minimum size=3.6mm] at (2,0) {}; \node[anchor=base west] at (5,-1) {Geometric object};
+\node[alg,minimum size=3.4mm] at (40,0) {}; \node[anchor=base west] at (43,-1) {Algebraic expression};
+\draw[bind] (82,0)--(89,0); \node[anchor=base west] at (90.5,-1) {Geometry--algebra correspondence};
+\node[alg,minimum size=3.4mm,fill=black] at (145,0) {}; \node[anchor=base west] at (148,-1) {Condition added by this step};
+\end{scope}
 \end{tikzpicture}
 \end{document}
