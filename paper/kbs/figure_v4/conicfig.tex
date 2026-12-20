@@ -35,9 +35,8 @@
 % \micon: compact version of \ticon
 \newcommand{\micon}[4]{\node[#3,minimum size=2.4mm] (ti) at (#1,#2) {}; \node[#4,minimum size=2.3mm] (tj) at ($(#1,#2)+(6.2,0)$) {};
   \draw[line width=0.6pt,-{Latex[length=1.3mm,width=1.1mm]}] (ti)--(tj);}
-% Transformation pattern: the two short sides are semicircles, so that it differs clearly from a representation
+% Transformation pattern: plain rectangle with sharp corners, whereas a representation has rounded corners
 % \tpshape{x}{y}{width}{height}: (x,y) = lower left corner
-\newcommand{\tpshape}[4]{\pgfmathsetmacro{\tr}{#3/2}\draw[ln,fill=white]
-  (#1,#2+\tr)--(#1,#2+#4-\tr) arc[start angle=180,end angle=0,radius=\tr]--(#1+#3,#2+\tr) arc[start angle=0,end angle=-180,radius=\tr]--cycle;}
+\newcommand{\tpshape}[4]{\draw[ln,fill=white] (#1,#2) rectangle ++(#3,#4);}
 % \tpstack{x}{y}{width}{height}{offset}: candidate patterns; (x,y) belongs to the front one, the others lie behind it to the upper right
 \newcommand{\tpstack}[5]{\foreach \k in {2,1,0}{\tpshape{#1+\k*#5}{#2+\k*#5}{#3}{#4}}}

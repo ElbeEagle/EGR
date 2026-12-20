@@ -13,11 +13,11 @@
 % ---- predictor region ----
 \draw[ln,fill=white,rounded corners=1.5mm] (35,0) rectangle (153,60);
 \node[font=\bfseries\mainf,anchor=base] at (94,54.8) {Pattern predictor};
-% descriptors
+% descriptors: strip lengths follow the group sizes 19, 6, and 10
 \draw[ln,fill=white,rounded corners=1.5mm] (38,3) rectangle (63.5,51);
 \node at (50.75,47.3) {\textbf{Descriptors} $\mathbf b_t$};
 \foreach \y/\t in {40.5/Geometric track,27/Algebraic track,13.5/Goal deficit} \node[anchor=base west,font=\minf] at (40,\y) {\t};
-\vect{40}{35.4}{1,0,1,1,0,\cdotsm,0} \vect{40}{21.9}{1,0,0,\cdotsm,0} \vect{40}{8.4}{0,1,0,0,\cdotsm,0}
+\vect{40}{35.4}{1,0,1,1,0,\cdotsm,0} \vect{40}{21.9}{1,0,\cdotsm,0} \vect{40}{8.4}{0,1,0,\cdotsm,0}
 % direction estimator
 \draw[ln,fill=white,rounded corners=1.5mm] (69.5,28.5) rectangle (123.5,51);
 \node[anchor=base,font=\bfseries\subf] at (96.5,46.7) {Direction estimator}; \node[anchor=base east,font=\minf] at (122,46.7) {weight $\rho$};
@@ -43,14 +43,14 @@
 \draw[flow] (123.5,39.75)-|(fu.north); \draw[flow] (123.5,14.25)-|(fu.south);
 \draw[main] (29,30.5)--(38,30.5); \draw[main] (go.east)--(38,6.25);
 % ---- output: ranked candidates, drawn with the pattern shape of Figs. 2 and 4 ----
-\tpstack{159.5}{9.5}{25}{35}{1.6}
-\node[font=\bfseries\subf] at (172,37.3) {Top-$k$ patterns};
+\tpstack{159.5}{13}{25}{28}{1.6}
+\node[font=\bfseries\subf] at (172,37) {Top-$k$ patterns};
 \foreach \y/\n/\s/\d/\w/\c in {31.4/b/g/a/5.6/black,26.3/a/a/g/2.8/weak,21.2/d/g/a/1.9/black}{
  \node at (163.6,\y) {$P_{\n}$}; \micon{167.5}{\y}{\s}{\d} \draw[ln] (176.6,\y-1.8)--(176.6,\y+1.8); \fill[\c] (176.6,\y-1.1) rectangle ++(\w,2.2);}
 \node at (172,16.6) {$\cdots$};
 \draw[main] (fu.east)--(159.5,27);
 \node[box,dsh,minimum width=25mm,minimum height=6mm,font=\minf] (ap) at (172,1.2) {Pattern applicator};
-\draw[flow] (172,9.5)--(ap);
+\draw[flow] (172,13)--(ap);
 % ---- legend ----
 \begin{scope}[shift={(0,-6)}]
 \node[geo,minimum size=3.6mm] at (31,0) {}; \node[anchor=base west] at (34,-1) {Geometric condition};
