@@ -24,9 +24,9 @@
 \foreach \y/\t/\b in {58/Geometric track/{1,0,1,1,0,0},45.5/Algebraic track/{1,0,0},33/Goal deficit/{0,1,0,0}}{
  \node[anchor=west,font=\minf] at (41,\y) {\t}; \bits{41.3}{\y-5.2}{\b}}
 \node[font=\minf] at (59.6,53.7) {$\cdots$}; \node[font=\minf] at (51.4,41.2) {$\cdots$}; \node[font=\minf] at (54.2,28.7) {$\cdots$};
-% direction conditions
+% direction estimator
 \draw[ln,fill=white,rounded corners=1.5mm] (70,38) rectangle (134,87);
-\node[font=\bfseries\subf] at (102,83.3) {Direction conditions: which direction is needed?};
+\node[font=\bfseries\subf] at (102,83.3) {Direction estimator: which direction is needed?};
 \node[font=\minf,anchor=east] at (132.5,79) {weight $\rho$};
 \foreach \y/\n/\s/\d/\k/\m/\w/\c in {
   72.5/G2A/g/a/role or relation/its equation/9.3/black,
@@ -38,9 +38,9 @@
  \node[anchor=west,align=left,font=\minf] at (90.5,\y) {known: \k\\missing: \m};
  \draw[ln] (122.5,\y-2.6)--(122.5,\y+2.6); \fill[\c] (122.5,\y-1.4) rectangle ++(\w,2.8);}
 \foreach \y in {67.6,57.5,47.6} \draw[line width=0.3pt,weak] (72,\y)--(132,\y);
-% neural ranking
+% pattern ranker
 \draw[ln,fill=white,rounded corners=1.5mm] (70,3) rectangle (134,34);
-\node[font=\bfseries\subf] at (102,30.3) {Neural ranking: which pattern fits?};
+\node[font=\bfseries\subf] at (102,30.3) {Pattern ranker: which pattern fits?};
 \node[font=\minf,anchor=east] at (132.5,26) {score $p_\omega$};
 \foreach \i/\y in {1/18,2/14,3/10} \coordinate (u\i) at (75,\y);
 \foreach \i/\y in {1/20,2/16,3/12,4/8} \coordinate (v\i) at (82,\y);

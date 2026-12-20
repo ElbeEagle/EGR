@@ -6,8 +6,8 @@
 \draw[ln,tint,rounded corners=1.5mm] (42,74) rectangle (142,107);
 \node[font=\bfseries\mainf] at (92,103) {Pattern predictor: which transformation is needed now?};
 \node[box,minimum width=25mm,minimum height=15mm] (desc) at (57.5,87) {Abstract\\descriptors\\[0.4mm]\minf geo\,$|$\,alg\,$|$\,goal};
-\node[box,minimum width=31mm,minimum height=8.5mm] (dir) at (93,93) {Direction conditions};
-\node[box,minimum width=31mm,minimum height=8.5mm] (nn) at (93,81) {Neural ranking};
+\node[box,minimum width=31mm,minimum height=8.5mm] (dir) at (93,93) {Direction estimator};
+\node[box,minimum width=31mm,minimum height=8.5mm] (nn) at (93,81) {Pattern ranker};
 \node[box,minimum width=20mm,minimum height=15mm] (top) at (128,87) {Top-$k$\\patterns};
 \draw[flow] (desc.east)--++(4,0)|-(dir.west); \draw[flow] (desc.east)--++(4,0)|-(nn.west);
 \draw[flow] (dir.east)-|($(top.west)+(-4.5,0)$)--(top.west); \draw[line width=0.7pt] (nn.east)-|($(top.west)+(-4.5,0)$);

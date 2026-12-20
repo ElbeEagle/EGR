@@ -37,13 +37,15 @@
 | --- | --- | --- | --- |
 | 问题表示模型 | `problem representation model (RM)` | $R_t=(\mathcal{O}_t,\mathcal{R}_t,\mathcal{C}_t)$ | 只保留精确的符号表示：按对象绑定几何身份与代数表达，并记录关系、约束和来源。几何内容构成几何轨，代数内容构成代数轨。全文唯一的二元结构是双轨。 |
 | 抽象描述子 | `abstract descriptors` | $\mathbf{b}_t=\phi(R_t,g)$ / $\mathcal{D}$ | 模式预测器的第一步，不属于问题表示。由 RM 与求解目标确定性计算出 35 个二值描述子，覆盖几何轨、代数轨与目标缺口。 |
-| 方向条件 | `direction conditions` | $c_\delta(\mathbf{b}_t)$ / 权重 $\rho(\delta\mid\mathbf{b}_t)$，$\delta\in\{$G2G, G2A, A2A, A2G$\}$ | 4 条，每个转换方向一条，说明何时需要该方向。统一原理：把条件从已知的轨带到缺少它的轨。每条列 1–2 个典型触发情形。权重由回放训练步中相同条件组合下各方向的出现次数加平滑估计。 |
-| 软融合 | `soft fusion` | $s_t(P_i)=\log p_\omega(P_i\mid\mathbf{b}_t)+\lambda\log\rho(\delta_i\mid\mathbf{b}_t)$ | 方向条件以权重参与排序，不做硬过滤，也不做方向优先重排；$\delta_i$ 为 $P_i$ 当前执行模式的方向，$\lambda$ 由验证集确定。**计划功能，尚未实现。** |
+| 方向估计器 | `direction estimator` | $\rho(\delta\mid\mathbf{b}_t)$，$\delta\in\{$G2G, G2A, A2A, A2G$\}$ | 模式预测器的组件之一：判断需要哪类转换，输出四个方向的权重 `direction weights`，不选定单一方向。内部依据是四条方向条件；权重由回放训练步中相同条件组合下各方向的出现次数加平滑估计。 |
+| 方向条件 | `direction conditions` | $c_\delta(\mathbf{b}_t)$ | 方向估计器内部的四条判断式，由领域知识写定，不作模块名使用。说明哪些条件已建立、哪些仍缺失。 |
+| 模式排序器 | `pattern ranker` | $p_\omega(P_i\mid\mathbf{b}_t)$ | 模式预测器的组件之二：给 80 个 TP 打分，判断哪个具体模式适合当前条件组合。由多层感知机实现，从执行验证过的训练步中学习。名称前不加 `neural`。 |
+| 软融合 | `soft fusion` | $s_t(P_i)=\log p_\omega(P_i\mid\mathbf{b}_t)+\lambda\log\rho(\delta_i\mid\mathbf{b}_t)$ | 方向估计器以权重参与排序，不做硬过滤，也不做方向优先重排；$\delta_i$ 为 $P_i$ 当前执行模式的方向，$\lambda$ 由验证集确定。**计划功能，尚未实现。** |
 | 执行模式 | `execution mode` | — | 同一 TP 可正向或反向使用，方向按执行模式标注。例：TP 21 由 $a,b$ 构造渐近线为 A2G，由已知渐近线列斜率方程为 G2A；TP 27–29 同理。 |
 | 答案就绪表示 / 答案抽取 | `answer-ready representation` / `answer extraction` | $R_T$ / $\hat{a}=\mathrm{Extract}(R_T,g)$ | 目标量已在问题表示中显式确定的终态，可直接抽取答案而无需进一步推导（`without further derivation`）。 |
 | 变换模式 / 变换模式池 | 首次全称 `geometry--algebra transformation pattern (TP)`；后文简称 `transformation pattern` / `TP`；模式池 `transformation-pattern pool` | $P_i=\langle I_i,G_i,A_i,W_i\rangle$ / $\Lambda$（$K=80$，编号 `TP 0`–`TP 79`） | 预定义的 80 条可复用条件转换规则，涵盖跨轨转换（G2A、A2G）与轨内操作（G2G、A2A）；由前提、共享符号原语操作与写回规则组成，来源为高中解析几何原理与题目标准参考推导（`standard reference derivations of conic-section problems`）。 |
 | 共享符号原语 | `shared symbolic primitives` | — | 基于 SymPy 封装的底层通用符号运算单元，供各 TP 复用。 |
-| 模式预测器 | `pattern predictor` | $p_\omega(P_i \mid \mathbf{b}_t)$ | 由抽象描述子、方向条件和神经排序组成：先计算描述子，再融合方向权重与神经网络打分，输出 Top-$k$ 候选。 |
+| 模式预测器 | `pattern predictor` | $p_\omega(P_i \mid \mathbf{b}_t)$ | 由方向估计器和模式排序器组成，二者共用抽象描述子；软融合合并两者输出，得到 Top-$k$ 候选。 |
 | 模式应用器 / 模式实例 | `pattern applicator` / `pattern instance` | $(P_i,\theta)$，候选列表 $\mathcal{Q}_t$ | 在问题表示上将候选 TP 绑定到具体对象、校验几何与代数前提、执行符号运算把结果写回问题表示的符号验证执行模块；描述子在下一步由预测器重新计算。 |
 
 ---
@@ -59,6 +61,7 @@
 | `dual-layer` / `symbolic layer` / `abstract layer` | `problem representation model` / `abstract descriptors` | 避免与 `dual-track` 并列成两组二元结构；抽象描述子由 RM 计算得到，不是独立的表示层。 |
 | $R_t^{\mathrm{sym}}$ / $R_t^{\mathrm{abs}}$ | $R_t$ / $\mathbf{b}_t$ | 随表示模型简化统一符号。 |
 | `direction rules` | `direction conditions` | 与图、表中的写法一致，避免理解为硬性规则。 |
+| `neural ranking` / `neural pattern ranker` / `direction conditions`（作模块名） | `pattern ranker` / `direction estimator` | 两个组件统一使用对称的模块名。 |
 | `state-transform` | `problem representation evolution` / `dual-track solving principle` / `representation-update loop` | 全文不再使用 `state-transform`。 |
 | `prior ... patterns` | `predefined ... patterns` | 避免引发贝叶斯先验概率歧义。 |
 | `originate from`（圆锥起源表述） | `governed by a single geometric constraint: intersecting a double circular cone with a plane` | 强调本质约束而非几何起源故事。 |
@@ -83,7 +86,7 @@
 
 **待验证，完成前不写成结论**
 
-1. 实现方向条件与软融合，并在执行验证过的轨迹上统计 4 条条件的覆盖率与精确率。
-2. 消融实验：$\lambda=0$（只用神经排序）、按方向硬过滤、完整软融合。论文只主张方向条件使决策可解释；是否提升准确率以实验为准。
+1. 实现方向估计器与软融合，并在执行验证过的轨迹上统计 4 条条件的覆盖率与精确率。
+2. 消融实验：$\lambda=0$（只用模式排序器）、按方向硬过滤、完整软融合。论文只主张方向估计器使决策可解释；是否提升准确率以实验为准。
 3. 80 个 TP 的四方向分类按执行模式重新核对，45/15/10/10 及语料占比随之更新。
 4. 算法流程图（§5.1）仍为占位。
