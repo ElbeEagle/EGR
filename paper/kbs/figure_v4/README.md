@@ -5,6 +5,7 @@ TikZ 源文件，编译为矢量 PDF；PNG 仅供预览。运行 `sh build.sh` �
 | 文件 | 位置 | 回答的问题 |
 | --- | --- | --- |
 | `fig1_solving_principle` | §3.3 | 整个求解过程如何推进，求解器需要满足什么 |
+| `fig1_solving_principle_trellis` | 试验版 | 同 Fig. 1，用网格画出每一步四类候选转换，加粗者为本例所用 |
 | `fig2_overview` | §4.1 | 其中一步由哪些模块完成，模块之间如何配合 |
 | `fig3_pattern_predictor` | §4.4 | 预测器的输入、判断过程和输出：如何选出下一步的模式 |
 | `fig4_execution_trace` | §5.2 | Conic10K ID 410（抛物线焦半径）如何经过两步求解 |

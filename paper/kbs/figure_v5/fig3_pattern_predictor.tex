@@ -1,0 +1,61 @@
+\documentclass[border=1mm]{standalone}
+\input{conicfig}
+% Bars are schematic. They are mutually consistent: score = p * rho^0.5 (lambda = 0.5), then normalized.
+\begin{document}
+\begin{tikzpicture}
+% ---- input: representation and goal are separate ----
+\draw[ln,fill=white,rounded corners=1.5mm] (0,15) rectangle (29,51);
+\node at (14.5,47.3) {\textbf{Representation} $R_t$};
+\draw[inner] (1.5,33) rectangle (27.5,43.5); \draw[inner] (1.5,17.5) rectangle (27.5,28);
+\foreach \x in {6.5,22.5}{\node[geo,minimum size=4.2mm] (p) at (\x,38.25) {}; \node[alg,minimum size=3.9mm] (q) at (\x,22.75) {}; \draw[bind] (p)--(q);}
+\draw[ln] (8.7,38.25)--(20.3,38.25);
+\node[box,minimum width=29mm,minimum height=6.5mm] (go) at (14.5,6.25) {\textbf{Goal} $g$};
+% ---- predictor region ----
+\draw[ln,fill=white,rounded corners=1.5mm] (35,0) rectangle (153,60);
+\node[font=\bfseries\mainf,anchor=base] at (94,54.8) {Pattern predictor};
+% descriptors: strip lengths follow the group sizes 19, 6, and 10
+\draw[ln,fill=white,rounded corners=1.5mm] (38,3) rectangle (63.5,51);
+\node at (50.75,47.3) {\textbf{Descriptors} $\mathbf b_t$};
+\foreach \y/\t in {40.5/Geometric track,27/Algebraic track,13.5/Goal deficit} \node[anchor=base west,font=\minf] at (40,\y) {\t};
+\vect{40}{35.4}{1,0,1,1,0,\cdotsm,0} \vect{40}{21.9}{1,0,\cdotsm,0} \vect{40}{8.4}{0,1,0,\cdotsm,0}
+% direction estimator
+\draw[ln,fill=white,rounded corners=1.5mm] (69.5,28.5) rectangle (123.5,51);
+\node[anchor=base,font=\bfseries\subf] at (96.5,46.7) {Direction estimator}; \node[anchor=base east,font=\minf] at (122,46.7) {weight $\rho$};
+\foreach \y/\n/\s/\d/\w/\c in {43/G2A/g/a/15/black,39.1/A2G/a/g/3/weak,35.2/A2A/a/a/4.35/weak,31.3/G2G/g/g/1.95/weak}{
+ \micon{78.5}{\y}{\s}{\d} \node[anchor=west,font=\bfseries\subf] at (87.5,\y) {\n};
+ \draw[ln] (101.5,\y-1.6)--(101.5,\y+1.6); \fill[\c] (101.5,\y-1) rectangle ++(\w,2);}
+% pattern ranker
+\draw[ln,fill=white,rounded corners=1.5mm] (69.5,3) rectangle (123.5,25.5);
+\node[anchor=base,font=\bfseries\subf] at (96.5,21.2) {Pattern ranker}; \node[anchor=base east,font=\minf] at (122,21.2) {score $p_\omega$};
+\foreach \i/\y in {1/15,2/11.5,3/8} \coordinate (u\i) at (74,\y);
+\foreach \i/\y in {1/16.75,2/13.25,3/9.75,4/6.25} \coordinate (v\i) at (79.5,\y);
+\foreach \i/\y in {1/15,2/11.5,3/8} \coordinate (z\i) at (85,\y);
+\foreach \i in {1,2,3}\foreach \j in {1,2,3,4}{\draw[line width=0.25pt,weak] (u\i)--(v\j); \draw[line width=0.25pt,weak] (z\i)--(v\j);}
+\foreach \n in {u1,u2,u3,v1,v2,v3,v4,z1,z2,z3} \filldraw[line width=0.5pt,fill=white] (\n) circle (0.85);
+\draw[flow] (87,11.5)--(92,11.5);
+\foreach \y/\n/\s/\d/\w/\c in {18/a/a/g/10.2/weak,14.4/b/g/a/9/black,10.8/c/a/a/5.4/weak,7.2/d/g/a/3/black}{
+ \node at (96,\y) {$P_{\n}$}; \micon{100.3}{\y}{\s}{\d}
+ \draw[ln] (111,\y-1.6)--(111,\y+1.6); \fill[\c] (111,\y-1) rectangle ++(\w,2);}
+\node[font=\minf] at (103.4,4.6) {$\cdots$};
+% fusion
+\node[box,minimum width=23mm,minimum height=12mm,align=center] (fu) at (138.5,27) {\textbf{Soft fusion}\\[0.8mm]\minf$\log p_\omega+\lambda\log\rho$};
+\draw[flow] (63.5,27)--(66.5,27)|-(69.5,39.75); \draw[flow] (63.5,27)--(66.5,27)|-(69.5,14.25);
+\draw[flow] (123.5,39.75)-|(fu.north); \draw[flow] (123.5,14.25)-|(fu.south);
+\draw[main] (29,30.5)--(38,30.5); \draw[main] (go.east)--(38,6.25);
+% ---- output: ranked candidates, drawn with the pattern shape of Figs. 2 and 4 ----
+\tpstack{159.5}{13}{25}{28}{1.6}
+\node[font=\bfseries\subf] at (172,37) {Top-$k$ patterns};
+\foreach \y/\n/\s/\d/\w/\c in {31.4/b/g/a/5.6/black,26.3/a/a/g/2.8/weak,21.2/d/g/a/1.9/black}{
+ \node at (163.6,\y) {$P_{\n}$}; \micon{167.5}{\y}{\s}{\d} \draw[ln] (176.6,\y-1.8)--(176.6,\y+1.8); \fill[\c] (176.6,\y-1.1) rectangle ++(\w,2.2);}
+\node at (172,16.6) {$\cdots$};
+\draw[main] (fu.east)--(159.5,27);
+\node[box,dsh,minimum width=25mm,minimum height=6mm,font=\minf] (ap) at (172,1.2) {Pattern applicator};
+\draw[flow] (172,13)--(ap);
+% ---- legend ----
+\begin{scope}[shift={(0,-6)}]
+\node[geo,minimum size=3.6mm] at (31,0) {}; \node[anchor=base west] at (34,-1) {Geometric condition};
+\node[alg,minimum size=3.4mm] at (74,0) {}; \node[anchor=base west] at (77,-1) {Algebraic condition};
+\draw[bind] (115,0)--(122,0); \node[anchor=base west] at (123.3,-1) {Geometry--algebra correspondence};
+\end{scope}
+\end{tikzpicture}
+\end{document}
