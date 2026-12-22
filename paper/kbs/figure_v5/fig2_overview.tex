@@ -4,31 +4,35 @@
 \begin{tikzpicture}
 % The main row is symmetric about x = 106, the middle between the two representations (26-59 and 153-186).
 % ---- tracks (bottom layer, as in Fig. 1) ----
-\path[track] (0,36) rectangle (188,46.5); \path[track] (0,18.5) rectangle (188,29);
-\node[font=\bfseries\subf] at (12.5,41.25) {Geometric track}; \node[font=\bfseries\subf] at (12.5,23.75) {Algebraic track};
+\path[track] (0,35.5) rectangle (188,48); \path[track] (0,17) rectangle (188,29.5);
+\node[font=\bfseries\subf] at (12.5,41.75) {Geometric track}; \node[font=\bfseries\subf] at (12.5,23.25) {Algebraic track};
 % ---- main line: representation -> pattern -> representation ----
 \foreach \x/\t in {26/t,153/{t+1}}{
- \draw[ln,fill=white,rounded corners=1.5mm] (\x,16) rectangle (\x+33,52.5);
- \node[font=\bfseries\mainf] at (\x+16.5,49.5) {Representation $R_{\t}$};
- \draw[inner] (\x+1.5,36) rectangle (\x+31.5,46.5); \draw[inner] (\x+1.5,18.5) rectangle (\x+31.5,29);
- \node[geo,minimum size=4.6mm] (g1\x) at (\x+7,41.25) {}; \node[geo,minimum size=4.6mm] (g2\x) at (\x+26,41.25) {};
- \node[alg,minimum size=4.3mm] (a1\x) at (\x+7,23.75) {}; \node[alg,minimum size=4.3mm] (a2\x) at (\x+26,23.75) {};
+ \draw[ln,fill=white,rounded corners=1.5mm] (\x,14.5) rectangle (\x+33,54);
+ \node[font=\bfseries\mainf] at (\x+16.5,51) {Representation $R_{\t}$};
+ \draw[inner] (\x+1.5,35.5) rectangle (\x+31.5,48); \draw[inner] (\x+1.5,17) rectangle (\x+31.5,29.5);
+ \node[geo,minimum size=4.6mm] (g1\x) at (\x+7,41.75) {}; \node[geo,minimum size=4.6mm] (g2\x) at (\x+26,41.75) {};
+ \node[alg,minimum size=4.3mm] (a1\x) at (\x+7,23.25) {}; \node[alg,minimum size=4.3mm] (a2\x) at (\x+26,23.25) {};
  \draw[ln] (g1\x)--node[above=0.4mm,font=\minf]{relation} (g2\x); \draw[bind] (g1\x)--(a1\x); \draw[bind] (g2\x)--(a2\x);}
-\node[alg,minimum size=4.3mm,fill=black] (new) at (169.5,23.75) {}; \draw[ln] (new)--(a2153);
+\node[alg,minimum size=4.3mm,fill=black] (new) at (169.5,23.25) {}; \draw[ln] (new)--(a2153);
 \tpstack{93.5}{19.5}{22}{23}{1.5}
 \foreach \y/\w in {38.2/Transformation,34.5/pattern} \node[font=\bfseries\subf] at (104.5,\y) {\w};
 \node[font=\fontsize{11}{13}\selectfont] at (104.5,26) {$P_t$};
 \draw[main] (118.5,32.5)--(153,32.5);
 % ---- predictor: proposes candidate patterns; inner labels use the small font ----
-\draw[ln,fill=white,rounded corners=1.5mm] (66.5,58.5) rectangle (149.5,77);
-\node[font=\bfseries\mainf] at (108,73.9) {Pattern predictor};
-\draw[ln,fill=white,rounded corners=1mm] (69,60.5) rectangle (95,71); \node[font=\minf] at (82,68.2) {Abstract descriptors}; \vect{71.5}{61.8}{1,0,1,1,\cdotsm,1,0}
-\node[box,font=\minf,minimum width=23mm,minimum height=4.5mm] (dir) at (111.5,68.65) {Direction estimator}; \node[box,font=\minf,minimum width=23mm,minimum height=4.5mm] (nn) at (111.5,62.85) {Pattern ranker};
-\node[box,sharp corners,font=\minf,minimum width=18.5mm,minimum height=7mm] (top) at (137.5,65.75) {Top-$k$ patterns};
-\draw[flow] (95,65.75)--(97.6,65.75)|-(dir.west); \draw[flow] (95,65.75)--(97.6,65.75)|-(nn.west);
-\draw[line width=0.7pt] (dir.east)-|(125.6,65.75) (nn.east)-|(125.6,65.75); \draw[flow] (125.6,65.75)--(top.west);
+% Vertical: the predictor box (57-75.5) lies 3 mm above the representations (top 54), as the applicator lies 3 mm below them.
+% Horizontal arrow rule: before each arrowhead, the segments on either side of a junction or border have equal length (2.5 mm).
+%   R_t (59) | 2.5 | vertical line (61.5) | 2.5 | predictor border (64) | 2.5 | arrowhead 2.5 mm | descriptors (69)
+%   descriptors (95) | 2.5 | junction (97.5) | 2.5 | arrowhead 2 mm | estimator and ranker (102-125) | 2.5 | junction (127.5) | 2.5 | arrowhead 2 mm | top-k (132)
+\draw[ln,fill=white,rounded corners=1.5mm] (64,57) rectangle (153,75.5);
+\node[font=\bfseries\mainf] at (108.5,72.4) {Pattern predictor};
+\draw[ln,fill=white,rounded corners=1mm] (69,59) rectangle (95,69.5); \node[font=\minf] at (82,66.7) {Abstract descriptors}; \vect{71.5}{60.3}{1,0,1,1,\cdotsm,1,0}
+\node[box,font=\minf,minimum width=23mm,minimum height=4.5mm] (dir) at (113.5,67.15) {Direction estimator}; \node[box,font=\minf,minimum width=23mm,minimum height=4.5mm] (nn) at (113.5,61.35) {Pattern ranker};
+\node[box,sharp corners,font=\minf,minimum width=18.5mm,minimum height=7mm] (top) at (141.25,64.25) {Top-$k$ patterns};
+\draw[flow] (95,64.25)--(97.5,64.25)|-(dir.west); \draw[flow] (95,64.25)--(97.5,64.25)|-(nn.west);
+\draw[line width=0.7pt] (dir.east)-|(127.5,64.25) (nn.east)-|(127.5,64.25); \draw[flow] (127.5,64.25)--(top.west);
 % ---- main loop (bold): R_t -> descriptors -> ... -> top-k -> P_t -> R_{t+1} -> R_t ----
-\draw[main] (59,32.5)-|(62.75,65.75)--(69,65.75); \draw[main] (top.south)--(137.5,52.5)-|(106,45.5);
+\draw[main] (59,32.5)-|(61.5,64.25)--(69,64.25); \draw[main] (top.south)--(141.25,51.25)-|(106,45.5);
 % ---- pool and applicator: define and apply the pattern ----
 \draw[ln,fill=white,rounded corners=1.5mm] (45.5,0.5) rectangle (117.5,11.5);
 \node[font=\bfseries\mainf] at (81.5,8.5) {Transformation-pattern pool $\Lambda$};
@@ -37,9 +41,9 @@
 \draw[flow] (106,11.5)--node[left=1mm]{Define}(106,19.5);
 \draw[line width=0.7pt] (136.5,11.5)--(136.5,32.5); \node[anchor=west] at (137.8,14.9) {Apply};
 % ---- problem, answer, loop ----
-\node[box,minimum width=22mm,minimum height=9.5mm] (pr) at (35,65.75) {Problem\\$x=(F,g)$}; \draw[flow] (pr.south)--(35,52.5);
-\node[box,minimum width=23mm,minimum height=9.5mm] (an) at (169.5,65.75) {Answer $\hat a$ and\\derivation $\tau$}; \draw[flow] (169.5,52.5)--node[left=1mm]{Answer-ready}(an.south);
-\draw[main] (169.5,16)--(169.5,-3.2)-|(42.5,16); \node[fill=white,inner xsep=1.5mm] at (106,-3.2) {Not answer-ready: $t\leftarrow t+1$};
+\node[box,minimum width=22mm,minimum height=9.5mm] (pr) at (35,64.25) {Problem\\$x=(F,g)$}; \draw[flow] (pr.south)--(35,54);
+\node[box,minimum width=23mm,minimum height=9.5mm] (an) at (169.5,64.25) {Answer $\hat a$ and\\derivation $\tau$}; \draw[flow] (169.5,54)--node[right=1mm]{Answer-ready}(an.south);
+\draw[main] (169.5,14.5)--(169.5,-3.2)-|(42.5,14.5); \node[fill=white,inner xsep=1.5mm] at (106,-3.2) {Not answer-ready: $t\leftarrow t+1$};
 % ---- legend ----
 \begin{scope}[shift={(-3.5,-8.6)}]
 \node[geo,minimum size=3.6mm] at (14,0) {}; \node[anchor=base west] at (17,-1) {Geometric condition};

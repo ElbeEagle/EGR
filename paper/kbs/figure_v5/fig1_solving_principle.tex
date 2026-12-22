@@ -31,13 +31,14 @@
 \node[box,minimum width=19mm,minimum height=15mm] (in) at (9.5,45) {\textbf{Problem}\\$x=(F,g)$};
 \node[box,minimum width=20mm,minimum height=15mm] (out) at (176,45) {\textbf{Solution}\\$(\hat a,\tau)$};
 \draw[flow] (in)--(46,45); \draw[flow] (155,45)--node[above=1.2mm]{Extract}(out);
-% ---- legend: two rows ----
-\begin{scope}[shift={(0,13)}]
-\node[geo,minimum size=3.6mm] at (25,0) {}; \node[anchor=base west] at (28,-1) {Geometric condition};
-\node[alg,minimum size=3.4mm] at (65,0) {}; \node[anchor=base west] at (68,-1) {Algebraic condition};
-\draw[bind] (105,0)--(112,0); \node[anchor=base west] at (113.3,-1) {Geometry--algebra correspondence};
-\draw[main] (47,-6)--(54,-6); \node[anchor=base west] at (55.3,-7) {Applied transformation};
-\draw[cand] (99,-6)--(106,-6); \node[anchor=base west] at (107.3,-7) {Candidate transformation};
+% ---- legend: one row in 7.6 pt; each item starts 4 mm after the previous label ----
+\begin{scope}[shift={(4.65,12.5)},every node/.append style={font=\fontsize{7.6}{9}\selectfont,text height=1.6ex,text depth=0.4ex}]
+\node[geo,minimum size=3.3mm,text height=,text depth=] (s1) at (0,0) {}; \node[anchor=west] (t1) at ($(s1.east)+(1.1,0)$) {Geometric condition};
+\node[alg,minimum size=3.1mm,text height=,text depth=,anchor=west] (s2) at ($(t1.east)+(4,0)$) {}; \node[anchor=west] (t2) at ($(s2.east)+(1.1,0)$) {Algebraic condition};
+\draw[bind] ($(t2.east)+(4,0)$)--++(6,0) coordinate (s3); \node[anchor=west] (t3) at ($(s3)+(1.1,0)$) {Geometry--algebra correspondence};
+\draw[main] ($(t3.east)+(4,0)$)--++(6,0) coordinate (s4); \node[anchor=west] (t4) at ($(s4)+(1.1,0)$) {Applied transformation};
+\draw[cand] ($(t4.east)+(4,0)$)--++(6,0) coordinate (s5); \node[anchor=west] (t5) at ($(s5)+(1.1,0)$) {Candidate transformation};
+\path (s1.west); \pgfgetlastxy{\xa}{\ya}\path (t5.east); \pgfgetlastxy{\xb}{\yb}\typeout{LEGENDSPAN \xa\space\xb}
 \end{scope}
 \end{tikzpicture}
 \end{document}
