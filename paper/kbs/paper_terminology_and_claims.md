@@ -45,7 +45,7 @@
 | 软融合 | `soft fusion` | $s_t(P_i)=\log p_\omega(P_i\mid\mathbf{b}_t)+\lambda\log\rho(\delta_i\mid\mathbf{b}_t)$ | 方向估计器以权重参与排序，不做硬过滤，也不做方向优先重排；$\delta_i$ 为 $P_i$ 当前执行模式的方向，$\lambda$ 由验证集确定。**计划功能，尚未实现。** |
 | 执行模式 | `execution mode` | — | 同一 TP 可正向或反向使用，方向按执行模式标注。例：TP 21 由 $a,b$ 构造渐近线为 A2G，由已知渐近线列斜率方程为 G2A；TP 27–29 同理。 |
 | 答案就绪表示 / 答案抽取 | `answer-ready representation` / `answer extraction` | $R_T$ / $\hat{a}=\mathrm{Extract}(R_T,g)$ | 目标量已在问题表示中显式确定的终态，可直接抽取答案而无需进一步推导（`without further derivation`）。 |
-| 变换模式 / 变换模式池 | 首次全称 `geometry--algebra transformation pattern (TP)`；后文简称 `transformation pattern` / `TP`；模式池 `transformation-pattern pool` | $P_i=\langle I_i,G_i,A_i,W_i\rangle$ / $\Lambda$（$K=80$，编号 `TP 0`–`TP 79`） | 预定义的 80 条可复用条件转换规则，涵盖跨轨转换（G2A、A2G）与轨内操作（G2G、A2A）；由前提、共享符号原语操作与写回规则组成，来源为高中解析几何原理与题目标准参考推导（`standard reference derivations of conic-section problems`）。 |
+| 变换模式 / 变换模式池 | 首次全称 `geometry--algebra transformation pattern (TP)`；后文简称 `transformation pattern` / `TP`；模式池 `transformation pattern pool` | $P_i=\langle I_i,G_i,A_i,W_i\rangle$ / $\Lambda$（$K=80$，编号 `TP 0`–`TP 79`） | 预定义的 80 条可复用条件转换规则，涵盖跨轨转换（G2A、A2G）与轨内操作（G2G、A2A）；由前提、共享符号原语操作与写回规则组成，来源为高中解析几何原理与题目标准参考推导（`standard reference derivations of conic-section problems`）。 |
 | 共享符号原语 | `shared symbolic primitives` | — | 基于 SymPy 封装的底层通用符号运算单元，供各 TP 复用。 |
 | 模式预测器 | `pattern predictor` | $p_\omega(P_i \mid \mathbf{b}_t)$ | 由方向估计器和模式排序器组成，二者共用抽象描述子；软融合合并两者输出，得到 Top-$k$ 候选。 |
 | 模式应用器 / 模式实例 | `pattern applicator` / `pattern instance` | $(P_i,\theta)$，候选列表 $\mathcal{Q}_t$ | 在问题表示上将候选 TP 绑定到具体对象、校验几何与代数前提、执行符号运算把结果写回问题表示的符号验证执行模块；描述子在下一步由预测器重新计算。 |
@@ -58,7 +58,7 @@
 
 | 已淘汰 / 禁用表述 | 应替换为（当前规范） | 说明 |
 | --- | --- | --- |
-| `reasoning pattern (RP)` / `reasoning-pattern pool` | `geometry--algebra transformation pattern (TP)` / `transformation pattern (TP)` / `transformation-pattern pool` | 全文统一为 TP，消除与标题及四类变换的命名割裂。 |
+| `reasoning pattern (RP)` / `reasoning-pattern pool` | `geometry--algebra transformation pattern (TP)` / `transformation pattern (TP)` / `transformation pattern pool` | 全文统一为 TP，消除与标题及四类变换的命名割裂。 |
 | `pattern selector` | `pattern predictor` | 统一预测模块命名。 |
 | `dual-layer` / `symbolic layer` / `abstract layer` | `problem representation model` / `abstract descriptors` | 避免与 `dual-track` 并列成两组二元结构；抽象描述子由 RM 计算得到，不是独立的表示层。 |
 | $R_t^{\mathrm{sym}}$ / $R_t^{\mathrm{abs}}$ | $R_t$ / $\mathbf{b}_t$ | 随表示模型简化统一符号。 |

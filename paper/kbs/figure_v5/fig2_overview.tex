@@ -21,22 +21,26 @@
 \draw[main] (118.5,32.5)--(153,32.5);
 % ---- predictor: proposes candidate patterns; inner labels use the small font ----
 % Vertical: the predictor box (57-75.5) lies 3 mm above the representations (top 54), as the applicator lies 3 mm below them.
-% Horizontal arrow rule: before each arrowhead, the segments on either side of a junction or border have equal length (2.5 mm).
+% Horizontal arrow rule: before each arrowhead, the segments on either side of a junction or border have equal length
+% (2.5 mm for the bold input arrow, 2 mm inside the predictor).
 %   R_t (59) | 2.5 | vertical line (61.5) | 2.5 | predictor border (64) | 2.5 | arrowhead 2.5 mm | descriptors (69)
-%   descriptors (95) | 2.5 | junction (97.5) | 2.5 | arrowhead 2 mm | estimator and ranker (102-125) | 2.5 | junction (127.5) | 2.5 | arrowhead 2 mm | top-k (132)
-\draw[ln,fill=white,rounded corners=1.5mm] (64,57) rectangle (153,75.5);
-\node[font=\bfseries\mainf] at (108.5,72.4) {Pattern predictor};
+%   descriptors (95) | 2 | junction (97) | 2 | arrowhead 2 mm | estimator and ranker (101-124) | 2 | junction (126) | 2 | arrowhead 2 mm | top-k (130-148.5)
+\draw[ln,fill=white,rounded corners=1.5mm] (64,57) rectangle (151,75.5);
+\node[font=\bfseries\mainf] at (107.5,72.4) {Pattern predictor};
 \draw[ln,fill=white,rounded corners=1mm] (69,59) rectangle (95,69.5); \node[font=\minf] at (82,66.7) {Abstract descriptors}; \vect{71.5}{60.3}{1,0,1,1,\cdotsm,1,0}
-\node[box,font=\minf,minimum width=23mm,minimum height=4.5mm] (dir) at (113.5,67.15) {Direction estimator}; \node[box,font=\minf,minimum width=23mm,minimum height=4.5mm] (nn) at (113.5,61.35) {Pattern ranker};
-\node[box,sharp corners,font=\minf,minimum width=18.5mm,minimum height=7mm] (top) at (141.25,64.25) {Top-$k$ patterns};
-\draw[flow] (95,64.25)--(97.5,64.25)|-(dir.west); \draw[flow] (95,64.25)--(97.5,64.25)|-(nn.west);
-\draw[line width=0.7pt] (dir.east)-|(127.5,64.25) (nn.east)-|(127.5,64.25); \draw[flow] (127.5,64.25)--(top.west);
+\node[box,font=\minf,minimum width=23mm,minimum height=4.5mm] (dir) at (112.5,67.15) {Direction estimator}; \node[box,font=\minf,minimum width=23mm,minimum height=4.5mm] (nn) at (112.5,61.35) {Pattern ranker};
+\node[box,sharp corners,font=\minf,minimum width=18.5mm,minimum height=7mm] (top) at (139.25,64.25) {Top-$k$ patterns};
+\draw[flow] (95,64.25)--(97,64.25)|-(dir.west); \draw[flow] (95,64.25)--(97,64.25)|-(nn.west);
+\draw[line width=0.7pt] (dir.east)-|(126,64.25) (nn.east)-|(126,64.25); \draw[flow] (126,64.25)--(top.west);
 % ---- main loop (bold): R_t -> descriptors -> ... -> top-k -> P_t -> R_{t+1} -> R_t ----
-\draw[main] (59,32.5)-|(61.5,64.25)--(69,64.25); \draw[main] (top.south)--(141.25,51.25)-|(106,45.5);
+\draw[main] (59,32.5)-|(61.5,64.25)--(69,64.25); \draw[main] (top.south)--(139.25,51.25)-|(106,45.5);
 % ---- pool and applicator: define and apply the pattern ----
-\draw[ln,fill=white,rounded corners=1.5mm] (45.5,0.5) rectangle (117.5,11.5);
-\node[font=\bfseries\mainf] at (81.5,8.5) {Transformation-pattern pool $\Lambda$};
-\foreach \x/\s/\d/\n in {49.5/g/a/G2A,66.8/a/g/A2G,84.1/g/g/G2G,101.4/a/a/A2A}{\micon{\x}{3.3}{\s}{\d}\node[anchor=base west,font=\bfseries\subf] at (\x+7.9,2.2) {\n};}
+\draw[ln,fill=white,rounded corners=1.5mm] (51.3,0.5) rectangle (117.5,11.5);
+\node[font=\bfseries\mainf] at (84.4,8.5) {Transformation pattern pool $\Lambda$};
+% \sicon: smaller version of \micon for the pool (nodes 2.1/2.0 mm, 5.4 mm apart); labels in 7.2 pt
+\newcommand{\sicon}[4]{\node[#3,minimum size=2.1mm] (ti) at (#1,#2) {}; \node[#4,minimum size=2mm] (tj) at ($(#1,#2)+(5.4,0)$) {};
+  \draw[line width=0.55pt,-{Latex[length=1.15mm,width=1mm]}] (ti)--(tj);}
+\foreach \x/\s/\d/\n in {55.15/g/a/G2A,71/a/g/A2G,86.85/g/g/G2G,102.7/a/a/A2A}{\sicon{\x}{3.3}{\s}{\d}\node[anchor=west,font=\bfseries\minf] at (\x+7.1,3.3) {\n};}
 \node[ln,draw,fill=white,rounded corners=1.5mm,minimum width=33mm,minimum height=11mm,font=\bfseries\mainf] at (136.5,6) {Pattern applicator};
 \draw[flow] (106,11.5)--node[left=1mm]{Define}(106,19.5);
 \draw[line width=0.7pt] (136.5,11.5)--(136.5,32.5); \node[anchor=west] at (137.8,14.9) {Apply};

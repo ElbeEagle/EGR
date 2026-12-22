@@ -388,7 +388,7 @@ Procedure~\ref{proc:representation} summarizes the construction of the initial p
     \Return{$R_0=(\mathcal{O}_0,\mathcal{R}_0,\mathcal{C}_0)$}\;
 \end{procedure}
 
-\subsection{Transformation-pattern pool}
+\subsection{Transformation pattern pool}
 \label{sec:tp_pool}
 
 In Conic-Solver, each step-by-step update of the problem representation is driven by a predefined geometry--algebra transformation pattern (TP). Each TP encapsulates a reusable step across the four transformation types, covering both cross-track conversions (G2A and A2G) and intra-track operations (G2G and A2A). As analyzed in Section~\ref{sec:characteristics}, since the cone intersection constraint restricts conic sections to a finite set of algebraic structures and geometric roles, the recurring bidirectional transformations across all conic types can be systematically predefined within a unified framework. Once the curve type and orientation preconditions required by a step are stated explicitly, the same framework handles ellipses, hyperbolas, parabolas, and circles consistently. By contrast, a standalone algebraic formula, such as $c^2=a^2+b^2$ or $y=\pm(b/a)x$, cannot directly update a problem representation. Specifically, a raw formula leaves unspecified which geometric objects its symbols denote, under what geometric and algebraic preconditions it applies, and which object in the representation receives the derived condition. To preserve exact geometry--algebra correspondence across updates, we formalize each recurring step as a structured transformation pattern.
