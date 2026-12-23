@@ -35,8 +35,8 @@
 
 | 中文名称 | 固定英文术语 | 符号 | 简要说明 |
 | --- | --- | --- | --- |
-| 问题表示模型 | `problem representation model (RM)` | $R_t=(\mathcal{O}_t,\mathcal{R}_t,\mathcal{C}_t)$ | 只保留精确的符号表示：按对象组织几何身份与代数表达，保存二者的对应关系，并记录关系、约束和来源。不包含求解目标 $g$。几何内容构成几何轨，代数内容构成代数轨。全文唯一的二元结构是双轨。 |
-| 几何–代数对应 | `geometry--algebra correspondence` | 图中为双线双箭头 | 几何角色与其代数表达之间的对应关系。RM 只保存（`maintain` / `record`）；由初始化建立，并在应用器写回时扩展（`establish` / `extend`）。 |
+| 问题表示模型 | `problem representation model (RM)` | $R_t=(\mathcal{O}_t,\mathcal{R}_t,\mathcal{C}_t)$ | 只保留精确的符号表示：按对象组织几何角色与代数表达，保存二者的对应关系，并记录关系、约束和来源。不包含求解目标 $g$。几何内容构成几何轨，代数内容构成代数轨。全文唯一的二元结构是双轨。 |
+| 几何–代数对应 | `geometry--algebra correspondence` | 图中为双线双箭头 | 几何角色与其代数表达之间的对应关系。RM 只保存（`maintain` / `record`）；由初始化建立，并在应用器记录新条件时扩展（`establish` / `extend`）。 |
 | 几何条件 / 代数条件 | `geometric condition` / `algebraic condition` | 图中为圆圈 / 方块 | 四张图的统一图例用语。几何条件包括对象、角色、属性与关系；代数条件包括方程、参数值、坐标与约束。 |
 | 抽象描述子 | `abstract descriptors` | $\mathbf{b}_t=\phi(R_t,g)$ / $\mathcal{D}$ | 模式预测器的第一步，不属于问题表示。由 RM 与求解目标确定性计算出 35 个二值描述子，覆盖几何轨、代数轨与目标缺口。 |
 | 方向估计器 | `direction estimator` | $\rho(\delta\mid\mathbf{b}_t)$，$\delta\in\{$G2G, G2A, A2A, A2G$\}$ | 模式预测器的组件之一：判断需要哪类转换，输出四个方向的权重 `direction weights`，不选定单一方向。内部依据是四条方向条件；权重由回放训练步中相同条件组合下各方向的出现次数加平滑估计。 |
@@ -45,10 +45,10 @@
 | 软融合 | `soft fusion` | $s_t(P_i)=\log p_\omega(P_i\mid\mathbf{b}_t)+\lambda\log\rho(\delta_i\mid\mathbf{b}_t)$ | 方向估计器以权重参与排序，不做硬过滤，也不做方向优先重排；$\delta_i$ 为 $P_i$ 当前执行模式的方向，$\lambda$ 由验证集确定。**计划功能，尚未实现。** |
 | 执行模式 | `execution mode` | — | 同一 TP 可正向或反向使用，方向按执行模式标注。例：TP 21 由 $a,b$ 构造渐近线为 A2G，由已知渐近线列斜率方程为 G2A；TP 27–29 同理。 |
 | 答案就绪表示 / 答案抽取 | `answer-ready representation` / `answer extraction` | $R_T$ / $\hat{a}=\mathrm{Extract}(R_T,g)$ | 目标量已在问题表示中显式确定的终态，可直接抽取答案而无需进一步推导（`without further derivation`）。 |
-| 变换模式 / 变换模式池 | 首次全称 `geometry--algebra transformation pattern (TP)`；后文简称 `transformation pattern` / `TP`；模式池 `transformation pattern pool` | $P_i=\langle I_i,G_i,A_i,W_i\rangle$ / $\Lambda$（$K=80$，编号 `TP 0`–`TP 79`） | 预定义的 80 条可复用条件转换规则，涵盖跨轨转换（G2A、A2G）与轨内操作（G2G、A2A）；由前提、共享符号原语操作与写回规则组成，来源为高中解析几何原理与题目标准参考推导（`standard reference derivations of conic-section problems`）。 |
+| 变换模式 / 变换模式池 | 首次全称 `geometry--algebra transformation pattern (TP)`；后文简称 `transformation pattern` / `TP`；模式池 `transformation pattern pool` | $P_i=\langle I_i,G_i,A_i,U_i\rangle$ / $\Lambda$（$K=80$，编号 `TP 0`–`TP 79`） | 预定义的 80 条可复用条件转换规则，涵盖跨轨转换（G2A、A2G）与轨内操作（G2G、A2A）；由前提、共享符号原语操作与更新规则（`update rule`，$U_i$）组成，来源为高中解析几何原理与题目标准参考推导（`standard reference derivations of conic-section problems`）。 |
 | 共享符号原语 | `shared symbolic primitives` | — | 基于 SymPy 封装的底层通用符号运算单元，供各 TP 复用。 |
 | 模式预测器 | `pattern predictor` | $p_\omega(P_i \mid \mathbf{b}_t)$ | 由方向估计器和模式排序器组成，二者共用抽象描述子；软融合合并两者输出，得到 Top-$k$ 候选。 |
-| 模式应用器 / 模式实例 | `pattern applicator` / `pattern instance` | $(P_i,\theta)$，候选列表 $\mathcal{Q}_t$ | 在问题表示上将候选 TP 绑定到具体对象、校验几何与代数前提、执行符号运算把结果写回问题表示的符号验证执行模块；描述子在下一步由预测器重新计算。 |
+| 模式应用器 / 模式实例 | `pattern applicator` / `pattern instance` | $(P_i,\theta)$，候选列表 $\mathcal{Q}_t$ | 在问题表示上将候选 TP 绑定到具体对象、校验几何与代数前提、执行符号运算并把结果记录到问题表示的符号验证执行模块；描述子在下一步由预测器重新计算。 |
 
 ---
 
@@ -60,6 +60,11 @@
 | --- | --- | --- |
 | `reasoning pattern (RP)` / `reasoning-pattern pool` | `geometry--algebra transformation pattern (TP)` / `transformation pattern (TP)` / `transformation pattern pool` | 全文统一为 TP，消除与标题及四类变换的命名割裂。 |
 | `pattern selector` | `pattern predictor` | 统一预测模块命名。 |
+| `write-back rule` / `write back` / $W_i$ | `update rule` / `record ... in the representation` / $U_i$ | 避免工程化用语；Procedure 3 的阶段名为 `Representation Update`。 |
+| `formalize`（用于转换或模式） | `characterize` / `summarize` / `encode` / `construct` | `formalize` 只用于形式化求解原理（solving principle / solving as representation evolution）。 |
+| `geometric identity` / `curve identity` / `parameter identity` | `geometric role` / `curve type` / `parameter assignment` 或 `parameter relation` | 几何身份统一称角色；参数对应用 assignment，恒等式类关系用 relation。 |
+| `known / missing`（方向条件语境） | `established / missing` | 与 RM 条目“已建立”的用词一致；`known` 仅保留在普通数学叙述中（如 known midpoint）。 |
+| `commit` / `committed`（步骤或模式） | `apply` / `applied`（必要时 `record`） | 避免工程化用语。 |
 | `dual-layer` / `symbolic layer` / `abstract layer` | `problem representation model` / `abstract descriptors` | 避免与 `dual-track` 并列成两组二元结构；抽象描述子由 RM 计算得到，不是独立的表示层。 |
 | $R_t^{\mathrm{sym}}$ / $R_t^{\mathrm{abs}}$ | $R_t$ / $\mathbf{b}_t$ | 随表示模型简化统一符号。 |
 | RM `binds ...` / `geometry--algebra binding` | RM `maintains the correspondence ...` / `geometry--algebra correspondence` | `bind` 只用于应用器把模式角色对应到具体对象（`role binding` / `object binding`）。 |

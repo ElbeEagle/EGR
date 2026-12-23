@@ -27,9 +27,9 @@
  \node[na,fill=\c] at (\x+11,25.6) {}; \node[anchor=base west,font=\minf] at (\x+12.9,24.7) {$p=2$};
  \draw[sb] (f)--(c);}
 \node[na,fill=black] at (159,21.2) {}; \node[anchor=base west,font=\minf] at (160.9,20.3) {$|PF|=3$};
-% ---- known / missing ----
-\foreach \x/\k/\m in {20/curve equation/{opening, focus},84/{focus, point on curve}/equation for $|PF|$}{
- \node[anchor=base west,font=\minf] at (\x+2.4,8.3) {\textbf{Known:} \k}; \node[anchor=base west,font=\minf] at (\x+2.4,3.8) {\textbf{Missing:} \m};}
+% ---- established / missing ----
+\foreach \x/\k/\m in {20/curve equation/{opening, focus},84/{focus, $P$ on $G$}/equation for $|PF|$}{
+ \node[anchor=base west,font=\minf] at (\x+2.4,8.3) {\textbf{Established:} \k}; \node[anchor=base west,font=\minf] at (\x+2.4,3.8) {\textbf{Missing:} \m};}
 \node at (166,6.5) {\textbf{Answer-ready:} $3$};
 % ---- applied patterns ----
 \foreach \x/\n/\s/\d/\t in {60.5/7/a/g/A2G,124.5/17/g/a/G2A}{
