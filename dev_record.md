@@ -1153,3 +1153,11 @@ Value成功率: 93.0%  ← v1: 90.1%
 - `tests/test_bound_ellipse_directrix.py` → 新增29项验证。覆盖5491／5290投影、轴向／缩放、多曲线及类型隔离、缺来源／过期／冲突、部分补齐、严格负载、退化参数和只读查询；原RM28测试同时验证兼容。
 - **效果／验证**：5491／5290投影x=±4、y=±10/3；双准线专项52项（新增29项）、相关回归1197项通过。命令：`python3 -m pytest -q tests/test_bound_*.py tests/test_theorem_missing_models.py tests/test_solver_symbolic.py tests/test_answer_extractor_symbolic_solver.py tests/test_evaluation_protocol.py`。文档链接及diff检查通过。
 - **下一步／限制**：回到职责表选有限案例；旧格式准线快照需从原始事实重放，右准线选择／抛物线关联及用户后置范围不变。
+
+## 2026-12-25｜P1：Conic-Solver 新核心
+
+- **开发记录**：[docs/核心开发/00_P1核心计划.md](docs/核心开发/00_P1核心计划.md)
+- 新包 `src/conic_solver/`（分支 `conic-solver-core`）：通用解析器（lang）、问题表示模型与目标（representation）、TP 框架与 19 个试点 TP（patterns：0–13、17、21、29、52、53）、应用器／符号闭包／答案抽取／回放与有界搜索（engine）、数据加载／答案比较／覆盖率（eval）。
+- `AGENTS.md` 已按新决策重写；`doc/project_structure.md` 新增新核心导航，旧流程标为历史参考。
+- **效果／验证**：解析 100%，语义解释约 96%，目标解析 ≥99.6%；`python3 -m pytest tests/conic_solver -q` 45 项通过；v3 标注引导搜索答对 644 题（3 题错误，均为数据问题）。
+- **下一步／限制**：P2 按族实现其余 61 个 TP；第二批目标（Range/Min/Max/轨迹、分情况分支）未处理；预测器（P3）未开始。

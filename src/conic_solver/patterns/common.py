@@ -1,0 +1,238 @@
+"""Shared symbolic primitives used by transformation patterns.
+
+All functions are pure: they read the representation and return values or
+raise :class:`Rejection`; none of them records anything.
+"""
+from __future__ import annotations
+
+import sympy as sp
+
+from ..representation.model import X, Y
+from .base import inapplicable, undetermined
+
+CONIC_TYPES = ("Ellipse", "Hyperbola", "Parabola", "Circle")
+
+
+# ----------------------------------------------------------- truth checks
+def known_signs(rep):
+    """Expressions known to be positive / nonnegative from inequality constraints."""
+    pos, nonneg = [], []
+    for c in rep.inequalities():
+        rel = rep.evaluate(c.expr)
+        if rel in (sp.true, sp.false) or not hasattr(rel, "lhs"):
+            continue
+        if isinstance(rel, (sp.StrictGreaterThan, sp.GreaterThan)):
+            diff = rel.lhs - rel.rhs
+        elif isinstance(rel, (sp.StrictLessThan, sp.LessThan)):
+            diff = rel.rhs - rel.lhs
+        else:
+            continue
+        (pos if isinstance(rel, (sp.StrictGreaterThan, sp.StrictLessThan)) else nonneg).append(sp.expand(diff))
+    return pos, nonneg
+
+
+def sign_of(expr, rep):
+    """+1 / -1 / 0 when the sign of ``expr`` is established, else None."""
+    expr = sp.simplify(rep.evaluate(expr))
+    if expr.is_zero:
+        return 0
+    if expr.is_positive:
+        return 1
+    if expr.is_negative:
+        return -1
+    pos, nonneg = known_signs(rep)
+    e = sp.expand(expr)
+    for d in pos:
+        if sp.simplify(e - d) == 0 or (sp.simplify(e - d).is_nonnegative):
+            return 1
+        if sp.simplify(e + d) == 0 or (sp.simplify(-e - d).is_nonnegative):
+            return -1
+    # univariate: decide with reduce_inequalities
+    free = e.free_symbols - {X, Y}
+    if len(free) == 1:
+        s = next(iter(free))
+        rels = [rep.evaluate(c.expr) for c in rep.inequalities() if rep.evaluate(c.expr).free_symbols == {s}]
+        try:
+            if sp.reduce_inequalities(rels + [e <= 0], [s]) is sp.false:
+                return 1
+            if sp.reduce_inequalities(rels + [e >= 0], [s]) is sp.false:
+                return -1
+        except (NotImplementedError, ValueError, TypeError, AttributeError):
+            pass
+    # factor into parts with known signs
+    num, den = sp.fraction(sp.factor(e))
+    total = 1
+    for part in sp.Mul.make_args(num) + sp.Mul.make_args(den):
+        base, exp = part.as_base_exp()
+        if exp.is_Integer and int(exp) % 2 == 0 and base.free_symbols:
+            nz = sign_of(base, rep) if base != part else None
+            if nz in (1, -1):
+                continue
+            return None
+        s = 1 if part.is_positive else -1 if part.is_negative else None
+        if s is None:
+            pe = sp.expand(part)
+            for d in pos:
+                if sp.simplify(pe - d) == 0:
+                    s = 1
+                elif sp.simplify(pe + d) == 0:
+                    s = -1
+        if s is None:
+            return None
+        total *= s
+    return total
+
+
+def holds(rel, rep):
+    """True / False when a relation is established under the representation, else None."""
+    rel = rep.evaluate(rel)
+    rel = sp.simplify(rel) if hasattr(rel, "simplify") else rel
+    if rel in (sp.true, sp.false):
+        return bool(rel)
+    if isinstance(rel, (sp.StrictGreaterThan, sp.GreaterThan, sp.StrictLessThan, sp.LessThan)):
+        diff = rel.lhs - rel.rhs if isinstance(rel, (sp.StrictGreaterThan, sp.GreaterThan)) else rel.rhs - rel.lhs
+        s = sign_of(diff, rep)
+        if s is None:
+            return None
+        strict = isinstance(rel, (sp.StrictGreaterThan, sp.StrictLessThan))
+        return s > 0 if strict else s >= 0
+    if isinstance(rel, sp.Ne):
+        s = sign_of(rel.lhs - rel.rhs, rep)
+        return None if s is None else s != 0
+    return None
+
+
+# ------------------------------------------------------- curve equations
+def curve_equation(rep, curve):
+    eq = rep.equation_of(curve)
+    if eq is None:
+        raise inapplicable(f"no equation for {curve}")
+    return sp.expand(rep.evaluate(eq))
+
+
+def centered_conic(expr):
+    """x^2/A + y^2/B = 1 form -> (A, B); A or B negative for hyperbolas."""
+    try:
+        poly = sp.Poly(expr, X, Y)
+    except sp.PolynomialError:
+        raise inapplicable("curve equation is not polynomial in x, y")
+    if set(poly.monoms()) != {(2, 0), (0, 2), (0, 0)}:
+        raise inapplicable("not a centred axis-aligned conic")
+    const = poly.coeff_monomial(1)
+    if const == 0:
+        raise inapplicable("degenerate conic")
+    return sp.cancel(-const / poly.coeff_monomial(X ** 2)), sp.cancel(-const / poly.coeff_monomial(Y ** 2))
+
+
+def parabola_form(expr, axis):
+    """v^2 = k*u with u along ``axis``; returns k."""
+    u, v = (X, Y) if axis == "x" else (Y, X)
+    try:
+        poly = sp.Poly(expr, v, u)
+    except sp.PolynomialError:
+        raise inapplicable("parabola equation is not polynomial")
+    if set(poly.monoms()) != {(2, 0), (0, 1)}:
+        raise inapplicable(f"not an origin-vertex parabola along {axis}")
+    return sp.cancel(-poly.coeff_monomial(u) / poly.coeff_monomial(v ** 2))
+
+
+def frame(rep, curve):
+    obj = rep.get(curve)
+    fr = obj.attrs.get("frame") if obj else None
+    if not fr:
+        raise inapplicable(f"standard form of {curve} not established")
+    return fr
+
+
+def line_coefficients(expr):
+    """A*x + B*y + C == 0 -> (A, B, C)."""
+    try:
+        poly = sp.Poly(sp.expand(expr), X, Y)
+    except sp.PolynomialError:
+        raise inapplicable("line equation is not polynomial")
+    if poly.total_degree() != 1:
+        raise inapplicable("not a line")
+    return poly.coeff_monomial(X), poly.coeff_monomial(Y), poly.coeff_monomial(1)
+
+
+def coords(rep, point):
+    return rep.quantity(point, "x"), rep.quantity(point, "y")
+
+
+def has_coords(rep, point):
+    """True when at least one coordinate of ``point`` is constrained."""
+    return rep.has_quantity(point, "x") or rep.has_quantity(point, "y")
+
+
+def members(rep, group):
+    obj = rep.get(group)
+    return [rep.find(m) for m in obj.members] if obj else []
+
+
+def derived(rep, op, *args):
+    """Id of a derived object ``op(args)`` if it already exists."""
+    key = f"{op}({','.join(args)})"
+    oid = rep.find(key)
+    return oid if oid in rep.objects else None
+
+
+def segment_id(a, b):
+    return f"LineSegmentOf({','.join(sorted((a, b)))})"
+
+
+def curves(rep, *types):
+    return [o.id for o in rep.objects.values() if o.type in types]
+
+
+# ------------------------------------------------- role-based object lookup
+def find_by_role(rep, op, args, ordered=False):
+    """Existing object whose construction role is ``op(args)`` (ids resolved)."""
+    want = tuple(rep.find(a) for a in args)
+    for obj in rep.objects.values():
+        role = obj.attrs.get("role")
+        if not role or role[0] != op:
+            continue
+        got = role[1] if isinstance(role[1], tuple) else (role[1],)
+        got = tuple(rep.find(a) for a in got)
+        if (got == want) if ordered else (sorted(got) == sorted(want)):
+            return obj.id
+    return None
+
+
+def segment(rep, a, b):
+    return find_by_role(rep, "LineSegmentOf", (a, b))
+
+
+def distance_measure(rep, point, line):
+    return find_by_role(rep, "Distance", (point, line), ordered=True)
+
+
+def single(rep, op, curve):
+    """Id of a single derived object op(curve) (e.g. Focus of a parabola)."""
+    oid = find_by_role(rep, op, (curve,), ordered=True)
+    if oid is None:
+        oid = rep.find(f"{op}({curve})")
+        return oid if oid in rep.objects else None
+    return oid
+
+
+def points_on(rep, curve):
+    out = []
+    for r in rep.relations_of("on"):
+        p, c = (rep.find(a) for a in r.args)
+        if c == rep.find(curve) and rep.get(p) is not None and rep.get(p).type == "Point":
+            out.append(p)
+    return list(dict.fromkeys(out))
+
+
+def positive_root(rep, square):
+    """sqrt(square) simplified using established signs, or None if not clean."""
+    from sympy import Abs
+    root = sp.sqrt(sp.factor(square))
+    root = sp.simplify(root)
+
+    def fix(arg):
+        s = sign_of(arg, rep)
+        return arg if s == 1 else -arg if s == -1 else Abs(arg)
+    root = root.replace(Abs, fix)
+    return None if root.has(Abs) or root.has(sp.sqrt(-1)) else root

@@ -1,17 +1,37 @@
 # 当前实现地图
 
-更新：2026-10-14。开发前先读本文，再按任务阅读[关键接口](api_reference.md)、[开发记录](../dev_record.md)及[开发规格](../docs/开发规格/README.md)。本文记录当前代码事实，规格中的设计不自动视为已实现。
+更新：2026-12-25。开发前先读本文和 [AGENTS.md](../AGENTS.md)。本文记录当前代码事实。
 
 ## 目标与当前阶段
 
-以题目状态和推理模型的状态转换完成圆锥曲线求解：双层状态 → 模型选择与对象绑定 → 模型应用／公共符号操作 → 新状态 → 答案。
+Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} \hat a$。问题表示模型（RM）＋ 80 个变换模式（TP）＋ 模式预测器 ＋ 模式应用器（含符号闭包）。最新思路见 `paper/kbs/paper_draft_v13.tex` 与 `paper/kbs/paper_terminology_and_claims.md`。
 
-- **已有基础**：旧状态构造、定理库、选择器训练、推理／搜索、符号求解与评估模块均有代码；不代表全库数学正确性或端到端质量已验证。
-- **独立验证**：新绑定接口已跑通 ID 2 的 RM5→RM21（m=5）及 ID 9 的 RM3→RM11→RM5→RM12（t=9）；另已验证 ID 65/200/353/380/549 的正向渐近线链；ID 1516 仅验证椭圆参数子链；ID 5 的标准模型→RM17 及标准模型→RM29→RM52→RM2 均得到 5/4；ID 3723 原始查询经 RM9→RM29→RM52 得到 65/16；ID 946/1793 经同链及焦点坐标实例化得到 1/8、1/4；ID 7260 原始查询经 RM7→RM72→RM52 得到 2√5/5；均为固定链与模式预检，不是自主选择模型。
-- **尚未接入**：新状态与旧状态没有自动双向同步；新应用器尚未接入旧求解器、轨迹构建器和选择器。ID 51 仍为数学／规格案例；ID 56 已完成固定 RM78→RM42→RM43→RM55 求参闭环，未接入自主选择器。
-- **当前方向**：分批完善 80 个模型的执行契约、共享操作与可信轨迹，再训练选择器。Entropy／求解进度机制和 LLM 实验后置。
+- **新核心（`src/conic_solver/`，分支 `conic-solver-core`）**：P1 已完成。通用解析器、RM 构建、答案比较、应用器与符号闭包、19 个试点 TP、回放与有界搜索均可运行；28 道真实题回放与 45 项测试通过；v3 标注引导搜索答对 644 题。计划与指标见 [P1 记录](../docs/核心开发/00_P1核心计划.md)。
+- **尚未实现**：其余 61 个 TP（P2）、35 个抽象描述子、方向估计器、模式排序器与软融合（P3）、自主求解循环与评测（P4）。
+- **旧流程（历史参考，不再扩展）**：`src/state`、`src/theorems`、`src/reasoning`、`src/selector`、`src/entropy` 及 `bound_slice` 固定链。新核心只复用 `src/solver` 中的纯计算函数的思路，不 import 旧状态结构。
 
-## 代码导航
+## 新核心代码导航（src/conic_solver）
+
+| 文件 | 职责 |
+| --- | --- |
+| `lang/terms.py` | 项树节点（符号、数、算子应用、比较、集合、元组、区间、合取） |
+| `lang/vocabulary.py` | 全部算子分类表：对象构造／属性／关系／目标／函数／伪算子，及拼写别名 |
+| `lang/parser.py` | 形式语言 → 项树：声明、规范化（`^`、`=`、关键字、半开区间）、AST 转换 |
+| `representation/model.py` | RM：对象表（几何部分＋属性）、量符号（如 `x[A]`、`a[G]`）、约束库、关系、已求值、候选根、来源与历史 |
+| `representation/builder.py` | Procedure 1：按算子类别解释每条事实，建立对象／别名合并／集合成员、量方程、关系；不能解释的语句保存为不透明条目 |
+| `representation/goal.py` | 查询 → 目标类型（value / equation / equation_set / coordinate / coordinate_set / multi / batch2） |
+| `patterns/base.py` | TP 框架：Pattern、Mode（方向、绑定、应用）、Update、Rejection |
+| `patterns/common.py` | 公共符号原语：符号判定（`holds`/`sign_of`）、标准式识别、直线系数、按角色查找对象 |
+| `patterns/tp_*.py`、`registry.py` | 试点 TP：0–13、17、21（双模式）、29（双模式）、52、53；注册表核对 ID 与名称 |
+| `engine/applicator.py` | Procedure 3：枚举绑定→副本上执行→记录更新→闭包→提交，返回各实例状态 |
+| `engine/closure.py` | 符号闭包：点归属代入、约束求解（单变量、小方程组、对称等价解）、多根保留为候选 |
+| `engine/extract.py` | 答案就绪检查与抽取（只读取和规范化） |
+| `engine/replay.py` | 指定序列回放与有界 BFS 搜索（离线诊断／轨迹构建），CLI |
+| `eval/data.py`、`answers.py`、`coverage.py` | 数据加载（v3 与官方划分）、答案解析与等价比较、解析覆盖率统计 |
+
+测试：`python3 -m pytest tests/conic_solver -q`。覆盖率：`python3 -m src.conic_solver.eval.coverage`。
+
+## 旧流程代码导航（历史参考）
 
 下列路径均相对仓库根目录；“旧流程”表示迁移前基础，不表示应删除。文件表说明模块用途；核心函数及数据结构的中文含义见 [API 参考](api_reference.md)。
 
