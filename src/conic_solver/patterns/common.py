@@ -31,6 +31,29 @@ def known_signs(rep):
     return pos, nonneg
 
 
+def _positive_combination(e, pos):
+    """True when ``e`` = sum(l_i * d_i) + c with l_i >= 0, c >= 0, not all zero,
+    for known-positive expressions d_i (e.g. a + b = (a - b) + 2b from a > b, b > 0)."""
+    if not pos or len(pos) > 6:
+        return False
+    syms = set().union(*(d.free_symbols for d in pos)) | e.free_symbols
+    if not syms or not e.free_symbols <= set().union(*(d.free_symbols for d in pos)):
+        return False
+    lam = sp.symbols(f"lam0:{len(pos) + 1}")
+    resid = sp.expand(e - sum(l * d for l, d in zip(lam, pos)) - lam[-1])
+    try:
+        eqs = sp.Poly(resid, *sorted(syms, key=str)).coeffs()
+    except sp.PolynomialError:
+        return False
+    sol = sp.solve(eqs, lam, dict=True)
+    if len(sol) != 1:
+        return False
+    vals = [sol[0].get(l, sp.Integer(0)) for l in lam]
+    if any(v.free_symbols for v in vals):
+        vals = [v.subs({l: 0 for l in lam}) for v in vals]
+    return all(v.is_nonnegative for v in vals) and any(v.is_positive for v in vals[:-1])
+
+
 def sign_of(expr, rep):
     """+1 / -1 / 0 when the sign of ``expr`` is established, else None."""
     expr = sp.simplify(rep.evaluate(expr))
@@ -78,6 +101,9 @@ def sign_of(expr, rep):
                 elif sp.simplify(pe + d) == 0:
                     s = -1
         if s is None:
+            pe = sp.expand(part)
+            s = 1 if _positive_combination(pe, pos) else -1 if _positive_combination(-pe, pos) else None
+        if s is None:
             return None
         total *= s
     return total
@@ -97,9 +123,28 @@ def holds(rel, rep):
         strict = isinstance(rel, (sp.StrictGreaterThan, sp.StrictLessThan))
         return s > 0 if strict else s >= 0
     if isinstance(rel, sp.Ne):
-        s = sign_of(rel.lhs - rel.rhs, rep)
+        d = sp.expand(rel.lhs - rel.rhs)
+        for c in rep.inequalities():          # a stated or recorded "≠" condition
+            r = rep.evaluate(c.expr)
+            if isinstance(r, sp.Ne):
+                e = sp.expand(r.lhs - r.rhs)
+                if sp.expand(e - d) == 0 or sp.expand(e + d) == 0:
+                    return True
+        s = sign_of(d, rep)
         return None if s is None else s != 0
     return None
+
+
+def goal_presupposes_slope(rep, line):
+    """A goal that mentions the slope of ``line`` presupposes that the slope exists."""
+    goal = rep.goal
+    if goal is None or line is None or not rep.has_quantity(line, "slope"):
+        return False
+    k = rep.quantity(line, "slope")
+    for g in (goal.parts or [goal]):
+        if g.expr is not None and k in getattr(g.expr, "free_symbols", set()):
+            return True
+    return False
 
 
 # ------------------------------------------------------- curve equations
@@ -285,6 +330,8 @@ def real_root_count(poly_expr, var):
     if poly_expr == 0:
         return None
     sols = sp.solveset(poly_expr, var, domain=sp.S.Reals)
+    if sols is sp.S.EmptySet:
+        return 0
     return len(sols) if isinstance(sols, sp.FiniteSet) else None
 
 

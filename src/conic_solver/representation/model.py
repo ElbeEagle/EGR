@@ -75,6 +75,7 @@ class Representation:
     assumptions: list = field(default_factory=list)    # (text, source): e.g. "slope of l exists"
     opaque: list = field(default_factory=list)         # (source, text, reason)
     goal: object = None
+    goal_value: object = None                          # goal read through store equations (closure)
     applied: set = field(default_factory=set)          # TP instance keys
     history: list = field(default_factory=list)
     revision: int = 0

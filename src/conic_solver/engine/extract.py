@@ -52,10 +52,34 @@ def _ready(rep, expr, allow_xy=False):
     return sp.simplify(e)
 
 
+def _same_over_candidates(rep, expr, limit=16):
+    """The goal's value when every combination of candidate roots gives the same one
+    (e.g. |x0| with x0 = ±2√2).  Read-out only: no root is chosen for any quantity."""
+    import itertools
+    e = rep.evaluate(expr)
+    unknown = getattr(e, "free_symbols", set()) - free_parameters(rep) - {X, Y}
+    if not unknown or not all(s in rep.candidates for s in unknown):
+        return None
+    syms = sorted(unknown, key=str)
+    combos = list(itertools.islice(itertools.product(*(rep.candidates[s] for s in syms)), limit + 1))
+    if len(combos) > limit:
+        return None
+    vals = {sp.simplify(e.xreplace(dict(zip(syms, c)))) for c in combos}
+    if len(vals) != 1:
+        return None
+    val = next(iter(vals))
+    return None if getattr(val, "free_symbols", set()) - free_parameters(rep) else val
+
+
 def _value(rep, expr, final):
     v = _ready(rep, expr)
     if v is not None:
         return ("value", v)
+    if rep.goal is not None and expr is rep.goal.expr and rep.goal_value is not None:
+        return ("value", rep.goal_value)            # read by the closure's goal evaluation
+    same = _same_over_candidates(rep, expr)
+    if same is not None:
+        return ("value", same)
     e = rep.evaluate(expr)
     if final and isinstance(e, sp.Symbol) and e in rep.candidates:
         return ("set", tuple(("value", r) for r in rep.candidates[e]))
@@ -111,7 +135,32 @@ def missed_cases(rep):
     return [a for a in rep.assumptions if MISSED_CASE in a[0]]
 
 
-def extract(rep, goal=None, final=False):
+def _symbols_of(ans):
+    out = set()
+    if isinstance(ans, tuple):
+        for a in ans:
+            out |= _symbols_of(a)
+    elif hasattr(ans, "free_symbols"):
+        out |= ans.free_symbols
+    return out
+
+
+def extract(rep, goal=None, final=False, allow_params=None):
+    """Read the goal.
+
+    ``final`` also admits candidate-set read-outs.  An answer still written in
+    problem parameters is admitted only with ``allow_params`` (default: ``final``);
+    ``replay`` passes it for diagnosis; ``search`` never does, because a later or
+    missing pattern usually eliminates them (e.g. a, b of an ellipse before
+    a^2 = b^2 + c^2 is used)."""
+    allow_params = final if allow_params is None else allow_params
+    ans = _extract(rep, goal, final)
+    if ans is not None and not allow_params and _symbols_of(ans) & set(rep.params.values()):
+        return None
+    return ans
+
+
+def _extract(rep, goal=None, final=False):
     goal = goal or rep.goal
     kind = goal.kind
     if missed_cases(rep):        # a known solution lies outside this state: no complete read-out
@@ -127,7 +176,7 @@ def extract(rep, goal=None, final=False):
     if kind == "coordinate_set":
         return _members(rep, goal.target, _point)
     if kind == "multi":
-        parts = [extract(rep, g, final) for g in goal.parts]
+        parts = [_extract(rep, g, final) for g in goal.parts]
         return None if any(p is None for p in parts) else ("multi", tuple(parts))
     return None
 

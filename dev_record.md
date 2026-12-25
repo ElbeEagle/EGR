@@ -1172,3 +1172,15 @@ Value成功率: 93.0%  ← v1: 90.1%
 - **效果／验证**：本族 532 题搜索答对 154 题（此前 2 题），精确率 98.7%（2 题错误为数据问题）；`python3 -m pytest tests/conic_solver -q` 68 项通过。
 - **下一步／限制**：覆盖 28.9%，未达 35% 目标，主要缺共线、点差、面积、圆等 TP；平均耗时未达 1 s 目标；v3 全体探针待下一批后重跑。
 
+## 2026-12-25｜P2-B：共线与点差族
+
+- **开发记录**：[docs/核心开发/02_P2共线与点差族计划.md](docs/核心开发/02_P2共线与点差族计划.md)
+- `src/conic_solver/patterns/tp_point_difference.py`、`tp_collinear.py` → 新增 TP 44、45、46（含斜率积模式）、40、62（三点共线、长度比、平行）；竖直弦覆盖与中点弦存在性检查。`tp_standard.py` → TP 3／5 增加 `classify` 模式。
+- `representation/builder.py` → 无端点的弦补匿名端点；`LineOf(P,Q)` 与过两已知不同点的直线合并；中点在弦所在直线上。
+- `engine/closure.py`、`extract.py`、`replay.py` → 参数定义回代、目标表达式求值、对称等价判断改为以目标为准、含参数答案延后到饱和后读出、最小化单独计时。
+- `eval/data.py` → 勘误表接入（`reference_answer(record, use_errata)`，只用于轨迹构建与诊断）。
+- `data/answer_errata.json` → 补入 7300（参考答案斜率写反）、6863（形式化与原题不一致），共 7 条；此后由 Claude 维护。
+- `doc/` → 旧文档改名为 `api_reference_EGR.md`、`project_structure_EGR.md`（历史参考）；新建 `api_reference.md`（conic_solver 接口）与 `project_structure.md`（新核心导航）；`AGENTS.md` 的“记录与提交”补充两条规则。
+- **效果／验证**：本族 567 题答对 192 题（此前 88），P2-A 532 题答对 212 题（此前 154），两族精确率均 ≥ 98%，错题均为数据问题；v3 全体首版范围 4169 题答对 1297 题（P1 为 644），精确率 98.6%；`python3 -m pytest tests/conic_solver -q` 96 项通过。
+- **下一步／限制**：长度比的两值答案需分情况读出（第二批）；最小化应按实例回放；下一族建议面积 56–58／68 与圆 75–76。
+

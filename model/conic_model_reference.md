@@ -945,4 +945,4 @@ a < 0: 最大值
 **文档版本**: v1.0  
 **维护**: EGR Team  
 **最后更新**: 2026-01-18  
-**参见**: [API Reference](../doc/api_reference.md)
+**参见**: [API Reference](../doc/api_reference_EGR.md)

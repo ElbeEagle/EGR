@@ -163,6 +163,11 @@ class Builder:
             raise NotInterpretable(f"operator {term.op} does not build an object")
         if term.op == "InterceptChord" and len(term.args) == 2:
             return self.intercept_chord(term, source)
+        if term.op == "OverlappingLine" and len(term.args) == 1:
+            inner = self.object_of(term.args[0], source)
+            role = rep.get(inner).attrs.get("role")
+            if role and role[0] == "LineSegmentOf":       # the line of a segment PQ is LineOf(P, Q)
+                return self.object_of(App("LineOf", tuple(Sym(a) for a in role[1])), source)
         args = [self.object_of(a, source) for a in term.args]
         key_args = sorted(args) if term.op in UNORDERED_OPS else args
         key = f"{term.op}({','.join(key_args)})"
@@ -219,6 +224,75 @@ class Builder:
         seg = self.object_of(App("LineSegmentOf", (Sym(p), Sym(q))), source)
         self.rep.get(seg).attrs["chord_of"] = group
         return seg
+
+    def unify_two_point_lines(self):
+        """LineOf(P, Q) is the line l when P and Q are known distinct points on l.
+
+        Distinct means: two members of one intersection set, or a stated
+        ``distinct`` relation.  This is the meaning of LineOf in the language,
+        not a derivation; it lets a chord's line and the named line share facts.
+        """
+        rep = self.rep
+        distinct = set()
+        for obj in list(rep.objects.values()):
+            if obj.type.endswith("Set") and len(obj.members) >= 2:
+                ms = [rep.find(m) for m in obj.members]
+                distinct |= {frozenset((a, c)) for a in ms for c in ms if a != c}
+        for r in rep.relations_of("distinct"):
+            distinct.add(frozenset(rep.find(a) for a in r.args))
+        for obj in list(rep.objects.values()):
+            role = obj.attrs.get("role")
+            if obj.id not in rep.objects or obj.type != "Line" or not role or role[0] != "LineOf":
+                continue
+            p, q = (rep.find(a) for a in role[1])
+            if frozenset((p, q)) not in distinct:
+                continue
+            on_p = {rep.find(r.args[1]) for r in rep.relations_of("on", p)}
+            on_q = {rep.find(r.args[1]) for r in rep.relations_of("on", q)}
+            for other in sorted(on_p & on_q):
+                o = rep.get(other)
+                if other != rep.find(obj.id) and o is not None and o.type == "Line":
+                    self.merge(other, obj.id, "def:LineOf")
+                    break
+
+    def midpoints_on_lines(self):
+        """The midpoint of PQ lies on segment PQ and on every line through P and Q."""
+        rep = self.rep
+        for obj in list(rep.objects.values()):
+            role = obj.attrs.get("role")
+            if obj.type != "Point" or not role or role[0] != "MidPoint":
+                continue
+            seg = rep.get(role[1][0])
+            srole = seg.attrs.get("role") if seg else None
+            if not srole or srole[0] != "LineSegmentOf":
+                continue
+            p, q = (rep.find(a) for a in srole[1])
+            if p == q:
+                continue
+            rep.add_relation("on", (obj.id, seg.id), "def:MidPoint")
+            on_p = {rep.find(r.args[1]) for r in rep.relations_of("on", p)}
+            on_q = {rep.find(r.args[1]) for r in rep.relations_of("on", q)}
+            for line in sorted(on_p & on_q):
+                lo = rep.get(line)
+                if lo is not None and lo.type == "Line":
+                    rep.add_relation("on", (obj.id, line), "def:MidPoint")
+
+    def chord_endpoints(self, seg, source):
+        """A declared segment used as a chord but given without endpoints: name them.
+
+        The segment is merged with LineSegmentOf(P, Q) for two anonymous points, and
+        an existing OverlappingLine(seg) becomes LineOf(P, Q)."""
+        rep = self.rep
+        p, q = (rep.fresh(f"End({seg})") for _ in range(2))
+        for m in (p, q):
+            rep.add_object(m, "Point", term=f"Endpoint({seg})", source=source)
+        keyed = self.object_of(App("LineSegmentOf", (Sym(p), Sym(q))), source)
+        seg = self.merge(seg, keyed, source)
+        rep.get(seg).attrs["role"] = ("LineSegmentOf", tuple(sorted((p, q))))
+        overlap = rep.find(f"OverlappingLine({seg})")
+        if overlap in rep.objects:
+            self.merge(self.object_of(App("LineOf", (Sym(p), Sym(q))), source), overlap, source)
+        return rep.get(seg).attrs["role"]
 
     def add_member(self, group, member):
         rep = self.rep
@@ -594,6 +668,8 @@ class Builder:
         objs = tuple(self.object_of(t, source) for t in args)
         if op == "IsChordOf" and len(objs) == 2:
             role = rep.get(objs[0]).attrs.get("role")
+            if role is None and rep.get(objs[0]).type == "LineSegment":
+                role = self.chord_endpoints(objs[0], source)
             if role and role[0] == "LineSegmentOf":
                 a, b = role[1]
                 line = self.object_of(App("LineOf", (Sym(a), Sym(b))), source)
@@ -629,4 +705,6 @@ def build(fact_expressions: str, query_expressions: str):
     for _, text, msg in parsed.errors:
         rep.opaque.append(("parse", text, msg))
     rep.goal = parse_goal(b, parsed.queries)
+    b.unify_two_point_lines()
+    b.midpoints_on_lines()
     return rep, parsed

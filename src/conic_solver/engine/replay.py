@@ -89,8 +89,9 @@ def search(fact_expressions, query_expressions, tps=None, max_depth=6, max_nodes
             starts.insert(0, (g_rep, g_steps))      # continue from where the labels led
     # saturation from the furthest state: monotone accumulation, labelled patterns first
     sat = _saturate(starts[0][0], starts[0][1], pool, max_depth * 3, deadline)
-    if sat is not None:
-        return minimize(fact_expressions, query_expressions, sat)
+    if sat is not None:                         # minimisation gets its own, smaller budget
+        extra = None if time_budget is None else time.monotonic() + max(5.0, time_budget / 2)
+        return minimize(fact_expressions, query_expressions, sat, extra)
     for start_rep, start_steps in starts:
         found = _bfs(start_rep, start_steps, pool, max_depth, max_nodes, deadline)
         if found.status == "solved":
@@ -127,18 +128,22 @@ def _saturate(rep, steps0, pool, max_steps, deadline=None):
             rep = res.rep
             steps.append(res.applied)
             break
-        else:
-            return None
+        else:                                    # saturated: accept a final read-out
+            # answers still written in problem parameters are not accepted by the search:
+            # on v3 they were right 2 times and wrong 7 times (P2-B record)
+            final = extract(rep, final=True, allow_params=False)
+            return Trace("solved", final, steps, rep=rep) if final is not None else None
     return Trace("solved", extract(rep), steps, rep=rep) if extract(rep) is not None else None
 
 
-def minimize(fact_expressions, query_expressions, trace):
-    """Drop steps one at a time (last first) while replay still reaches an equivalent answer."""
+def minimize(fact_expressions, query_expressions, trace, deadline=None):
+    """Drop steps one at a time (last first) while replay still reaches an equivalent answer.
+    Stops at the search deadline and keeps the shortest trajectory found so far."""
     from ..eval.answers import equivalent
     tps = [s.pattern for s in trace.steps]
     best = trace
     i = len(tps) - 1
-    while i >= 0:
+    while i >= 0 and not _expired(deadline):
         cand = tps[:i] + tps[i + 1:]
         tr = replay(fact_expressions, query_expressions, cand)
         if tr.status == "solved" and not missed_cases(tr.rep) and equivalent(tr.answer, best.answer):
@@ -179,7 +184,7 @@ def _bfs(rep, steps0, pool, max_depth, max_nodes, deadline=None):
                 if ans is not None:
                     return Trace("solved", ans, path, rep=res.rep)
                 if fallback is None:
-                    cand = extract(res.rep, final=True)
+                    cand = extract(res.rep, final=True, allow_params=False)
                     if cand is not None:
                         fallback = Trace("solved", cand, path, rep=res.rep)
                 nxt.append((res.rep, path))
@@ -209,9 +214,8 @@ def _guided(rep, patterns, max_steps):
                 rep = res.rep
                 steps.append(res.applied)
                 break
-        else:
-            final = extract(rep, final=True)
-            return (Trace("solved", final, steps, rep=rep) if final is not None else None), rep, steps
+        else:          # labels exhausted: no final read-out here, saturation continues
+            return None, rep, steps
     ans = extract(rep)
     return (Trace("solved", ans, steps, rep=rep) if ans is not None else None), rep, steps
 

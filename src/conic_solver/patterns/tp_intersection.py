@@ -12,9 +12,9 @@ from __future__ import annotations
 import sympy as sp
 
 from ..representation.model import X, Y
-from .base import MISSED_CASE, Mode, NewObject, Pattern, Update, inapplicable, undetermined
-from .common import (CONIC_TYPES, curve_equation, eliminate, elimination, holds, intersection_sets,
-                     line_curve_links, real_root_count, through_points)
+from .base import MISSED_CASE, Mode, NewObject, Pattern, Rejection, Update, inapplicable, undetermined
+from .common import (CONIC_TYPES, curve_equation, eliminate, elimination, goal_presupposes_slope, holds,
+                     intersection_sets, line_curve_links, real_root_count, through_points)
 
 
 def _pair_for(rep, line, curve):
@@ -61,7 +61,7 @@ def _coverage(rep, line, curve, missing_line, var, text):
     that relation: two common points need two distinct real roots, tangency a
     repeated real root, exactly one common point a single distinct real root.
     """
-    if _direction_excluded(rep, line, var):
+    if _direction_excluded(rep, line, var) or _midpoint_excludes(rep, line, curve, var):
         return []
     expr = sp.expand(curve_equation(rep, curve).subs(missing_line))
     n = real_root_count(expr, var)
@@ -97,8 +97,30 @@ def _direction_excluded(rep, line, var):
         return v if rep.is_determined(rep.quantity(line, attr)) else None
     theta, k, t = known("inclination"), known("slope"), known("inv_slope")
     if var == Y:                                     # vertical line missed
+        if goal_presupposes_slope(rep, line):
+            return True
         return k is not None or (theta is not None and sp.simplify(theta - sp.pi / 2) != 0)
     return t is not None or (k is not None and k != 0) or (theta is not None and sp.simplify(theta) != 0)
+
+
+def _midpoint_excludes(rep, line, curve, var):
+    """A chord on ``line`` with a known midpoint M rules out the missed direction when
+    every vertical (horizontal) chord has its midpoint at another height (abscissa):
+    for a x^2 + c y^2 + d x + e y + f = 0 that is y = -e/(2c) (x = -d/(2a))."""
+    from .tp_point_difference import _quadratic, chords
+    for g, p, q, l2, mid in chords(rep):
+        if mid is None or rep.find(g) != rep.find(curve) or l2 is None or rep.find(l2) != rep.find(line):
+            continue
+        try:
+            a, c, d, e, _ = _quadratic(rep, curve)
+        except Rejection:
+            return False
+        xm, ym = (rep.evaluate(rep.quantity(mid, k)) for k in ("x", "y"))
+        if var == Y and c != 0 and holds(sp.Ne(ym, -e / (2 * c)), rep) is True:
+            return True
+        if var == X and a != 0 and holds(sp.Ne(xm, -d / (2 * a)), rep) is True:
+            return True
+    return False
 
 
 def _two_point_set(rep, line, curve):

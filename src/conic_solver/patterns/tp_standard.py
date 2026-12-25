@@ -128,6 +128,33 @@ def central(curve_type, axis):
     return Mode(f"read_{axis}", "A2G", bind, apply)
 
 
+def classify(curve_type):
+    """Curve-type conditions of a centred standard form whose focal axis is not yet known.
+
+    x^2/A + y^2/B = 1 is an ellipse only if A > 0, B > 0 and A != B, a hyperbola only
+    if A*B < 0.  Recorded as inequalities implied by the declared type; no frame is
+    set, so the read_x / read_y modes still decide the axis later (decision D6).
+    """
+    def bind(rep):
+        return _unread(rep, (curve_type,))
+
+    def apply(rep, b):
+        A, B = centered_conic(curve_equation(rep, b["curve"]))
+        if curve_type == "Ellipse":
+            if holds(sp.Gt(A, B), rep) is not None:
+                raise inapplicable("focal axis already decidable: use read_x / read_y")
+            conds = [sp.Gt(A, 0), sp.Gt(B, 0), sp.Ne(A, B)]
+        else:
+            if holds(sp.Gt(A, 0), rep) is not None or holds(sp.Gt(B, 0), rep) is not None:
+                raise inapplicable("focal axis already decidable: use read_x / read_y")
+            conds = [sp.Lt(A * B, 0)]
+        new = [c for c in conds if holds(c, rep) is not True]
+        if not new:
+            raise inapplicable("curve-type conditions already established")
+        return Update(inequalities=new, note=f"{curve_type} type: " + ", ".join(str(c) for c in new))
+    return Mode("classify", "A2A", bind, apply)
+
+
 PARABOLA = {7: ("x", 1, "right"), 8: ("x", -1, "left"), 9: ("y", 1, "up"), 10: ("y", -1, "down")}
 
 
@@ -163,8 +190,8 @@ def parabola(tp):
 
 
 PATTERNS = [
-    Pattern(3, "Ellipse_Equation_Standard_X", [central("Ellipse", "x")]),
+    Pattern(3, "Ellipse_Equation_Standard_X", [central("Ellipse", "x"), classify("Ellipse")]),
     Pattern(4, "Ellipse_Equation_Standard_Y", [central("Ellipse", "y")]),
-    Pattern(5, "Hyperbola_Equation_Standard_X", [central("Hyperbola", "x")]),
+    Pattern(5, "Hyperbola_Equation_Standard_X", [central("Hyperbola", "x"), classify("Hyperbola")]),
     Pattern(6, "Hyperbola_Equation_Standard_Y", [central("Hyperbola", "y")]),
 ] + [Pattern(tp, f"Parabola_Equation_Standard_{PARABOLA[tp][2].title()}", [parabola(tp)]) for tp in (7, 8, 9, 10)]

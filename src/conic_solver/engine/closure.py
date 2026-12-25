@@ -71,7 +71,7 @@ def _admissible(rep, sym, root):
     if reach is None:
         return False
     for c in rep.inequalities():
-        rel = c.expr
+        rel = rep.evaluate(c.expr)            # e.g. y[A] > 0 with y[A] = m reads m > 0
         if not (getattr(rel, "free_symbols", set()) & reach):
             continue
         val = rel.xreplace(trial)
@@ -234,25 +234,47 @@ def solve_store(rep):
     return changed, None
 
 
-def _observables(rep):
-    out = [o.attrs["equation"] for o in rep.objects.values() if "equation" in o.attrs]
-    out += [c.expr for c in rep.constraints]
+def _goal_readouts(rep, solution):
+    """The goal read under one solution, or None when it is not fully determined there."""
     goal = rep.goal
-    for g in (goal.parts or [goal]) if goal else []:
+    if goal is None:
+        return None
+    out = []
+    for g in (goal.parts or [goal]):
         if g.expr is not None:
-            out.append(g.expr)
+            e = rep.evaluate(g.expr)
+        elif getattr(g, "target", None) and rep.equation_of(g.target) is not None:
+            e = rep.evaluate(rep.equation_of(g.target))
+        else:
+            return None
+        e = sp.simplify(e.xreplace(solution)) if hasattr(e, "xreplace") else e
+        allowed = {X, Y} if g.expr is None else set()
+        if getattr(e, "free_symbols", set()) - allowed:
+            return None
+        out.append(e)
     return out
 
 
 def _indistinguishable(rep, solutions):
-    """Solutions that give identical observable conditions (e.g. a = ±3 with only a^2 used)."""
-    obs = _observables(rep)
-    ref = [sp.simplify(rep.evaluate(o).xreplace(solutions[0])) for o in obs]
+    """Solutions between which the goal cannot tell (e.g. a = ±3 when only a^2 is used).
+
+    Satisfied constraints evaluate to 0 under every solution, so they prove nothing:
+    the solutions count as equivalent only if the goal is fully determined under
+    each of them and reads the same; otherwise all of them stay candidates.
+    """
+    ref = _goal_readouts(rep, solutions[0])
+    if ref is None:
+        return False
     for sol in solutions[1:]:
-        got = [sp.simplify(rep.evaluate(o).xreplace(sol)) for o in obs]
-        if any(sp.simplify(a - b) != 0 if not isinstance(a, sp.logic.boolalg.Boolean) else a != b
-               for a, b in zip(ref, got)):
+        got = _goal_readouts(rep, sol)
+        if got is None or len(got) != len(ref):
             return False
+        for a, b in zip(ref, got):
+            if a.free_symbols & {X, Y} or b.free_symbols & {X, Y}:
+                if sp.simplify(sp.expand(a) - sp.expand(b)) != 0:
+                    return False
+            elif sp.simplify(a - b) != 0:
+                return False
     return True
 
 
@@ -455,10 +477,213 @@ def link_line_quantities(rep):
     return changed
 
 
+def bind_parameters(rep):
+    """Back-substitution of parameter definitions (closure glue).
+
+    An equation that is linear in exactly one attribute quantity and otherwise
+    contains only problem parameters (``x[M] - x0``, ``a[C] - a``) gives that
+    quantity's value in terms of the parameters.  No relation between parameters
+    is derived here.
+    """
+    params = set(rep.params.values())
+    changed = False
+    for c in rep.equations():
+        e = rep.evaluate(c.expr)
+        fs = getattr(e, "free_symbols", set())
+        if not fs or fs & {X, Y}:
+            continue
+        qs = [s for s in fs if s in rep.qinfo and s not in rep.values]
+        if len(qs) != 1 or not (fs - {qs[0]}) <= params or not (fs - {qs[0]}):
+            continue
+        q = qs[0]
+        try:
+            if sp.degree(e, q) != 1:
+                continue
+        except sp.PolynomialError:
+            continue
+        val = sp.simplify(sp.solve(e, q)[0]) if sp.solve(e, q) else None
+        if val is None or not _admissible(rep, q, val):
+            continue
+        rep.values[q] = val
+        changed = True
+    return changed
+
+
+def evaluate_goal(rep):
+    """Goal evaluation (closure glue): read a value goal through one store equation.
+
+    When the goal expression has several unknowns but some equation of the store
+    involves only those unknowns (e.g. goal k1*k2 with k1*k2 + 4 = 0), solve that
+    equation for one unknown and substitute.  Accepted only if every root gives the
+    same fully determined value; nothing is written back to the unknowns.
+    """
+    from .extract import free_parameters
+    goal = rep.goal
+    if goal is None or goal.kind != "value" or goal.expr is None or rep.goal_value is not None:
+        return False
+    free = free_parameters(rep)
+    g = rep.evaluate(goal.expr)
+    if not hasattr(g, "free_symbols"):
+        return False
+    if g.free_symbols & pair_symbols(rep):
+        g = reduce_symmetric(rep, g) or g
+    unknown = g.free_symbols - {X, Y} - free
+    if not unknown:
+        return False
+    for c in (rep.equations() if len(unknown) >= 2 else []):   # one unknown: the ordinary solver's job
+        e = rep.evaluate(c.expr)
+        eu = getattr(e, "free_symbols", set()) - {X, Y} - free
+        if not eu or not eu <= unknown:
+            continue
+        for sym in sorted(eu, key=str):
+            try:
+                sols = [d[sym] for d in _solve(e, [sym]) if sym in d]
+            except (SolveTimeout, NotImplementedError, TypeError, ValueError):
+                continue
+            vals = {sp.simplify(g.xreplace({sym: r})) for r in sols}
+            if len(vals) == 1:
+                val = next(iter(vals))
+                if not (getattr(val, "free_symbols", set()) - {X, Y} - free):
+                    rep.goal_value = val
+                    return True
+    return _goal_from_system(rep, g, free)
+
+
+def _goal_from_system(rep, g, free, max_unknowns=5):
+    """Goal invariant under the one remaining degree of freedom of a small system.
+
+    Collect the store equations connected to the goal's unknowns.  When there is
+    exactly one more unknown than equations, solve for all but one unknown t
+    (non-goal unknowns first), substitute into the goal, and accept the value if it
+    does not depend on t
+    and agrees over all admissible solutions (e.g. eccentricity from b^2 = a^2,
+    c^2 = a^2 + b^2, e*a = c, which fixes ratios but not the scale a).
+    """
+    goal_syms = g.free_symbols - {X, Y} - free
+    eqs, syms = [], set(goal_syms)
+    grew = True
+    pending = [(rep.evaluate(c.expr), c) for c in rep.equations()]
+    pending = [(e, getattr(e, "free_symbols", set()) - free) for e, _ in pending]
+    pending = [(e, u) for e, u in pending if u and not (u & {X, Y})]
+    used = set()
+    while grew:
+        grew = False
+        for i, (e, u) in enumerate(pending):
+            if i not in used and u & syms:
+                used.add(i)
+                eqs.append(e)
+                syms |= u
+                grew = True
+    if not eqs or len(syms) > max_unknowns or len(syms) != len(eqs) + 1:
+        return False
+    key = ("goal_system", str(g), frozenset(str(e) for e in eqs))
+    if key in rep.applied:
+        return False                          # this system was already tried
+    rep.applied.add(key)
+    order = (sorted(syms - goal_syms, key=str)[:1] + sorted(goal_syms, key=str)[:1])  # one non-goal, one goal scale
+    for t in order:
+        solve_for = sorted(syms - {t}, key=str)
+        try:
+            sols = _solve(eqs, solve_for)
+        except (SolveTimeout, NotImplementedError, TypeError, ValueError):
+            continue
+        vals = set()
+        for s in sols:
+            if set(s) != set(solve_for) or not all(_admissible_param(rep, k, v, t) for k, v in s.items()):
+                continue
+            if _violates(rep, s, t):
+                continue
+            v = sp.simplify(g.xreplace(s))
+            v = _with_sign(rep, v, t)
+            if getattr(v, "free_symbols", set()) - {X, Y} - free:
+                vals = None
+                break
+            vals.add(v)
+        if vals and len(vals) == 1:
+            rep.goal_value = next(iter(vals))
+            return True
+    return False
+
+
+def _with_sign(rep, expr, t):
+    """Simplify using the established sign of the free scale t (t > 0 or t < 0)."""
+    from ..patterns.common import holds
+    if holds(sp.Gt(t, 0), rep) is True:
+        d = sp.Dummy(positive=True)
+        return sp.simplify(sp.simplify(expr.xreplace({t: d})).xreplace({d: t}))
+    if holds(sp.Lt(t, 0), rep) is True:
+        d = sp.Dummy(negative=True)
+        return sp.simplify(sp.simplify(expr.xreplace({t: d})).xreplace({d: t}))
+    return expr
+
+
+def _violates(rep, solution, t):
+    """A system solution that breaks a stated inequality or merges two distinct points."""
+    sign = holds_sign(rep, t)
+    scale = {t: sp.Dummy(positive=sign > 0, negative=sign < 0)} if sign is not None else {}
+    for c in rep.inequalities():
+        rel = rep.evaluate(c.expr)
+        if not hasattr(rel, "xreplace"):
+            continue
+        r = rel.xreplace(solution).xreplace(scale)
+        try:
+            r = sp.simplify(r)
+        except (TypeError, ValueError):
+            continue
+        if r is sp.false:
+            return True
+    for obj in rep.objects.values():          # members of one point set are distinct points
+        if not obj.type.endswith("Set") or len(obj.members) < 2:
+            continue
+        pts = []
+        for m in obj.members:
+            m = rep.find(m)
+            if rep.has_quantity(m, "x") and rep.has_quantity(m, "y"):
+                xy = tuple(sp.simplify(rep.evaluate(rep.quantity(m, k)).xreplace(solution)) for k in ("x", "y"))
+                pts.append(xy)
+        for i in range(len(pts)):
+            for j in range(i + 1, len(pts)):
+                if all(sp.simplify(a - b) == 0 for a, b in zip(pts[i], pts[j])):
+                    return True
+    return False
+
+
+def _admissible_param(rep, sym, val, t):
+    """Admissibility of a solution value that may still contain the free scale t."""
+    if val.has(sp.I):
+        return False                          # complex branch (e.g. k = ±i√3/2)
+    if not val.free_symbols:
+        return _admissible(rep, sym, val)
+    sign = holds_sign(rep, t)
+    if sign is not None and val.free_symbols == {t}:
+        d = sp.Dummy(positive=sign > 0, negative=sign < 0)
+        v = sp.simplify(val.xreplace({t: d}))
+        if v.is_real is False:
+            return False
+        if (sym.is_positive or _known_positive(rep, sym)) and v.is_positive is False:
+            return False
+    return True
+
+
+def holds_sign(rep, t):
+    from ..patterns.common import holds
+    if holds(sp.Gt(t, 0), rep) is True:
+        return 1
+    if holds(sp.Lt(t, 0), rep) is True:
+        return -1
+    return None
+
+
+def _known_positive(rep, sym):
+    from ..patterns.common import holds
+    return holds(sp.Gt(sym, 0), rep) is True
+
+
 def close(rep, max_rounds=10):
     """Run the closure to a fixpoint; returns None or a conflict reason."""
     for _ in range(max_rounds):
         changed = link_line_quantities(rep)
+        changed |= bind_parameters(rep)
         changed |= substitute_points(rep)
         changed |= reduce_equations(rep)
         solved, conflict = solve_store(rep)
@@ -468,5 +693,6 @@ def close(rep, max_rounds=10):
         if conflict:
             return conflict
         if not (changed or solved or disj):
+            evaluate_goal(rep)
             return None
     return None

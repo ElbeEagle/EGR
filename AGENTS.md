@@ -27,7 +27,7 @@
 
 ## 开发方式
 
-- 开始前：读本文件、`doc/project_structure.md` 和 `git status`；用 3–6 条说明本次修改的文件与计划。
+- 开始前：读本文件、`doc/project_structure.md`、`doc/api_reference.md` 和 `git status`；用 3–6 条说明本次修改的文件与计划。
 - 按 TP 族批量实现，而不是按单题；每个 TP 配 2–3 道真实题测试，并补必要的边界测试。
 - 用指标衡量进度：解析覆盖率、搜索覆盖率（有界搜索能到达正确答案的比例）、轨迹数量、dev 准确率。每批报告受影响的指标。
 - 先搜索再引用 API 或路径；保持现有风格和明确错误处理；不覆盖未提交的修改，不泄露凭据，不添加未请求的网络调用。
@@ -37,5 +37,7 @@
 
 - 每个 TP 族（或一个核心模块）在 `docs/核心开发/` 留一份简短记录：范围、关键设计、指标变化、剩余限制。
 - `dev_record.md` 每批追加一条简短条目，第一项链接对应记录文件。
-- `doc/project_structure.md` 只更新受影响的模块职责和接入状态；接口变化较大时更新 `doc/api_reference.md`。
+- `doc/project_structure.md` 只记录新核心的模块职责、阶段与接入状态，每批只更新受影响的行。
+- `doc/api_reference.md` 记录 `src/conic_solver/` 的重要模块、入口函数、数据结构与约定（RM 字段、`Update`、闭包规则、状态值、抽取规则）。新增或修改这些接口时同批更新，不列内部辅助函数。`doc/api_reference_EGR.md`、`doc/project_structure_EGR.md` 是旧流程的历史参考，不再更新。
+- 勘误表 `data/answer_errata.json` 由 Claude 维护：发现参考答案错误或形式化与原题不一致时，经手算和回放核对后直接补入（写明依据与核对方式），并在批次记录中列出。原始数据文件不改；勘误只在轨迹构建与诊断时启用，dev/test 评测用官方答案。
 - 回复默认中文。代码任务给出英文 commit summary（单行 ≤72 字符）和中文 description，包含：What changed（按文件简述）、Effect（新增能力与验证结果）、Next step。只有用户要求时才执行 commit。
