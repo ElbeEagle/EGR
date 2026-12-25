@@ -7,7 +7,8 @@
 Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} \hat a$。问题表示模型（RM）＋ 80 个变换模式（TP）＋ 模式预测器 ＋ 模式应用器（含符号闭包）。最新思路见 `paper/kbs/paper_draft_v13.tex` 与 `paper/kbs/paper_terminology_and_claims.md`。
 
 - **新核心（`src/conic_solver/`，分支 `conic-solver-core`）**：P1 已完成。通用解析器、RM 构建、答案比较、应用器与符号闭包、19 个试点 TP、回放与有界搜索均可运行；28 道真实题回放与 45 项测试通过；v3 标注引导搜索答对 644 题。计划与指标见 [P1 记录](../docs/核心开发/00_P1核心计划.md)。
-- **尚未实现**：其余 61 个 TP（P2）、35 个抽象描述子、方向估计器、模式排序器与软融合（P3）、自主求解循环与评测（P4）。
+- **P2-A 直线–曲线交点族**：已实现 17 个 TP（78、72、41–43、65–67、50、51、33–35、54、55、59、61），共 36 个 TP 接入搜索；本族 532 题标注引导搜索答对 154 题（另 2 题为数据问题）。见 [P2-A 记录](../docs/核心开发/01_P2交点族计划.md)。
+- **尚未实现**：其余 44 个 TP（P2 后续族）、35 个抽象描述子、方向估计器、模式排序器与软融合（P3）、自主求解循环与评测（P4）。
 - **旧流程（历史参考，不再扩展）**：`src/state`、`src/theorems`、`src/reasoning`、`src/selector`、`src/entropy` 及 `bound_slice` 固定链。新核心只复用 `src/solver` 中的纯计算函数的思路，不 import 旧状态结构。
 
 ## 新核心代码导航（src/conic_solver）
@@ -21,12 +22,12 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | `representation/builder.py` | Procedure 1：按算子类别解释每条事实，建立对象／别名合并／集合成员、量方程、关系；不能解释的语句保存为不透明条目 |
 | `representation/goal.py` | 查询 → 目标类型（value / equation / equation_set / coordinate / coordinate_set / multi / batch2） |
 | `patterns/base.py` | TP 框架：Pattern、Mode（方向、绑定、应用）、Update、Rejection |
-| `patterns/common.py` | 公共符号原语：符号判定（`holds`/`sign_of`）、标准式识别、直线系数、按角色查找对象 |
-| `patterns/tp_*.py`、`registry.py` | 试点 TP：0–13、17、21（双模式）、29（双模式）、52、53；注册表核对 ID 与名称 |
+| `patterns/common.py` | 公共符号原语：符号判定（`holds`/`sign_of`）、标准式识别、直线系数、按角色查找对象、直线–曲线消元与实根计数、交点集合与链接 |
+| `patterns/tp_*.py`、`registry.py` | 已实现 36 个 TP：P1 试点 0–13、17、21、29、52、53；`tp_intersection.py`（78 代入／参数化、72、41–43、65–67，含方向覆盖与遗漏情形标记）；`tp_chord.py`（50/51、33–35、54、55、59、61）。注册表核对 ID 与名称 |
 | `engine/applicator.py` | Procedure 3：枚举绑定→副本上执行→记录更新→闭包→提交，返回各实例状态 |
-| `engine/closure.py` | 符号闭包：点归属代入、约束求解（单变量、小方程组、对称等价解）、多根保留为候选 |
-| `engine/extract.py` | 答案就绪检查与抽取（只读取和规范化） |
-| `engine/replay.py` | 指定序列回放与有界 BFS 搜索（离线诊断／轨迹构建），CLI |
+| `engine/closure.py` | 符号闭包：点归属代入、直线 k·t = 1 恒等式、经韦达关系的对称约化、约束求解（单变量、小方程组、对称等价解、析取）、候选根经线性别名核对不等式、多根保留为候选 |
+| `engine/extract.py` | 答案就绪检查与抽取（只读取和规范化）；存在已证明的遗漏情形时不给出答案 |
+| `engine/replay.py` | 指定序列回放；有界搜索（标注贪心→饱和→BFS，预算按新状态计、可设时间预算）与轨迹最小化（离线诊断／轨迹构建），CLI |
 | `eval/data.py`、`answers.py`、`coverage.py` | 数据加载（v3 与官方划分）、答案解析与等价比较、解析覆盖率统计 |
 
 测试：`python3 -m pytest tests/conic_solver -q`。覆盖率：`python3 -m src.conic_solver.eval.coverage`。

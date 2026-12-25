@@ -4,9 +4,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import tp_focal, tp_lines, tp_metric, tp_parameters, tp_standard
+from . import tp_chord, tp_focal, tp_intersection, tp_lines, tp_metric, tp_parameters, tp_standard
 
-_MODULES = (tp_standard, tp_parameters, tp_lines, tp_focal, tp_metric)
+_MODULES = (tp_standard, tp_parameters, tp_lines, tp_focal, tp_metric, tp_intersection, tp_chord)
 
 PATTERNS = {}
 for _m in _MODULES:

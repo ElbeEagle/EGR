@@ -108,6 +108,18 @@ def _as_set(canon):
     raise AnswerError("cannot form a union")
 
 
+def _canon_part(text, params):
+    """A bare comma list ("pm*1, pm*sqrt(5)") lists values; a parenthesised pair is a point."""
+    term = parse_term(text)
+    if isinstance(term, TupT) and not text.lstrip().startswith("("):
+        items = []
+        for t in term.items:
+            c = _canon(t, params)
+            items.extend(c[1] if c[0] == "set" else [c])
+        return ("set", tuple(items))
+    return _canon(term, params)
+
+
 def parse_answer(text: str):
     text = _NOTE.sub("", (text or "").strip())
     if not text:
@@ -115,7 +127,7 @@ def parse_answer(text: str):
     parts = [p.strip() for p in re.split(r"[\n;]", text) if p.strip()]
     params = {}
     try:
-        canon = [_canon(parse_term(p), params) for p in parts]
+        canon = [_canon_part(p, params) for p in parts]
     except (ParseError, TypeError, ValueError) as exc:
         raise AnswerError(str(exc)) from exc
     return canon[0] if len(canon) == 1 else ("multi", tuple(canon))

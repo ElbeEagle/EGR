@@ -9,6 +9,7 @@ from __future__ import annotations
 import sympy as sp
 
 from ..representation.model import X, Y
+from ..patterns.base import MISSED_CASE
 
 
 def free_parameters(rep):
@@ -37,7 +38,12 @@ def free_parameters(rep):
 
 
 def _ready(rep, expr, allow_xy=False):
+    from .closure import pair_symbols, reduce_symmetric
     e = rep.evaluate(expr)
+    if getattr(e, "free_symbols", set()) & pair_symbols(rep):
+        r = reduce_symmetric(rep, e)       # symmetric rewriting via recorded Vieta relations
+        if r is not None:
+            e = r
     unknown = getattr(e, "free_symbols", set()) - free_parameters(rep)
     if allow_xy:
         unknown -= {X, Y}
@@ -61,7 +67,22 @@ def _equation(rep, oid):
     if obj is None or "equation" not in obj.attrs:
         return None
     eq = _ready(rep, obj.attrs["equation"], allow_xy=True)
-    return None if eq is None else ("equation", sp.expand(eq))
+    if eq is not None:
+        return ("equation", sp.expand(eq))
+    return None
+
+
+def _equation_candidates(rep, oid):
+    """Final read-out: an equation depending on one parameter with several admissible values."""
+    obj = rep.get(oid)
+    if obj is None or "equation" not in obj.attrs:
+        return None
+    e = rep.evaluate(obj.attrs["equation"])
+    unknown = e.free_symbols - {X, Y} - free_parameters(rep)
+    if len(unknown) != 1 or next(iter(unknown)) not in rep.candidates:
+        return None
+    sym = next(iter(unknown))
+    return ("set", tuple(("equation", sp.expand(e.subs(sym, r))) for r in rep.candidates[sym]))
 
 
 def _point(rep, oid):
@@ -85,13 +106,20 @@ def _members(rep, oid, reader):
     return ("set", tuple(unique))
 
 
+def missed_cases(rep):
+    """Assumptions recording a parameterisation that provably drops a solution."""
+    return [a for a in rep.assumptions if MISSED_CASE in a[0]]
+
+
 def extract(rep, goal=None, final=False):
     goal = goal or rep.goal
     kind = goal.kind
+    if missed_cases(rep):        # a known solution lies outside this state: no complete read-out
+        return None
     if kind == "value":
         return _value(rep, goal.expr, final)
     if kind == "equation":
-        return _equation(rep, goal.target)
+        return _equation(rep, goal.target) or (_equation_candidates(rep, goal.target) if final else None)
     if kind == "equation_set":
         return _members(rep, goal.target, _equation)
     if kind == "coordinate":

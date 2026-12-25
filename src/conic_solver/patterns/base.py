@@ -16,6 +16,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable
 
+# Marker in an assumption text: the step provably drops a solution (no complete read-out).
+MISSED_CASE = "(missed case"
+
 DIRECTIONS = ("G2G", "G2A", "A2A", "A2G")
 
 
@@ -56,6 +59,10 @@ class Update:
     objects: new objects (lines, points, sets) with attributes
     attrs: (object id, key, value) — non-numeric attributes such as ``frame``
     relations: (kind, args) typed relations
+    definitions: target quantity defined by a formula (recorded as an established
+                 expression; an equation if the quantity already has a value)
+    disjunctions: alternative condition sets (e.g. "exactly one common point")
+    assumptions: case assumptions (e.g. "slope exists"), reported with the answer
     note: short human-readable description of the operation
     """
     equations: list = field(default_factory=list)
@@ -63,6 +70,9 @@ class Update:
     objects: list = field(default_factory=list)
     attrs: list = field(default_factory=list)
     relations: list = field(default_factory=list)
+    definitions: dict = field(default_factory=dict)   # quantity symbol -> defining expression
+    disjunctions: list = field(default_factory=list)  # each: list of branches (lists of relations)
+    assumptions: list = field(default_factory=list)   # texts of case assumptions taken by the step
     note: str = ""
 
 

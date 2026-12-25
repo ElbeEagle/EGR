@@ -77,6 +77,20 @@ def record(rep, update: Update, source: str) -> bool:
     for rel in update.inequalities:
         if rel is not sp.true and rep.add_rel(rel, source):
             changed = True
+    for sym, expr in update.definitions.items():
+        if sym in rep.values:
+            if rep.add_eq(sp.expand(rep.values[sym] - expr), source):
+                changed = True
+        elif sp.simplify(sym - expr) != 0:
+            rep.values[sym] = expr
+            rep.add_eq(sym - expr, source)
+            changed = True
+    for branches in update.disjunctions:
+        if rep.add_or(branches, source):
+            changed = True
+    for text in update.assumptions:
+        if (text, source) not in rep.assumptions:
+            rep.assumptions.append((text, source))
     for kind, args in update.relations:
         before = len(rep.relations)
         rep.add_relation(kind, args, source)

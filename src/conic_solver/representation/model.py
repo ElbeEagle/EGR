@@ -72,6 +72,7 @@ class Representation:
     relations: list = field(default_factory=list)
     values: dict = field(default_factory=dict)         # Symbol -> exact value
     candidates: dict = field(default_factory=dict)     # Symbol -> admissible roots (not chosen)
+    assumptions: list = field(default_factory=list)    # (text, source): e.g. "slope of l exists"
     opaque: list = field(default_factory=list)         # (source, text, reason)
     goal: object = None
     applied: set = field(default_factory=set)          # TP instance keys
@@ -158,8 +159,9 @@ class Representation:
         expr = sp.sympify(expr)
         if expr == 0:
             return False
-        for c in self.constraints:
-            if c.kind == "eq" and sp.simplify(c.expr - expr) == 0:
+        for c in self.constraints:       # cheap duplicate test (e == 0 and -e == 0 are one equation)
+            if c.kind == "eq" and (c.expr == expr or sp.expand(c.expr - expr) == 0
+                                   or sp.expand(c.expr + expr) == 0):
                 return False
         self.constraints.append(Constraint("eq", expr, source))
         return True
@@ -171,6 +173,15 @@ class Representation:
             if c.kind == kind and c.expr == rel:
                 return False
         self.constraints.append(Constraint(kind, rel, source))
+        return True
+
+    def add_or(self, branches, source):
+        """Disjunction: list of branches, each a list of sympy relations (Eq/Ne/Gt ...)."""
+        key = tuple(tuple(str(r) for r in br) for br in branches)
+        for c in self.constraints:
+            if c.kind == "or" and c.source == source and tuple(tuple(str(r) for r in br) for br in c.expr) == key:
+                return False
+        self.constraints.append(Constraint("or", [list(br) for br in branches], source))
         return True
 
     def equations(self):

@@ -161,6 +161,8 @@ class Builder:
             return mid
         if term.op not in OBJECT_OPS:
             raise NotInterpretable(f"operator {term.op} does not build an object")
+        if term.op == "InterceptChord" and len(term.args) == 2:
+            return self.intercept_chord(term, source)
         args = [self.object_of(a, source) for a in term.args]
         key_args = sorted(args) if term.op in UNORDERED_OPS else args
         key = f"{term.op}({','.join(key_args)})"
@@ -193,7 +195,30 @@ class Builder:
         if term.op == "TangentOfPoint" and len(args) == 2:
             rep.add_relation("on", (args[0], key), source)
             rep.add_relation("tangent", (key, args[1]), source, point=args[0])
+        if term.op == "TangentPoint" and len(args) == 2:
+            line, curve = args
+            rep.add_relation("on", (key, line), source)
+            rep.add_relation("on", (key, curve), source)
+            rep.add_relation("tangent", (line, curve), source, point=key)
         return key
+
+    def intersection_pair(self, line_term, curve_term, source):
+        """Intersection(line, curve) as a set with (at least) two member points."""
+        group = self.object_of(App("Intersection", (line_term, curve_term)), source)
+        gobj = self.rep.get(group)
+        while len(gobj.members) < 2:
+            mid = self.rep.fresh(f"Member({group})")
+            self.rep.add_object(mid, "Point", term=f"OneOf({group})", source=source)
+            self.add_member(group, mid)
+        return group
+
+    def intercept_chord(self, term, source):
+        """InterceptChord(l, G): the segment joining the two intersection points."""
+        group = self.intersection_pair(term.args[0], term.args[1], source)
+        p, q = (self.rep.find(m) for m in self.rep.get(group).members[:2])
+        seg = self.object_of(App("LineSegmentOf", (Sym(p), Sym(q))), source)
+        self.rep.get(seg).attrs["chord_of"] = group
+        return seg
 
     def add_member(self, group, member):
         rep = self.rep
@@ -567,6 +592,14 @@ class Builder:
                 rep.add_rel((sp.Le if hi_c else sp.Lt)(v, hi), source)
             return
         objs = tuple(self.object_of(t, source) for t in args)
+        if op == "IsChordOf" and len(objs) == 2:
+            role = rep.get(objs[0]).attrs.get("role")
+            if role and role[0] == "LineSegmentOf":
+                a, b = role[1]
+                line = self.object_of(App("LineOf", (Sym(a), Sym(b))), source)
+                group = self.object_of(App("Intersection", (Sym(line), args[1])), source)
+                for m in (a, b):
+                    self.add_member(group, m)
         kind = {"PointOnCurve": "on", "IsPerpendicular": "perpendicular", "IsParallel": "parallel",
                 "IsTangent": "tangent", "IsChordOf": "chord", "IsDiameter": "diameter",
                 "IsIntersect": "intersect", "IsOutTangent": "out_tangent", "IsInTangent": "in_tangent",

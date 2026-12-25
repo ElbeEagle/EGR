@@ -67,9 +67,12 @@ def _admissible(rep, sym, root):
         return False
     trial = dict(rep.values)
     trial[sym] = root
+    reach = _propagate_linear(rep, trial, sym)
+    if reach is None:
+        return False
     for c in rep.inequalities():
         rel = c.expr
-        if sym not in getattr(rel, "free_symbols", set()):
+        if not (getattr(rel, "free_symbols", set()) & reach):
             continue
         val = rel.xreplace(trial)
         for _ in range(4):
@@ -83,6 +86,43 @@ def _admissible(rep, sym, root):
         if not ok:
             return False
     return True
+
+
+def _propagate_linear(rep, trial, sym, rounds=3):
+    """Extend a trial assignment through equations linear in one remaining unknown
+    (aliases such as slope[l] = k), so a candidate root is checked against
+    inequalities stated on its aliases. Returns the symbols reached, or None when
+    an alias would violate its own sign assumption."""
+    reach = {sym}
+    for _ in range(rounds):
+        grew = False
+        for c in rep.equations():
+            fs = c.expr.free_symbols
+            if not (fs & reach) or fs & {X, Y}:
+                continue
+            e = c.expr.xreplace(trial)
+            unknown = e.free_symbols
+            if len(unknown) != 1:
+                continue
+            u = next(iter(unknown))
+            try:
+                if sp.degree(e, u) != 1:
+                    continue
+            except sp.PolynomialError:
+                continue
+            d = sp.Dummy()
+            sols = sp.solve(e.xreplace({u: d}), d)
+            if not sols:
+                continue
+            val = sp.simplify(sols[0])
+            if (u.is_positive and val.is_positive is False) or (u.is_nonnegative and val.is_negative):
+                return None                      # the alias would violate its sign: root infeasible
+            trial[u] = val
+            reach.add(u)
+            grew = True
+        if not grew:
+            break
+    return reach
 
 
 def _solve(expr, syms):
@@ -102,12 +142,13 @@ def substitute_points(rep):
         key = ("substitute", point, curve)
         if key in rep.applied:
             continue
-        if not (rep.has_quantity(point, "x") or rep.has_quantity(point, "y")):
+        eq = cobj.attrs["equation"]
+        linear = _is_linear(eq)
+        if not linear and not (rep.has_quantity(point, "x") or rep.has_quantity(point, "y")):
             continue
         xp, yp = rep.quantity(point, "x"), rep.quantity(point, "y")
-        if not (rep.is_determined(xp) or rep.is_determined(yp)):
+        if not linear and not (rep.is_determined(xp) or rep.is_determined(yp)):
             continue
-        eq = cobj.attrs["equation"]
         rep.applied.add(key)
         if rep.add_eq(sp.expand(eq.subs({X: xp, Y: yp}, simultaneous=True)), f"closure:substitute({point},{curve})"):
             changed = True
@@ -126,6 +167,11 @@ def solve_store(rep):
         if not unknown:
             return changed, f"contradiction {c.expr} -> {e} ({c.source})"
         pending.append((e, unknown, c))
+    for c in rep.constraints:
+        if c.kind in ("ineq", "ne"):
+            val = rep.evaluate(c.expr)
+            if val is sp.false:
+                return changed, f"violated condition {c.expr} ({c.source})"
     # single-unknown equations
     for e, unknown, c in pending:
         if len(unknown) != 1:
@@ -151,9 +197,10 @@ def solve_store(rep):
         return changed, None
     # small square subsystems
     groups = []
+    paired = symmetric_only_pairs(rep, [e for e, _, _ in pending])
     for e, unknown, c in pending:
-        if len(unknown) > 3:
-            continue
+        if len(unknown) > 4 or unknown & paired:
+            continue          # root-pair coordinates are only reduced symmetrically
         groups.append((e, unknown))
     for e, unknown in groups:
         related = [(f, u) for f, u in groups if u <= unknown]
@@ -209,13 +256,217 @@ def _indistinguishable(rep, solutions):
     return True
 
 
+def _is_linear(eq):
+    try:
+        return sp.Poly(eq, X, Y).total_degree() == 1
+    except sp.PolynomialError:
+        return False
+
+
+# ---------------------------------------------------------------- root pairs
+def eliminations(rep):
+    return [o for o in rep.objects.values() if o.type == "Elimination" and o.attrs.get("pair")]
+
+
+def pair_symbols(rep):
+    out = set()
+    for elim in eliminations(rep):
+        for p in elim.attrs["pair"]:
+            out |= {rep.quantity(p, "x"), rep.quantity(p, "y")}
+    return out
+
+
+def symmetric_only_pairs(rep, exprs):
+    """Coordinates of root pairs that occur only in symmetric conditions.
+
+    These are never solved individually (that would compute the intersection
+    points explicitly); a pair that also occurs in an asymmetric condition
+    (e.g. |FA| = 2|FB|) is solved jointly with its Vieta relations.
+    """
+    out = set()
+    for elim in eliminations(rep):
+        at = elim.attrs
+        p, q = at["pair"]
+        u = at["var"]
+        v = "y" if u == "x" else "x"
+        up, uq, vp, vq = (rep.quantity(p, u), rep.quantity(q, u), rep.quantity(p, v), rep.quantity(q, v))
+        syms = {up, uq, vp, vq}
+        alpha, beta = (rep.evaluate(t) for t in at["map"])
+        asym = False
+        for e in exprs:
+            if not (e.free_symbols & syms):
+                continue
+            f = e.xreplace({vp: alpha * up + beta, vq: alpha * uq + beta})
+            if f.free_symbols & {up, uq} and sp.simplify(f.xreplace({up: uq, uq: up}, ) - f) != 0 \
+                    and sp.simplify(f.xreplace({up: uq, uq: up}) + f) != 0:
+                asym = True
+                break
+        if not asym:
+            out |= syms
+    return out
+
+
+_D = sp.Symbol("D__", positive=True)
+
+
+def _poly_rem(t, delta):
+    if not t.has(_D):
+        return t
+    try:
+        poly = sp.Poly(sp.expand(t), _D)
+    except sp.PolynomialError:
+        return t
+    return poly.rem(sp.Poly(_D ** 2 - delta, _D)).as_expr()
+
+
+def _reduce_d(e, delta):
+    """Remove even powers of D (D^2 = delta); D survives only in odd parts."""
+    if not e.has(_D) or e.is_Atom:
+        return e
+    e = e.func(*[_reduce_d(a, delta) for a in e.args])
+    if (e.is_Pow and not e.exp.is_Integer) or isinstance(e, sp.Function):
+        return e
+    num, den = sp.fraction(sp.together(e))
+    return _poly_rem(num, delta) / _poly_rem(den, delta)
+
+
+def _antisymmetric(t, swap):
+    return sp.simplify(t.xreplace(swap) + t) == 0
+
+
+def reduce_symmetric(rep, expr):
+    """Rewrite ``expr`` through recorded Vieta relations of root pairs.
+
+    Only pairs whose sum (and product) relations were recorded by TP 41/42/43
+    are used.  The other coordinate is replaced through the line, then an
+    expression symmetric in the two roots is expressed by S = u1 + u2 and
+    P = u1*u2.  Returns the reduced expression, or None if nothing applies.
+    """
+    e = rep.evaluate(expr)
+    if not hasattr(e, "free_symbols"):
+        return None
+    changed = False
+    for elim in eliminations(rep):
+        at = elim.attrs
+        if not at.get("vieta_sum"):
+            continue
+        p, q = at["pair"]
+        u = at["var"]
+        v = "y" if u == "x" else "x"
+        up, uq, vp, vq = (rep.quantity(p, u), rep.quantity(q, u), rep.quantity(p, v), rep.quantity(q, v))
+        if not (e.has(up) or e.has(uq) or e.has(vp) or e.has(vq)):
+            continue
+        alpha, beta = (rep.evaluate(t) for t in at["map"])
+        A, B, C = (rep.evaluate(t) for t in at["coeffs"])
+        S = sp.simplify(-B / A)
+        f = e.xreplace({vp: alpha * up + beta, vq: alpha * uq + beta})
+        swap = {up: uq, uq: up}
+        f = f.replace(lambda t: isinstance(t, sp.Abs) and _antisymmetric(t.args[0], swap),
+                      lambda t: sp.sqrt(sp.expand(t.args[0] ** 2)))
+        if at.get("vieta_prod"):
+            P = sp.simplify(C / A)
+            g = _reduce_d(f.xreplace({up: (S + _D) / 2, uq: (S - _D) / 2}), sp.expand(S ** 2 - 4 * P))
+            if g.has(_D):
+                continue
+        else:
+            g = sp.simplify(f.xreplace({uq: S - up}))
+            if g.has(up):
+                continue
+        e, changed = sp.simplify(g), True
+    return e if changed else None
+
+
+def reduce_equations(rep):
+    changed = False
+    paired = pair_symbols(rep)
+    if not paired:
+        return False
+    for c in list(rep.equations()):
+        e = rep.evaluate(c.expr)
+        if not (e.free_symbols & paired):
+            continue
+        key = ("symmetric", str(c.expr), rep.revision)
+        if key in rep.applied:
+            continue
+        r = reduce_symmetric(rep, e)
+        rep.applied.add(key)
+        if r is not None and not (r.free_symbols & paired):
+            if rep.add_eq(sp.expand(sp.numer(sp.together(r))), f"closure:symmetric({c.source})"):
+                changed = True
+    return changed
+
+
+# -------------------------------------------------------------- disjunctions
+def solve_disjunctions(rep):
+    for idx, c in enumerate(rep.constraints):
+        if c.kind != "or" or ("or", idx) in rep.applied:
+            continue
+        branches = [[rep.evaluate(r) for r in br] for br in c.expr]
+        unknown = set()
+        for br in branches:
+            for r in br:
+                unknown |= getattr(r, "free_symbols", set())
+        unknown -= {X, Y}
+        if len(unknown) != 1:
+            continue
+        sym = next(iter(unknown))
+        roots = []
+        for br in branches:
+            eqs = [r for r in br if isinstance(r, sp.Equality)]
+            if any(r is sp.false for r in br):
+                continue
+            if not eqs:
+                continue
+            try:
+                sols = [s[sym] for s in _solve([r.lhs - r.rhs for r in eqs], [sym]) if sym in s]
+            except (SolveTimeout, NotImplementedError, TypeError, ValueError):
+                continue
+            for root in sols:
+                ok = all(bool(sp.simplify(r.subs(sym, root))) for r in br if not isinstance(r, sp.Equality))
+                if ok and _admissible(rep, sym, root) and root not in roots:
+                    roots.append(sp.simplify(root))
+        rep.applied.add(("or", idx))
+        if not roots:
+            return False, f"no branch of disjunction {c.source} is satisfiable"
+        if len(roots) == 1:
+            rep.values[sym] = roots[0]
+        else:
+            rep.candidates[sym] = roots
+        return True, None
+    return False, None
+
+
+def link_line_quantities(rep):
+    """Representation identity: a line's slope k and its x-on-y coefficient t satisfy k*t = 1.
+
+    Both are attribute symbols of the same line, introduced by different patterns
+    (slope by TP55/72 or a given, t by TP78's parameterised form); the identity is
+    stated once both exist. Recorded as closure glue, not a pattern step.
+    """
+    changed = False
+    for (oid, attr) in list(rep.quantities):
+        if attr != "inv_slope" or not rep.has_quantity(oid, "slope"):
+            continue
+        if ("link", oid) in rep.applied:
+            continue
+        rep.applied.add(("link", oid))
+        changed |= rep.add_eq(rep.quantity(oid, "slope") * rep.quantity(oid, "inv_slope") - 1,
+                              f"closure:slope*inv_slope[{oid}]")
+    return changed
+
+
 def close(rep, max_rounds=10):
     """Run the closure to a fixpoint; returns None or a conflict reason."""
     for _ in range(max_rounds):
-        changed = substitute_points(rep)
+        changed = link_line_quantities(rep)
+        changed |= substitute_points(rep)
+        changed |= reduce_equations(rep)
         solved, conflict = solve_store(rep)
         if conflict:
             return conflict
-        if not (changed or solved):
+        disj, conflict = solve_disjunctions(rep)
+        if conflict:
+            return conflict
+        if not (changed or solved or disj):
             return None
     return None

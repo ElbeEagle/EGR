@@ -27,7 +27,7 @@ def point_line_distance():
         A, B, C = line_coefficients(rep.equation_of(l))
         x, y = coords(rep, p)
         d = sp.Abs(A * x + B * y + C) / sp.sqrt(A ** 2 + B ** 2)
-        return Update(equations=[rep.quantity(b["measure"], "dist") - d], note="d = |Ax0+By0+C|/sqrt(A^2+B^2)")
+        return Update(definitions={rep.quantity(b["measure"], "dist"): d}, note="d = |Ax0+By0+C|/sqrt(A^2+B^2)")
     return Mode("compute", "G2A", bind, apply)
 
 
@@ -46,7 +46,7 @@ def two_point_distance():
     def apply(rep, bnd):
         (xa, ya), (xb, yb) = coords(rep, bnd["a"]), coords(rep, bnd["b"])
         d = sp.sqrt((xa - xb) ** 2 + (ya - yb) ** 2)
-        return Update(equations=[rep.quantity(bnd["segment"], "len") - d], note="|AB| = sqrt(dx^2+dy^2)")
+        return Update(definitions={rep.quantity(bnd["segment"], "len"): d}, note="|AB| = sqrt(dx^2+dy^2)")
     return Mode("compute", "G2A", bind, apply)
 
 

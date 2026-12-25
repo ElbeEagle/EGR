@@ -97,7 +97,7 @@ def parabola_focal_radius():
         fr = frame(rep, g)
         u_coord = rep.quantity(p, fr["axis"])
         radius = fr["dir"] * u_coord + rep.quantity(g, "p") / 2
-        return Update(equations=[rep.quantity(segment(rep, p, f), "len") - radius],
+        return Update(definitions={rep.quantity(segment(rep, p, f), "len"): radius},
                       note="|PF| = u + p/2")
     return Mode("relate", "G2A", bind, apply)
 

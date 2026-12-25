@@ -236,3 +236,121 @@ def positive_root(rep, square):
         return arg if s == 1 else -arg if s == -1 else Abs(arg)
     root = root.replace(Abs, fix)
     return None if root.has(Abs) or root.has(sp.sqrt(-1)) else root
+
+
+# ----------------------------------------------------- line–curve elimination
+def known_point(rep, point):
+    """True when both coordinates of ``point`` are determined."""
+    if not (rep.has_quantity(point, "x") and rep.has_quantity(point, "y")):
+        return False
+    return rep.is_determined(rep.quantity(point, "x")) and rep.is_determined(rep.quantity(point, "y"))
+
+
+def eliminate(line_eq, curve_eq):
+    """Substitute a line into a curve equation.
+
+    Returns (var, (A, B, C), (alpha, beta)) where the curve becomes
+    A*u^2 + B*u + C = 0 in the kept variable u ('x' or 'y') and the other
+    coordinate is alpha*u + beta along the line.
+    """
+    a, b, c = line_coefficients(line_eq)
+
+    def nonzero(t):
+        t = sp.simplify(t)
+        return t.is_number and t != 0
+
+    if nonzero(b):
+        var, alpha, beta = "x", -a / b, -c / b
+    elif nonzero(a):
+        var, alpha, beta = "y", -b / a, -c / a
+    else:
+        raise undetermined("cannot decide which coordinate to eliminate")
+    u, v = (X, Y) if var == "x" else (Y, X)
+    expr = sp.together(sp.expand(curve_eq.subs(v, alpha * u + beta)))
+    num = sp.expand(sp.numer(expr))
+    try:
+        poly = sp.Poly(num, u)
+    except sp.PolynomialError:
+        raise inapplicable("substituted curve is not polynomial")
+    if poly.degree() > 2:
+        raise inapplicable("substituted equation has degree > 2")
+    coeffs = [poly.coeff_monomial(u ** k) for k in (2, 1, 0)]
+    return var, tuple(sp.simplify(k) for k in coeffs), (sp.simplify(alpha), sp.simplify(beta))
+
+
+def real_root_count(poly_expr, var):
+    """Number of distinct real roots of a numeric polynomial, or None if not numeric."""
+    if poly_expr.free_symbols - {var}:
+        return None
+    if poly_expr == 0:
+        return None
+    sols = sp.solveset(poly_expr, var, domain=sp.S.Reals)
+    return len(sols) if isinstance(sols, sp.FiniteSet) else None
+
+
+ELIMINABLE = CONIC_TYPES + ("Curve", "ConicSection")
+
+
+def intersection_sets(rep):
+    """(set id, line id, curve id, members) for Intersection sets of a line and a conic."""
+    out = []
+    for obj in rep.objects.values():
+        role = obj.attrs.get("role")
+        if not role or role[0] != "Intersection" or len(role[1]) != 2:
+            continue
+        a, b = (rep.find(t) for t in role[1])
+        ta, tb = rep.get(a), rep.get(b)
+        if ta is None or tb is None:
+            continue
+        if ta.type == "Line" and tb.type in ELIMINABLE:
+            out.append((obj.id, a, b, members(rep, obj.id)))
+        elif tb.type == "Line" and ta.type in ELIMINABLE:
+            out.append((obj.id, b, a, members(rep, obj.id)))
+    return out
+
+
+def line_curve_links(rep):
+    """All (line, curve) pairs linked by intersection, tangency or an intersection count."""
+    links = {(l, c) for _, l, c, _ in intersection_sets(rep)}
+    for r in rep.relations_of("tangent"):
+        a, b = (rep.find(t) for t in r.args)
+        if rep.get(a) and rep.get(b) and rep.get(a).type == "Line" and rep.get(b).type in ELIMINABLE:
+            links.add((a, b))
+    for obj in rep.objects.values():
+        role = obj.attrs.get("role")
+        if role and role[0] == "NumIntersection":
+            a, b = (rep.find(t) for t in role[1])
+            oa, ob = rep.get(a), rep.get(b)
+            if oa and ob and oa.type == "Line" and ob.type in ELIMINABLE:
+                links.add((a, b))
+            elif oa and ob and ob.type == "Line" and oa.type in ELIMINABLE:
+                links.add((b, a))
+    return sorted(links)
+
+
+def elimination(rep, line, curve):
+    for obj in rep.objects.values():
+        if obj.type == "Elimination" and obj.attrs.get("role") == ("Elimination", (rep.find(line), rep.find(curve))):
+            return obj
+    return None
+
+
+def through_points(rep, line, exclude=()):
+    """Points with determined coordinates lying on ``line`` (excluding ``exclude``)."""
+    out = []
+    for r in rep.relations_of("on"):
+        p, l = (rep.find(t) for t in r.args)
+        if l == rep.find(line) and p not in exclude and rep.get(p) and rep.get(p).type == "Point" and known_point(rep, p):
+            out.append(p)
+    return list(dict.fromkeys(out))
+
+
+def two_point_role(rep, oid):
+    """(P, Q) for objects built from two points (segments, lines through two points, vectors)."""
+    obj = rep.get(oid)
+    role = obj.attrs.get("role") if obj else None
+    if role and role[0] in ("LineSegmentOf", "LineOf", "VectorOf") and len(role[1]) == 2:
+        p, q = (rep.find(t) for t in role[1])
+        if rep.get(p) and rep.get(q) and rep.get(p).type == "Point" and rep.get(q).type == "Point":
+            return p, q
+    return None
