@@ -401,3 +401,54 @@ def two_point_role(rep, oid):
         if rep.get(p) and rep.get(q) and rep.get(p).type == "Point" and rep.get(q).type == "Point":
             return p, q
     return None
+
+
+def line_members(rep, oid):
+    """A relation with a set of lines holds for each named member (decision D4 of P2-C);
+    an unnamed OneOf member stands for one of them and is left to a disjunction."""
+    obj = rep.get(oid)
+    if obj is not None and obj.type.endswith("Set") and obj.attrs.get("member_type") == "Line":
+        return [m for m in members(rep, oid) if not (rep.get(m).term or "").startswith("OneOf(")]
+    return [rep.find(oid)]
+
+
+def foci(rep, curve):
+    """Named or anonymous focus points of ``curve`` (Focus set members and *Focus roles)."""
+    out = []
+    group = single(rep, "Focus", curve)
+    if group is not None and rep.get(group).type.endswith("Set"):
+        out += members(rep, group)
+    elif group is not None:
+        out.append(group)
+    for role in ("LeftFocus", "RightFocus", "UpperFocus", "LowerFocus"):
+        f = find_by_role(rep, role, (curve,), ordered=True)
+        if f is not None:
+            out.append(f)
+    return list(dict.fromkeys(rep.find(f) for f in out))
+
+
+def segment_or_new(rep, a, b, objects):
+    """Id of segment AB, appending a NewObject to ``objects`` when it does not exist yet."""
+    from .base import NewObject
+    seg = segment(rep, a, b)
+    if seg is not None:
+        return seg
+    key = segment_id(rep.find(a), rep.find(b))
+    if not any(o.id == key for o in objects):
+        objects.append(NewObject(key, "LineSegment", {"role": ("LineSegmentOf", tuple(sorted((rep.find(a), rep.find(b)))))}))
+    return key
+
+
+def direction(rep, oid):
+    """Direction (u, v) of a line, segment or vector, or None."""
+    pq = two_point_role(rep, oid)
+    if pq:
+        (xp, yp), (xq, yq) = coords(rep, pq[0]), coords(rep, pq[1])
+        return xq - xp, yq - yp
+    eq = rep.equation_of(oid)
+    if eq is not None:
+        A, B, _ = line_coefficients(rep.evaluate(eq))
+        return B, -A
+    if rep.has_quantity(oid, "slope"):
+        return sp.Integer(1), rep.quantity(oid, "slope")
+    return None

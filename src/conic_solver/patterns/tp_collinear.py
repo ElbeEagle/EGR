@@ -13,7 +13,7 @@ import sympy as sp
 
 from ..representation.model import X, Y
 from .base import Mode, Pattern, Rejection, Update, undetermined
-from .common import coords, holds, line_coefficients, members, single, two_point_role
+from .common import coords, direction, holds, members, single, two_point_role
 
 INTERIOR_FOCUS = ("Ellipse", "Parabola")
 BRANCH_FOCUS = {"RightPart": "RightFocus", "LeftPart": "LeftFocus",
@@ -128,31 +128,16 @@ def ratio():
 
 
 # ------------------------------------------------------------------ parallel
-def _direction(rep, oid):
-    """Direction (u, v) of a line, segment or vector, or None."""
-    pq = two_point_role(rep, oid)
-    if pq:
-        (xp, yp), (xq, yq) = coords(rep, pq[0]), coords(rep, pq[1])
-        return xq - xp, yq - yp
-    eq = rep.equation_of(oid)
-    if eq is not None:
-        A, B, _ = line_coefficients(rep.evaluate(eq))
-        return B, -A
-    if rep.has_quantity(oid, "slope"):
-        return sp.Integer(1), rep.quantity(oid, "slope")
-    return None
-
-
 def _alternatives(rep, oid):
     """An unnamed member OneOf(S) stands for one of the members of S that have a direction."""
-    if _direction(rep, oid) is not None:
+    if direction(rep, oid) is not None:
         return [oid]
     obj = rep.get(oid)
     if obj is None or not (obj.term or "").startswith("OneOf("):
         return [oid]
     for group in rep.objects.values():
         if group.type.endswith("Set") and oid in members(rep, group.id):
-            alts = [m for m in members(rep, group.id) if m != oid and _direction(rep, m) is not None]
+            alts = [m for m in members(rep, group.id) if m != oid and direction(rep, m) is not None]
             return alts or [oid]
     return [oid]
 
@@ -170,7 +155,7 @@ def parallel():
         branches = []
         for a2 in _alternatives(rep, a):
             for c2 in _alternatives(rep, c):
-                da, dc = _direction(rep, a2), _direction(rep, c2)
+                da, dc = direction(rep, a2), direction(rep, c2)
                 if da is None or dc is None:
                     raise undetermined("direction of a parallel object is not available yet")
                 e = sp.expand(rep.evaluate(da[0] * dc[1] - da[1] * dc[0]))

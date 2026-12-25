@@ -11,13 +11,14 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | P1 新核心 | 已实现并测试：解析器、RM 构建、目标与答案比较、应用器与符号闭包、19 个试点 TP、回放与有界搜索 | [00_P1核心计划](../docs/核心开发/00_P1核心计划.md) |
 | P2-A 直线–曲线交点族 | 已实现并测试：17 个 TP（78、72、41–43、65–67、50、51、33–35、54、55、59、61） | [01_P2交点族计划](../docs/核心开发/01_P2交点族计划.md) |
 | P2-B 共线与点差族 | 已实现并测试：5 个 TP（62、44、45、46、40），TP 3／5 增加 `classify` 模式 | [02_P2共线与点差族计划](../docs/核心开发/02_P2共线与点差族计划.md) |
-| P2 后续族 | 计划：其余 39 个 TP（面积 56–58／68、圆 75–76、切线 38／39、齐次化 77 等） | — |
+| P2-C 三角形度量、面积与圆族 | 已实现并测试：11 个 TP（47、49、56、57、58、30、31、32、68、75、76） | [03_P2面积与圆族计划](../docs/核心开发/03_P2面积与圆族计划.md) |
+| P2 后续族 | 计划：其余 28 个 TP（14–16、18–20、22–28、36–39、48、60、63、64、69–71、73、74、77、79） | — |
 | P3 模式预测器 | 计划：35 个抽象描述子、方向估计器、模式排序器、软融合 | — |
 | P4 自主求解与评测 | 计划：自主求解循环、dev／test 评测 | — |
 
-**接入状态**：41 个 TP 已接入**离线**回放与有界搜索（标注引导、轨迹构建与诊断）。尚无自主求解循环，正式求解（不读答案与标注）未接入。
+**接入状态**：52 个 TP 已接入**离线**回放与有界搜索（标注引导、轨迹构建与诊断）。尚无自主求解循环，正式求解（不读答案与标注）未接入。
 
-**当前指标**（v3，标注引导搜索，深度 7、≤300 个新状态、单题预算 20 s）：交点族 532 题答对 212 题，共线与点差族 567 题答对 192 题，两族精确率 ≥ 98%，错题均为数据问题（已记入勘误表）。v3 全体首版范围 4169 题答对 1297 题（31.1%），精确率 98.6%。
+**当前指标**（v3，标注引导搜索，深度 7、≤300 个新状态、单题预算 20 s）：交点族 532 题答对 239 题，共线与点差族 567 题答对 214 题，三角形度量、面积与圆族 946 题答对 298 题；v3 全体首版 4169 题答对 1576 题（37.8%），精确率 98.7%（错题多为参考答案错误，已记入勘误表）。
 
 ## 代码导航（src/conic_solver）
 
@@ -27,7 +28,7 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | `lang/vocabulary.py` | 全部算子分类表：对象构造／属性／关系／目标／函数／伪算子，及拼写别名 |
 | `lang/parser.py` | 形式语言 → 项树：声明、规范化（`^`、`=`、关键字、半开区间）、AST 转换 |
 | `representation/model.py` | RM：对象表（几何部分＋属性）、量符号（如 `x[A]`、`a[G]`）、约束库、关系、已求值、候选根、假设、来源与历史 |
-| `representation/builder.py` | Procedure 1：按算子类别解释每条事实，建立对象／别名合并／集合成员、量方程、关系；向量等式按分量展开；无端点的弦补匿名端点，`LineOf(P,Q)` 与过两已知不同点的直线合并，中点在弦所在直线上；不能解释的语句保存为不透明条目 |
+| `representation/builder.py` | Procedure 1：按算子类别解释每条事实，建立对象／别名合并／集合成员、量方程、关系；向量等式按分量展开；直径与周长按定义记录；无端点的弦补匿名端点，`LineOf(P,Q)` 与过两已知不同点的直线合并，中点在弦所在直线上；不能解释的语句保存为不透明条目 |
 | `representation/goal.py` | 查询 → 目标类型（value / equation / equation_set / coordinate / coordinate_set / multi / batch2） |
 | `patterns/base.py` | TP 框架：Pattern、Mode（方向、绑定、应用）、Update、Rejection、`MISSED_CASE` 标记 |
 | `patterns/common.py` | 公共符号原语：符号判定（`holds`／`sign_of`）、标准式识别、直线系数、按角色查找对象、直线–曲线消元与实根计数、交点集合与链接、目标预设的斜率存在 |
@@ -40,16 +41,18 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | `patterns/tp_chord.py` | TP 50／51、33–35、54、55、59、61 |
 | `patterns/tp_point_difference.py` | TP 44、45、46、40；竖直弦覆盖与中点弦存在性检查 |
 | `patterns/tp_collinear.py` | TP 62：三点共线、长度比、平行 |
+| `patterns/tp_triangle.py` | TP 47、49、56、57、58、30、31、32、68：勾股、余弦定理、三种面积公式、焦点三角形公式、中位线（含曲线中心为两焦点中点） |
+| `patterns/tp_circle.py` | TP 75（`read` 配方读出圆心半径、`construct` 写方程）、76（直线相切、切点、两圆相切） |
 | `patterns/registry.py` | 注册表：按 `model/conic_model_ids.json` 核对 ID 与名称 |
 | `engine/applicator.py` | Procedure 3：枚举绑定→副本上执行→记录更新→闭包→提交，返回各实例状态 |
-| `engine/closure.py` | 符号闭包（粘合操作，不计为选择步）：点代入、参数定义回代、直线 k·t = 1、对称约化、约束求解（单变量、小方程组、析取）、候选根核对、目标表达式求值 |
+| `engine/closure.py` | 符号闭包（粘合操作，不计为选择步）：点代入（含曲线–曲线交点、`not_on` 的 ≠ 条件）、参数定义回代、直线 k·t = 1、焦距 |F₁F₂| = 2c、对称约化、约束求解（单变量、小方程组、析取）、候选根核对、目标表达式求值 |
 | `engine/extract.py` | 答案就绪检查与抽取（只读取和规范化）；遗漏情形、含参数答案与候选集合的读出规则 |
 | `engine/replay.py` | 指定序列回放；有界搜索（标注贪心→饱和→BFS）与轨迹最小化；CLI |
 | `eval/data.py` | 数据加载（v3 与官方划分）、勘误表 |
 | `eval/answers.py` | 参考答案解析与等价比较 |
 | `eval/coverage.py` | 解析与语义解释覆盖率 CLI |
 
-测试：`python3 -m pytest tests/conic_solver -q`（`test_core_pilot.py` P1、`test_intersection_family.py` P2-A、`test_collinear_point_difference.py` P2-B）。覆盖率：`python3 -m src.conic_solver.eval.coverage`。单题回放：`python3 -m src.conic_solver.engine.replay --id <id> [--tps ...]`（官方划分）。
+测试：`python3 -m pytest tests/conic_solver -q`（`test_core_pilot.py` P1、`test_intersection_family.py` P2-A、`test_collinear_point_difference.py` P2-B、`test_area_circle.py` P2-C）。覆盖率：`python3 -m src.conic_solver.eval.coverage`。单题回放：`python3 -m src.conic_solver.engine.replay --id <id> [--tps ...]`（官方划分）。
 
 ## 数据与设计依据
 

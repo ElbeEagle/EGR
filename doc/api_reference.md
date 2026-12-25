@@ -52,7 +52,7 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 
 常用方法：`find`／`get`（别名解析）、`quantity(obj, attr)`（取或建量符号；`a b c p r e len dist area perimeter` 带正号假设，`len`、`dist` 非负）、`has_quantity`、`param`、`evaluate(expr)`（代入已知值）、`is_determined`、`unknown_symbols`、`add_eq`／`add_rel`／`add_or`、`add_relation`／`relations_of(kind, *args)`、`equation_of`、`equations()`／`inequalities()`、`copy()`、`summary()`。
 
-**表示语义（R₀ 中直接成立，不计为 TP）**：向量等式按分量展开；`IsChordOf(LineSegmentOf(A,B), G)` 建 `LineOf(A,B)` 与交点集合；无端点的已声明线段作弦时补匿名端点；`LineOf(P,Q)` 与过两已知不同点的直线合并；中点在弦所在直线上；`Intersection` 成员在两条曲线上。
+**表示语义（R₀ 中直接成立，不计为 TP）**：向量等式按分量展开；直径的中点是圆心、长度为 2r；周长是三边长之和；单独出现的轴线段（如 `MinorAxis(G)`）作为数值时表示其长度；`IsChordOf(LineSegmentOf(A,B), G)` 建 `LineOf(A,B)` 与交点集合；无端点的已声明线段作弦时补匿名端点；`LineOf(P,Q)` 与过两已知不同点的直线合并；中点在弦所在直线上；`Intersection` 成员在两条曲线上。
 
 ## 4. 变换模式（`patterns`）
 
@@ -63,9 +63,9 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 | `Update` | `equations`（expr = 0）、`inequalities`、`objects`（`NewObject(id, type, attrs, member_of)`）、`attrs`、`relations`、`definitions`（量 → 定义式）、`disjunctions`、`assumptions`、`note` |
 | `Rejection(status, reason)`；`inapplicable(reason)`、`undetermined(reason)` | `status` ∈ inapplicable／undetermined／conflict／failed |
 | `MISSED_CASE` | 假设文本中的标记：该步已证明遗漏了一个解；抽取据此拒绝读出 |
-| `registry.get(pid)`、`registry.implemented()`、`registry.PATTERNS` | 已注册 TP；当前 41 个：0–13、17、21、29、33–35、40–46、50–55、59、61、62、65–67、72、78 |
+| `registry.get(pid)`、`registry.implemented()`、`registry.PATTERNS` | 已注册 TP；当前 52 个：0–13、17、21、29–35、40–47、49–59、61、62、65–68、72、75、76、78 |
 
-**公共原语（`patterns.common`）**：`holds(rel, rep)` / `sign_of(expr, rep)`（True／False／None；用已知不等式、题给 ≠、因式符号、已知正量的非负组合）、`curve_equation`、`centered_conic`、`parabola_form`、`frame`、`line_coefficients`、`coords`、`find_by_role`、`segment`、`single`、`points_on`、`through_points`、`two_point_role`、`eliminate(line_eq, curve_eq)`、`real_root_count`（无实根返回 0，不能判定返回 None）、`intersection_sets`、`line_curve_links`、`elimination`、`goal_presupposes_slope`。
+**公共原语（`patterns.common`）**：`holds(rel, rep)` / `sign_of(expr, rep)`（True／False／None；用已知不等式、题给 ≠、因式符号、已知正量的非负组合）、`curve_equation`、`centered_conic`、`parabola_form`、`frame`、`line_coefficients`、`coords`、`find_by_role`、`segment`、`single`、`points_on`、`through_points`、`two_point_role`、`eliminate(line_eq, curve_eq)`、`real_root_count`（无实根返回 0，不能判定返回 None）、`intersection_sets`、`line_curve_links`、`elimination`、`goal_presupposes_slope`、`direction`（直线／线段／向量的方向向量）、`line_members`（与直线集合的关系展开到成员）、`foci`、`segment_or_new`（取线段，必要时在 `Update.objects` 中创建）。
 
 **新增 TP 的做法**：在对应族的 `tp_*.py` 中写 `bind`／`apply`，只返回 `Update`，不直接写 RM；加入模块的 `PATTERNS`；新模块加入 `registry._MODULES`；在 `tests/conic_solver/` 中为每个 TP 配 2–3 道真实题回放和必要的边界测试。
 
@@ -78,15 +78,15 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 | `binding_key(pattern_id, mode, binding)` | 实例键；重复实例为 no_op |
 | `close(rep, max_rounds=10)`（`engine.closure`） | 闭包到不动点，返回 None 或冲突原因 |
 
-闭包各步（都是粘合操作，不使用参数关系或定理）：`link_line_quantities`（k·t = 1）、`bind_parameters`（参数定义回代）、`substitute_points`（点代入，直线总是代入，曲线要求有已知坐标）、`reduce_equations` / `reduce_symmetric`（经已记录的韦达关系做对称约化）、`solve_store`（单变量、≤4 未知量的小方程组；多根保留为候选；根对坐标不单独求解）、`solve_disjunctions`（单未知量析取）、`evaluate_goal`（目标经单个方程，或只差一个自由度的小方程组求值；要求所有可行解给出同一值，排除复数解、违反不等式和使不同点重合的解）。每次求解有时间上限（`time_limit`）。
+闭包各步（都是粘合操作，不使用参数关系或定理）：`link_line_quantities`（k·t = 1）、`link_focal_distance`（有心曲线两焦点间 |F₁F₂| = 2c）、`bind_parameters`（参数定义回代）、`substitute_points`（点代入：直线总是代入；曲线要求有已知坐标，或该点同在两条非直线曲线上；`not_on` 直线时记录 ≠ 条件）、`reduce_equations` / `reduce_symmetric`（经已记录的韦达关系做对称约化）、`solve_store`（单变量、≤4 未知量的小方程组；多根保留为候选；根对坐标不单独求解）、`solve_disjunctions`（单未知量析取）、`evaluate_goal`（目标经单个方程，或只差一个自由度的小方程组求值；要求所有可行解给出同一值，排除复数解、违反不等式和使不同点重合的解）。每次求解与对称约化都有时间上限（`time_limit`）。候选根检查包括符号假设、已知不等式（经线性别名）以及角量 (0, π]、倾斜角 [0, π) 的范围；倾斜角与角的根先按周期归入范围（`_normalize`），不直接排除。约束库中同时出现 e = 0 与 e ≠ 0 时报冲突。小方程组的解中只要有一族含自由未知量，整组不赋值（孤立解不是全部解）。
 
 ## 6. 抽取与比较（`engine.extract`、`eval`）
 
 | 接口 | 说明 |
 | --- | --- |
-| `extract(rep, goal=None, final=False, allow_params=None)` | 只读取和规范化：值、方程、坐标、集合、多目标。`final` 允许候选集合读出；含题目参数的答案只在 `allow_params`（默认同 `final`）时接受，`replay` 接受、`search` 一律不接受；有遗漏情形时返回 None |
+| `extract(rep, goal=None, final=False, allow_params=None)` | 只读取和规范化（目标若是带符号假设的量或其别名，如面积、长度，非正的读数不接受；相同的候选方程合并为一个）：值、方程、坐标、集合、多目标。`final` 允许候选集合读出；含题目参数的答案只在 `allow_params`（默认同 `final`）时接受，`replay` 接受、`search` 一律不接受；有遗漏情形时返回 None |
 | `free_parameters(rep)`、`missed_cases(rep)` | 可出现在答案中的自由参数；遗漏情形列表 |
-| `parse_answer(text)`、`equivalent(pred, gold)`、`matches(pred, gold_text)`（`eval.answers`） | 规范答案：`("value", v)`、`("equation", expr)`、`("point", (x, y))`、`("set", (...))`、`("interval", Set)`、`("multi", (...))`。值经化简与数值检验，方程按系数成比例，集合无序，`pm` 展开为集合 |
+| `parse_answer(text)`、`equivalent(pred, gold)`、`matches(pred, gold_text)`（`eval.answers`） | 规范答案：`("value", v)`、`("equation", expr)`、`("point", (x, y))`、`("set", (...))`、`("interval", Set)`、`("multi", (...))`。值经化简与数值检验，方程按系数成比例，集合无序，`pm` 展开为集合，`arccos15/17` 这类无括号写法按函数处理 |
 | `load_split(split)`、`load_v3()`、`load_all()`（`eval.data`） | 官方划分（`id` 为 1 起下标）与 v3 记录（含弱标注 `models`） |
 | `load_errata()`、`reference_answer(record, use_errata=False)` | 勘误表 `data/answer_errata.json`；`use_errata=True` 只用于轨迹构建与诊断，dev／test 评测用官方答案 |
 | `python3 -m src.conic_solver.eval.coverage` | 解析与语义解释覆盖率 |

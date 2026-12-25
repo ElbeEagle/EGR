@@ -1184,3 +1184,14 @@ Value成功率: 93.0%  ← v1: 90.1%
 - **效果／验证**：本族 567 题答对 192 题（此前 88），P2-A 532 题答对 212 题（此前 154），两族精确率均 ≥ 98%，错题均为数据问题；v3 全体首版范围 4169 题答对 1297 题（P1 为 644），精确率 98.6%；`python3 -m pytest tests/conic_solver -q` 96 项通过。
 - **下一步／限制**：长度比的两值答案需分情况读出（第二批）；最小化应按实例回放；下一族建议面积 56–58／68 与圆 75–76。
 
+## 2026-12-25｜P2-C：三角形度量、面积与圆族
+
+- **开发记录**：[docs/核心开发/03_P2面积与圆族计划.md](docs/核心开发/03_P2面积与圆族计划.md)
+- `src/conic_solver/patterns/tp_triangle.py`、`tp_circle.py` → 新增 TP 47、49、56、57、58、30、31、32、68、75（read／construct）、76（line／tangent_point／circles），共 52 个 TP。
+- `patterns/common.py`、`tp_chord.py`、`tp_collinear.py`、`tp_standard.py` → `direction`、`line_members`、`foci`、`segment_or_new`；TP 61 统一取方向向量；椭圆未指明顶点记为析取。
+- `representation/builder.py` → 直径、周长定义，裸轴线段作长度。
+- `engine/closure.py`、`extract.py` → |F₁F₂| = 2c、曲线–曲线交点代入、`not_on` 转 ≠、周期根归一、e = 0 与 e ≠ 0 冲突、含自由未知量的解族不赋值、目标符号检查、对称约化限时、候选方程去重。
+- `eval/answers.py` → 识别 `arccos15/17` 写法。`data/answer_errata.json` → 补入 48、6031、4275、5819、6774、3284，共 13 条。
+- **效果／验证**：本族 946 题答对 298 题（此前 95），交点族 239、共线与点差族 214，v3 首版 4169 题答对 1576 题（此前 1297），精确率 98.7%（除去勘误题 99.6%）；`python3 -m pytest tests/conic_solver -q` 133 项通过。
+- **下一步／限制**：两值答案需分情况读出（第二批）；7 道历史真错题待诊断；轨迹最小化应按实例回放；下一族可选切线 37–39 与齐次化 77。
+

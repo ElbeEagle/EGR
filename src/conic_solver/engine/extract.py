@@ -64,7 +64,10 @@ def _same_over_candidates(rep, expr, limit=16):
     combos = list(itertools.islice(itertools.product(*(rep.candidates[s] for s in syms)), limit + 1))
     if len(combos) > limit:
         return None
+    from .closure import goal_value_admissible
     vals = {sp.simplify(e.xreplace(dict(zip(syms, c)))) for c in combos}
+    if rep.goal is not None and expr is rep.goal.expr:
+        vals = {v for v in vals if goal_value_admissible(rep, v)}
     if len(vals) != 1:
         return None
     val = next(iter(vals))
@@ -74,6 +77,9 @@ def _same_over_candidates(rep, expr, limit=16):
 def _value(rep, expr, final):
     v = _ready(rep, expr)
     if v is not None:
+        from .closure import goal_value_admissible
+        if rep.goal is not None and expr is rep.goal.expr and not goal_value_admissible(rep, v):
+            return None                               # e.g. a zero area from a degenerate branch
         return ("value", v)
     if rep.goal is not None and expr is rep.goal.expr and rep.goal_value is not None:
         return ("value", rep.goal_value)            # read by the closure's goal evaluation
@@ -106,7 +112,12 @@ def _equation_candidates(rep, oid):
     if len(unknown) != 1 or next(iter(unknown)) not in rep.candidates:
         return None
     sym = next(iter(unknown))
-    return ("set", tuple(("equation", sp.expand(e.subs(sym, r))) for r in rep.candidates[sym]))
+    eqs = []
+    for r in rep.candidates[sym]:              # different roots may give the same equation (r = ±1)
+        q = sp.expand(e.subs(sym, r))
+        if not any(sp.expand(q - p) == 0 for p in eqs):
+            eqs.append(q)
+    return ("equation", eqs[0]) if len(eqs) == 1 else ("set", tuple(("equation", q) for q in eqs))
 
 
 def _point(rep, oid):

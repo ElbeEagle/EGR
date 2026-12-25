@@ -54,6 +54,17 @@ def _is_zero(expr):
         return False
 
 
+def _normalize(rep, sym, root):
+    """Bring a periodic root into its range: an inclination modulo π into [0, π)
+    (tan θ = -√3 gives -π/3, i.e. 2π/3), an angle modulo 2π into [0, 2π)."""
+    attr = rep.qinfo.get(sym, (None, None))[1]
+    if attr not in ("inclination", "angle") or not (root.is_number and root.is_real):
+        return root
+    period = sp.pi if attr == "inclination" else 2 * sp.pi
+    k = sp.floor(root / period)
+    return sp.simplify(root - k * period) if k != 0 else root
+
+
 def _admissible(rep, sym, root):
     if root.has(sp.I) or root.is_real is False:
         try:
@@ -63,6 +74,13 @@ def _admissible(rep, sym, root):
             return False
     if sym.is_positive and root.is_positive is False:
         return False
+    attr = rep.qinfo.get(sym, (None, None))[1]
+    if attr in ("angle", "inclination") and root.is_number and root.is_real:
+        v = float(root)
+        if attr == "angle" and not (0 < v <= float(sp.pi) + 1e-12):
+            return False                      # an angle of a figure lies in (0, π]
+        if attr == "inclination" and not (0 <= v < float(sp.pi) - 1e-12):
+            return False                      # an inclination lies in [0, π)
     if sym.is_nonnegative and root.is_negative:
         return False
     trial = dict(rep.values)
@@ -130,9 +148,32 @@ def _solve(expr, syms):
         return sp.solve(expr, syms, dict=True)
 
 
+def _on_two_curves(rep, point):
+    """The point lies on two non-line curves with equations (a curve–curve intersection,
+    for which no elimination pattern exists), so its coordinates may be substituted."""
+    n = 0
+    for r in rep.relations_of("on", point):
+        c = rep.get(r.args[1])
+        if c is not None and c.type not in ("Line", "LineSegment") and "equation" in c.attrs \
+                and not _is_linear(c.attrs["equation"]):
+            n += 1
+    return n >= 2
+
+
 def substitute_points(rep):
     changed = False
     for rel in list(rep.relations):
+        if rel.kind == "not_on":                 # a point stated not to lie on a line
+            point, line = (rep.find(a) for a in rel.args)
+            pobj, lobj = rep.get(point), rep.get(line)
+            if pobj is not None and lobj is not None and pobj.type in ("Point", "Origin") \
+                    and "equation" in lobj.attrs and _is_linear(lobj.attrs["equation"]) \
+                    and ("not_on", point, line) not in rep.applied:
+                rep.applied.add(("not_on", point, line))
+                xp, yp = rep.quantity(point, "x"), rep.quantity(point, "y")
+                e = sp.expand(lobj.attrs["equation"].subs({X: xp, Y: yp}, simultaneous=True))
+                changed |= rep.add_rel(sp.Ne(e, 0), f"closure:not_on({point},{line})", "ne")
+            continue
         if rel.kind != "on":
             continue
         point, curve = (rep.find(a) for a in rel.args)
@@ -144,10 +185,11 @@ def substitute_points(rep):
             continue
         eq = cobj.attrs["equation"]
         linear = _is_linear(eq)
-        if not linear and not (rep.has_quantity(point, "x") or rep.has_quantity(point, "y")):
+        if not linear and not (rep.has_quantity(point, "x") or rep.has_quantity(point, "y")
+                               or _on_two_curves(rep, point)):
             continue
         xp, yp = rep.quantity(point, "x"), rep.quantity(point, "y")
-        if not linear and not (rep.is_determined(xp) or rep.is_determined(yp)):
+        if not linear and not (rep.is_determined(xp) or rep.is_determined(yp) or _on_two_curves(rep, point)):
             continue
         rep.applied.add(key)
         if rep.add_eq(sp.expand(eq.subs({X: xp, Y: yp}, simultaneous=True)), f"closure:substitute({point},{curve})"):
@@ -167,11 +209,16 @@ def solve_store(rep):
         if not unknown:
             return changed, f"contradiction {c.expr} -> {e} ({c.source})"
         pending.append((e, unknown, c))
+    eq_exprs = [sp.expand(rep.evaluate(c.expr)) for c in rep.equations()]
     for c in rep.constraints:
         if c.kind in ("ineq", "ne"):
             val = rep.evaluate(c.expr)
             if val is sp.false:
                 return changed, f"violated condition {c.expr} ({c.source})"
+            if isinstance(val, sp.Ne):
+                d = sp.expand(val.lhs - val.rhs)
+                if d != 0 and any(sp.expand(e - d) == 0 or sp.expand(e + d) == 0 for e in eq_exprs):
+                    return changed, f"{d} = 0 contradicts {c.expr} ({c.source})"
     # single-unknown equations
     for e, unknown, c in pending:
         if len(unknown) != 1:
@@ -183,7 +230,8 @@ def solve_store(rep):
             sols = [s[sym] for s in _solve(e, [sym]) if sym in s]
         except (SolveTimeout, NotImplementedError, TypeError, ValueError):
             continue
-        roots = list(dict.fromkeys(sp.nsimplify(r) if r.is_Float else sp.simplify(r) for r in sols))
+        roots = list(dict.fromkeys(_normalize(rep, sym, sp.nsimplify(r) if r.is_Float else sp.simplify(r))
+                                   for r in sols))
         roots = [r for r in roots if _admissible(rep, sym, r)]
         if not roots:
             return changed, f"no admissible root for {sym} in {c.expr} ({c.source})"
@@ -211,10 +259,11 @@ def solve_store(rep):
             sols = _solve([f for f, _ in related], syms)
         except (SolveTimeout, NotImplementedError, TypeError, ValueError):
             continue
+        if any(set(s) != set(syms) or any(v.free_symbols for v in s.values()) for s in sols):
+            continue          # a solution family with a free unknown: the isolated ones are not all
         good = []
         for s in sols:
-            if set(s) != set(syms) or any(v.free_symbols for v in s.values()):
-                continue
+            s = {k: _normalize(rep, k, v) for k, v in s.items()}
             if all(_admissible(rep, k, v) for k, v in s.items()):
                 good.append(s)
         if len(good) > 1 and _indistinguishable(rep, good):
@@ -357,6 +406,15 @@ def _antisymmetric(t, swap):
 
 
 def reduce_symmetric(rep, expr):
+    """Time-bounded symmetric reduction (see ``_reduce_symmetric``); None on timeout."""
+    try:
+        with time_limit(SOLVE_SECONDS):
+            return _reduce_symmetric(rep, expr)
+    except SolveTimeout:
+        return None
+
+
+def _reduce_symmetric(rep, expr):
     """Rewrite ``expr`` through recorded Vieta relations of root pairs.
 
     Only pairs whose sum (and product) relations were recorded by TP 41/42/43
@@ -509,6 +567,22 @@ def bind_parameters(rep):
     return changed
 
 
+def goal_value_admissible(rep, val):
+    """A goal that is a quantity with a sign (area, length, eccentricity ...) must read so."""
+    goal = rep.goal
+    g = goal.expr if goal is not None else None
+    if isinstance(g, sp.Symbol) and getattr(val, "is_number", False):
+        aliases = [g] + [q for q, v in rep.values.items() if v == g]   # e.g. area[T] = S, goal S
+        for q in aliases:
+            if q.is_positive and not val.is_positive:
+                return False
+            if q.is_nonnegative and val.is_negative:
+                return False
+            if q in rep.qinfo and not _admissible(rep, q, val):
+                return False
+    return True
+
+
 def evaluate_goal(rep):
     """Goal evaluation (closure glue): read a value goal through one store equation.
 
@@ -541,6 +615,7 @@ def evaluate_goal(rep):
             except (SolveTimeout, NotImplementedError, TypeError, ValueError):
                 continue
             vals = {sp.simplify(g.xreplace({sym: r})) for r in sols}
+            vals = {v for v in vals if goal_value_admissible(rep, v)}
             if len(vals) == 1:
                 val = next(iter(vals))
                 if not (getattr(val, "free_symbols", set()) - {X, Y} - free):
@@ -595,6 +670,8 @@ def _goal_from_system(rep, g, free, max_unknowns=5):
                 continue
             v = sp.simplify(g.xreplace(s))
             v = _with_sign(rep, v, t)
+            if not goal_value_admissible(rep, v):
+                continue
             if getattr(v, "free_symbols", set()) - {X, Y} - free:
                 vals = None
                 break
@@ -679,10 +756,30 @@ def _known_positive(rep, sym):
     return holds(sp.Gt(sym, 0), rep) is True
 
 
+def link_focal_distance(rep):
+    """Representation identity: c is the half focal distance, so |F1F2| = 2c for the two
+    foci of a central conic in standard form (frame established)."""
+    from ..patterns.common import foci
+    changed = False
+    for g in [o.id for o in rep.objects.values() if o.type in ("Ellipse", "Hyperbola") and "frame" in o.attrs]:
+        fs = foci(rep, g)
+        if len(fs) != 2:
+            continue
+        for obj in list(rep.objects.values()):
+            role = obj.attrs.get("role")
+            if obj.type == "LineSegment" and role and role[0] == "LineSegmentOf" \
+                    and {rep.find(t) for t in role[1]} == set(fs) and ("focal", obj.id) not in rep.applied:
+                rep.applied.add(("focal", obj.id))
+                changed |= rep.add_eq(rep.quantity(obj.id, "len") - 2 * rep.quantity(g, "c"),
+                                      f"closure:focal_distance[{g}]")
+    return changed
+
+
 def close(rep, max_rounds=10):
     """Run the closure to a fixpoint; returns None or a conflict reason."""
     for _ in range(max_rounds):
         changed = link_line_quantities(rep)
+        changed |= link_focal_distance(rep)
         changed |= bind_parameters(rep)
         changed |= substitute_points(rep)
         changed |= reduce_equations(rep)

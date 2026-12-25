@@ -461,7 +461,14 @@ class Builder:
             axis = args[1].name if len(args) > 1 and isinstance(args[1], Sym) else "yAxis"
             return rep.quantity(line, "intercept_x" if axis == "xAxis" else "intercept_y")
         if op in ("Area", "Perimeter"):
-            return rep.quantity(self.object_of(args[0], source), op.lower())
+            tri = self.object_of(args[0], source)
+            q = rep.quantity(tri, op.lower())
+            role = rep.get(tri).attrs.get("role")
+            if op == "Perimeter" and role and role[0] == "TriangleOf" and len(role[1]) == 3:
+                a, b, c = role[1]          # by definition: the sum of the three sides
+                sides = [self.length(App("LineSegmentOf", (Sym(u), Sym(v))), source) for u, v in ((a, b), (b, c), (c, a))]
+                rep.add_eq(q - sum(sides), "def:Perimeter")
+            return q
         if op == "AngleOf":
             ids = [self.object_of(t, source) for t in args]
             if len(ids) == 3:
@@ -489,6 +496,8 @@ class Builder:
             return rep.quantity(key, "count")
         if op in OBJECT_OPS and OBJECT_OPS[op] == "Vector":
             raise NotInterpretable("vector used as scalar")
+        if op in AXIS_SEGMENTS:              # a bare axis segment used as a value means its length
+            return self.length(term, source)
         raise NotInterpretable(f"unsupported value operator {op}")
 
     def equation(self, term, source):
@@ -682,6 +691,20 @@ class Builder:
                 "IsInscribedCircle": "inscribed", "IsCircumCircle": "circumscribed",
                 "Between": "between"}[op]
         rep.add_relation(kind, objs, source)
+        if op == "IsDiameter" and len(objs) == 2:
+            self.diameter(objs[0], objs[1], source)
+
+    def diameter(self, seg, circle, source):
+        """PQ is a diameter of H: by definition its midpoint is the centre and |PQ| = 2r."""
+        rep = self.rep
+        role = rep.get(seg).attrs.get("role")
+        if not role or role[0] != "LineSegmentOf" or rep.get(circle).type != "Circle":
+            return
+        centre = self.object_of(App("Center", (Sym(circle),)), source)
+        mid = self.object_of(App("MidPoint", (Sym(seg),)), source)
+        kept = self.merge(centre, mid, source)
+        rep.get(kept).attrs["role"] = ("MidPoint", (seg,))   # "Center(H)" stays reachable as an alias
+        rep.add_eq(2 * rep.quantity(circle, "r") - rep.quantity(seg, "len"), "def:Diameter")
 
 
 def build(fact_expressions: str, query_expressions: str):

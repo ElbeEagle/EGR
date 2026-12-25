@@ -41,7 +41,8 @@ def _value(term, params):
         if op == "neg":
             return -_value(args[0], params)
         funcs = {"sqrt": sp.sqrt, "Abs": sp.Abs, "Sin": sp.sin, "Cos": sp.cos, "Tan": sp.tan,
-                 "ln": sp.log, "lg": lambda t: sp.log(t, 10)}
+                 "ln": sp.log, "lg": lambda t: sp.log(t, 10),
+                 "arccos": sp.acos, "arcsin": sp.asin, "arctan": sp.atan}
         if op in funcs:
             return funcs[op](_value(args[0], params))
         if op == "ApplyUnit":
@@ -120,8 +121,12 @@ def _canon_part(text, params):
     return _canon(term, params)
 
 
+_ARC_BARE = re.compile(r"arc(cos|sin|tan)\s*([0-9][0-9./]*)")     # "arccos15/17" -> "arccos(15/17)"
+
+
 def parse_answer(text: str):
     text = _NOTE.sub("", (text or "").strip())
+    text = _ARC_BARE.sub(lambda m: f"arc{m.group(1)}({m.group(2)})", text)
     if not text:
         raise AnswerError("empty answer")
     parts = [p.strip() for p in re.split(r"[\n;]", text) if p.strip()]

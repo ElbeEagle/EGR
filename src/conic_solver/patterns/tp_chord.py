@@ -9,7 +9,7 @@ from __future__ import annotations
 import sympy as sp
 
 from .base import Mode, NewObject, Pattern, Update, inapplicable
-from .common import (coords, curves, frame, has_coords, line_coefficients, segment, single,
+from .common import (coords, curves, direction, frame, has_coords, line_coefficients, segment, single,
                      two_point_role)
 
 
@@ -190,18 +190,11 @@ def perpendicular():
                 if len(r.args) == 2]
 
     def apply(rep, b):
-        pa, pb = two_point_role(rep, b["a"]), two_point_role(rep, b["b"])
-        if pa and pb:
-            (xa, ya), (xb, yb) = coords(rep, pa[0]), coords(rep, pa[1])
-            (xc, yc), (xd, yd) = coords(rep, pb[0]), coords(rep, pb[1])
-            return Update(equations=[(xb - xa) * (xd - xc) + (yb - ya) * (yd - yc)],
-                          note="perpendicular: direction vectors have zero dot product")
-        ea, eb = rep.equation_of(b["a"]), rep.equation_of(b["b"])
-        if ea is None or eb is None:
-            raise inapplicable("perpendicular objects need equations or two points")
-        A1, B1, _ = line_coefficients(rep.evaluate(ea))
-        A2, B2, _ = line_coefficients(rep.evaluate(eb))
-        return Update(equations=[sp.expand(A1 * A2 + B1 * B2)], note="perpendicular: A1A2 + B1B2 = 0")
+        da, db = direction(rep, b["a"]), direction(rep, b["b"])
+        if da is None or db is None:
+            raise inapplicable("perpendicular objects need equations, two points or a slope")
+        return Update(equations=[sp.expand(rep.evaluate(da[0] * db[0] + da[1] * db[1]))],
+                      note="perpendicular: direction vectors have zero dot product")
     return Mode("perpendicular", "G2A", bind, apply)
 
 

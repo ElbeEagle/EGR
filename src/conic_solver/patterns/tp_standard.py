@@ -64,6 +64,13 @@ def _attach_pair(rep, curve, group_op, axis, dist, update, minor=None):
     unnamed = [p for p in pts if p not in named and p not in off_axis]
     for oid, sgn in named.items():
         update.equations += [rep.quantity(oid, u_attr) - sgn * dist, rep.quantity(oid, v_attr)]
+    if minor is not None and unnamed:
+        # an unnamed vertex of an ellipse is one of four: major-axis or minor-axis endpoint
+        for p in unnamed:
+            u, v = rep.quantity(p, u_attr), rep.quantity(p, v_attr)
+            update.disjunctions.append([[sp.Eq(u ** 2, dist ** 2), sp.Eq(v, 0)],
+                                        [sp.Eq(v ** 2, minor ** 2), sp.Eq(u, 0)]])
+        return
     if len(unnamed) == 2 and not named:
         p1, p2 = unnamed
         u1, u2 = rep.quantity(p1, u_attr), rep.quantity(p2, u_attr)
