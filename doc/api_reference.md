@@ -12,12 +12,13 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 | 入口（导入路径） | 输入 → 输出 |
 | --- | --- |
 | `replay(facts, query, tps)`（`engine.replay`） | 形式化事实与查询字符串、TP ID 序列 → `Trace`。按顺序应用，每个 TP 取第一个可应用实例；答案就绪即停；最后用 `final=True` 读出。用于测试与诊断 |
-| `search(facts, query, tps=None, max_depth=6, max_nodes=200, prior=None, time_budget=None)`（同上） | → `Trace`。有界搜索：`prior`（弱标注）只调整顺序，先标注贪心，再饱和，再 BFS；`max_nodes` 计新状态数；`time_budget` 为秒。找到后做轨迹最小化。**离线**轨迹构建与诊断用，不是正式求解器 |
+| `search(facts, query, tps=None, max_depth=6, max_nodes=200, prior=None, time_budget=None, minimize_result=True)`（同上） | → `Trace`。有界搜索：`prior`（弱标注）只调整顺序，先标注贪心，再饱和，再 BFS；`max_nodes` 计新状态数；`time_budget` 为秒。任一途径找到的解都按实例最小化（单独预算为搜索预算的一半，至少 5 s）。**离线**轨迹构建与诊断用，不是正式求解器 |
 | `initial(facts, query)`（同上） | → `(rep, conflict)`：构建 R₀ 并运行一次闭包 |
-| `minimize(facts, query, trace, deadline=None)`（同上） | 逐步删除步骤，回放仍得到等价答案才保留 |
+| `replay_steps(facts, query, steps, allow_params=False)`（同上） | 按记录的实例（TP＋模式＋绑定）精确重放；任一步未应用则 `status = failed`、`failed_at` 为其下标。`steps` 可以是 `Attempt` 或 `{tp, mode, binding}` |
+| `minimize(facts, query, trace, deadline=None)`（同上） | 按实例最小化：逐个删去实例，精确重放仍得到等价答案且无遗漏情形才保留；完成后 `trace.minimized = True`（删去任一步都到不了答案） |
 | `python3 -m src.conic_solver.engine.replay --id N [--split train] [--tps ...]` | CLI：单题回放（给 `--tps`）或无先验搜索，打印步骤与比对结果 |
 
-`Trace`：`status`（`solved` / `unresolved` / `unsupported_goal` / `conflict`）、`answer`（规范答案，见第 6 节）、`steps`（已应用的 `Attempt` 列表）、`rejections`（`(tp, [Attempt])`）、`rep`（终态 RM）。
+`Trace`：`status`（`solved` / `unresolved` / `unsupported_goal` / `conflict` / `failed`）、`minimized`、`failed_at`、`answer`（规范答案，见第 6 节）、`steps`（已应用的 `Attempt` 列表）、`rejections`（`(tp, [Attempt])`）、`rep`（终态 RM）。
 
 ## 2. 解析（`lang`）
 
@@ -73,7 +74,7 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 
 | 接口 | 说明 |
 | --- | --- |
-| `apply_pattern(rep, pattern, step, mode_filter=None)`（`engine.applicator`） | 枚举绑定 → 副本上 `apply` → `record` → `close` → 提交；返回 `StepResult(status, rep, applied, attempts)`，`status` 为 applied／rejected；每个尝试为 `Attempt(pattern, mode, direction, binding, status, reason, note)` |
+| `apply_pattern(rep, pattern, step, mode_filter=None, binding=None)`（`engine.applicator`） | `binding` 为 `binding_signature(b)` 形式时只试该实例，不存在则记为 inapplicable（`recorded binding not available`）。枚举绑定 → 副本上 `apply` → `record` → `close` → 提交；返回 `StepResult(status, rep, applied, attempts)`，`status` 为 applied／rejected；每个尝试为 `Attempt(pattern, mode, direction, binding, status, reason, note)` |
 | `record(rep, update, source)` | 写入更新；来源格式 `step:<t>:TP<id>:<mode>`；定义式在量已有值时转为方程 |
 | `binding_key(pattern_id, mode, binding)` | 实例键；重复实例为 no_op |
 | `close(rep, max_rounds=10)`（`engine.closure`） | 闭包到不动点，返回 None 或冲突原因 |
@@ -91,7 +92,19 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 | `load_errata()`、`reference_answer(record, use_errata=False)` | 勘误表 `data/answer_errata.json`；`use_errata=True` 只用于轨迹构建与诊断，dev／test 评测用官方答案 |
 | `python3 -m src.conic_solver.eval.coverage` | 解析与语义解释覆盖率 |
 
-## 7. 状态与原则对照
+## 7. 轨迹数据集（`eval.trajectories`）
+
+| 接口 | 说明 |
+| --- | --- |
+| `python3 -m src.conic_solver.eval.trajectories export [--out data/trajectories] [--subset all\|ids:FILE] [--workers 9] [--budget 20] [--min-budget 60] [--no-prior]` | 对 v3 每题：标注引导搜索 → 按参考答案验证（官方答案，其次勘误答案）→ 按实例最小化 → 写一条记录。工作进程从启动时复制的 `src/` 快照导入，单题 CPU 时间上限为 2×(budget + min-budget)。输出 `v3_<提交号>[-dirty].jsonl`（按 id 排序）与 `_summary.json` |
+| `python3 -m src.conic_solver.eval.trajectories compare OLD.jsonl NEW.jsonl` | 逐题比较：新增、丢失（及其状态）、新错题、轨迹改变 |
+| `build_record(rec, trace, seconds, params, version, errata)`、`label_diff(models, tps, implemented)`、`summarize(records)`、`compare(old, new)`、`load(path)`、`code_version()` | 记录构建、与弱标注的差异、汇总统计、版本比较 |
+
+记录字段：`id`、`split`、`status`（solved / wrong / unresolved / unsupported_goal / conflict / timeout / crash / no_gold）、`weak_models`；solved 与 wrong 另有 `answer`、`reference`（official / errata，仅 solved）、`assumptions`、`trajectory`（每步 `t`、`tp`、`name`、`mode`、`direction`、`binding`、`note`）、`tps`、`minimized`、`steps_before_min`、`label_diff`（`added`、`unused_implemented`、`unused_unimplemented`、`order_changed`、`same_set`）；其余状态有 `missing_tps`（标注中未实现的 TP）；全部记录有 `search`（参数与耗时）、`code_version`（提交号与 `src/` 是否有未提交修改）。
+
+训练使用 `status = solved` 的记录：用 `replay_steps` 重放其 `trajectory` 得到状态序列 R₀…R_T，每一步的（TP，方向）即监督目标。
+
+## 8. 状态与原则对照
 
 | 情形 | 返回 |
 | --- | --- |

@@ -109,9 +109,9 @@
       "split": "train",
       "kind": "answer_error",
       "original_answer": "pi/3",
-      "corrected_answer": "acos(1/3)",
+      "corrected_answer": "arccos(1/3)",
       "reason": "3x² − 5y² = 15 即 x²/5 − y²/3 = 1，b² = 3。S = b²·cot(θ/2) = 3√2 ⇒ cot(θ/2) = √2，cos θ = 1/3；θ = π/3 时面积应为 3√3。另由 S = c·|y_P| 得 |y_P| = 3/2，直接计算向量夹角同样得 cos θ = 1/3。",
-      "verified_by": "手算 + SymPy 独立核算 + Conic-Solver 搜索结果（P2-C 探针中发现）"
+      "verified_by": "手算 + SymPy 独立核算 + Conic-Solver 搜索结果（P2-C 探针中发现）；2026-12-26 更正答案改用数据集写法 arccos(1/3)（原写法 acos 无法被答案解析器读取）"
     },
     {
       "id": 6774,

@@ -42,3 +42,6 @@ env/
 # OS
 .DS_Store
 Thumbs.db
+# Conic-Solver trajectory dataset: derived and regenerable (eval/trajectories.py);
+# milestone versions are added explicitly with `git add -f`
+data/trajectories/

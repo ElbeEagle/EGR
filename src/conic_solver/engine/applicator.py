@@ -102,8 +102,16 @@ def binding_key(pattern_id, mode, binding):
     return (pattern_id, mode, tuple(sorted(binding.items())))
 
 
-def apply_pattern(rep, pattern, step: int, mode_filter=None) -> StepResult:
+def binding_signature(binding):
+    """Serialisable form of a binding (values as strings), used to name an instance."""
+    return {k: str(v) for k, v in sorted(binding.items())}
+
+
+def apply_pattern(rep, pattern, step: int, mode_filter=None, binding=None) -> StepResult:
+    """Apply the first applicable instance of ``pattern``; with ``mode_filter`` /
+    ``binding`` (a signature from :func:`binding_signature`) only that instance."""
     attempts = []
+    want = binding_signature(binding) if binding is not None else None
     for mode in pattern.modes:
         if mode_filter and mode.name != mode_filter:
             continue
@@ -114,6 +122,11 @@ def apply_pattern(rep, pattern, step: int, mode_filter=None) -> StepResult:
             continue
         if not bindings:
             attempts.append(Attempt(pattern.id, mode.name, mode.direction, {}, "inapplicable", "no binding"))
+        if want is not None:
+            bindings = [b for b in bindings if binding_signature(b) == want]
+            if not bindings:
+                attempts.append(Attempt(pattern.id, mode.name, mode.direction, dict(want), "inapplicable",
+                                        "recorded binding not available"))
         for binding in bindings:
             key = binding_key(pattern.id, mode.name, binding)
             if key in rep.applied:

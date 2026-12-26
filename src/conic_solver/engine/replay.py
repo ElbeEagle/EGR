@@ -22,11 +22,13 @@ from .extract import extract, missed_cases
 
 @dataclass
 class Trace:
-    status: str                      # solved | unresolved | unsupported_goal
+    status: str                      # solved | unresolved | unsupported_goal | conflict | failed
     answer: object = None
     steps: list = field(default_factory=list)       # applied Attempts
     rejections: list = field(default_factory=list)  # (tp, [Attempt])
     rep: object = None
+    minimized: bool = False          # set by minimize(): no single step can be dropped
+    failed_at: int | None = None     # replay_steps(): index of the step that was not applied
 
 
 def initial(fact_expressions, query_expressions):
@@ -61,14 +63,24 @@ def replay(fact_expressions, query_expressions, tps):
 
 
 def search(fact_expressions, query_expressions, tps=None, max_depth=6, max_nodes=200, prior=None,
-           time_budget=None):
-    """Breadth-first search over applicable pattern instances (bounded).
+           time_budget=None, minimize_result=True):
+    """Bounded search over applicable pattern instances.
 
     ``prior`` (e.g. the weak ``models`` labels) only reorders the pool so that
     labelled patterns are tried first; it never restricts or certifies a step.
-    ``time_budget`` (seconds) bounds the whole search; on exhaustion the best
-    state so far is returned as ``unresolved``.
+    ``time_budget`` (seconds) bounds the search; on exhaustion the best state so
+    far is returned as ``unresolved``.  A solution found by any stage (label-guided,
+    saturation, BFS) is minimised instance by instance, with its own budget of
+    half the search budget (at least 5 s).
     """
+    trace = _search(fact_expressions, query_expressions, tps, max_depth, max_nodes, prior, time_budget)
+    if trace.status == "solved" and minimize_result and trace.steps:
+        extra = None if time_budget is None else time.monotonic() + max(5.0, time_budget / 2)
+        trace = minimize(fact_expressions, query_expressions, trace, extra)
+    return trace
+
+
+def _search(fact_expressions, query_expressions, tps, max_depth, max_nodes, prior, time_budget):
     deadline = None if time_budget is None else time.monotonic() + time_budget
     rep, conflict = initial(fact_expressions, query_expressions)
     if conflict:
@@ -89,9 +101,8 @@ def search(fact_expressions, query_expressions, tps=None, max_depth=6, max_nodes
             starts.insert(0, (g_rep, g_steps))      # continue from where the labels led
     # saturation from the furthest state: monotone accumulation, labelled patterns first
     sat = _saturate(starts[0][0], starts[0][1], pool, max_depth * 3, deadline)
-    if sat is not None:                         # minimisation gets its own, smaller budget
-        extra = None if time_budget is None else time.monotonic() + max(5.0, time_budget / 2)
-        return minimize(fact_expressions, query_expressions, sat, extra)
+    if sat is not None:
+        return sat
     for start_rep, start_steps in starts:
         found = _bfs(start_rep, start_steps, pool, max_depth, max_nodes, deadline)
         if found.status == "solved":
@@ -136,21 +147,65 @@ def _saturate(rep, steps0, pool, max_steps, deadline=None):
     return Trace("solved", extract(rep), steps, rep=rep) if extract(rep) is not None else None
 
 
+def replay_steps(fact_expressions, query_expressions, steps, allow_params=False):
+    """Replay recorded instances (TP + mode + binding) exactly.
+
+    ``steps`` are applied ``Attempt``s or dicts with ``tp``/``pattern``, ``mode`` and
+    ``binding``.  A step that is not applied ends the replay with status ``failed``
+    and ``trace.failed_at`` set to its index.  The final read-out matches the
+    search: candidate sets are read, answers in problem parameters only with
+    ``allow_params``.
+    """
+    rep, conflict = initial(fact_expressions, query_expressions)
+    trace = Trace("unresolved", rep=rep)
+    if conflict:
+        trace.status = "conflict"
+        return trace
+    for t, st in enumerate(steps):
+        if extract(rep) is not None:
+            break
+        tp, mode, binding = _instance(st)
+        pattern = registry.get(tp)
+        res = apply_pattern(rep, pattern, t, mode_filter=mode, binding=binding) if pattern else None
+        if res is None or res.status != "applied":
+            trace.status, trace.failed_at, trace.rep = "failed", t, rep
+            trace.rejections.append((tp, res.attempts if res else "not implemented"))
+            return trace
+        rep = res.rep
+        trace.steps.append(res.applied)
+    trace.rep = rep
+    trace.answer = extract(rep, final=True, allow_params=allow_params)
+    trace.status = "solved" if trace.answer is not None else "unresolved"
+    return trace
+
+
+def _instance(step):
+    if isinstance(step, dict):
+        return step.get("tp", step.get("pattern")), step["mode"], step["binding"]
+    return step.pattern, step.mode, step.binding
+
+
 def minimize(fact_expressions, query_expressions, trace, deadline=None):
-    """Drop steps one at a time (last first) while replay still reaches an equivalent answer.
-    Stops at the search deadline and keeps the shortest trajectory found so far."""
+    """Instance-level minimisation: drop one recorded instance at a time (last first)
+    and keep the removal if the exact replay of the rest still reaches an equivalent
+    answer with no missed case.  The result cannot lose any single step; it stops at
+    ``deadline`` (``trace.minimized`` False) and keeps the shortest trajectory so far."""
     from ..eval.answers import equivalent
-    tps = [s.pattern for s in trace.steps]
     best = trace
-    i = len(tps) - 1
-    while i >= 0 and not _expired(deadline):
-        cand = tps[:i] + tps[i + 1:]
-        tr = replay(fact_expressions, query_expressions, cand)
+    steps = list(trace.steps)
+    i = len(steps) - 1
+    while i >= 0:
+        if _expired(deadline):
+            best.minimized = False
+            return best
+        cand = steps[:i] + steps[i + 1:]
+        tr = replay_steps(fact_expressions, query_expressions, cand)
         if tr.status == "solved" and not missed_cases(tr.rep) and equivalent(tr.answer, best.answer):
-            tps, best = [s.pattern for s in tr.steps], tr
-            i = min(i, len(tps)) - 1
+            steps, best = list(tr.steps), tr
+            i = min(i, len(steps)) - 1
         else:
             i -= 1
+    best.minimized = True
     return best
 
 

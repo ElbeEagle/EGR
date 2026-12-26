@@ -12,6 +12,7 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | P2-A 直线–曲线交点族 | 已实现并测试：17 个 TP（78、72、41–43、65–67、50、51、33–35、54、55、59、61） | [01_P2交点族计划](../docs/核心开发/01_P2交点族计划.md) |
 | P2-B 共线与点差族 | 已实现并测试：5 个 TP（62、44、45、46、40），TP 3／5 增加 `classify` 模式 | [02_P2共线与点差族计划](../docs/核心开发/02_P2共线与点差族计划.md) |
 | P2-C 三角形度量、面积与圆族 | 已实现并测试：11 个 TP（47、49、56、57、58、30、31、32、68、75、76） | [03_P2面积与圆族计划](../docs/核心开发/03_P2面积与圆族计划.md) |
+| 轨迹数据集 | 已实现并测试：按实例回放与最小化、导出／汇总／版本比较（`eval/trajectories.py`），产出 `data/trajectories/v3_<提交号>.jsonl` | [04_轨迹数据集计划](../docs/核心开发/04_轨迹数据集计划.md) |
 | P2 后续族 | 计划：其余 28 个 TP（14–16、18–20、22–28、36–39、48、60、63、64、69–71、73、74、77、79） | — |
 | P3 模式预测器 | 计划：35 个抽象描述子、方向估计器、模式排序器、软融合 | — |
 | P4 自主求解与评测 | 计划：自主求解循环、dev／test 评测 | — |
@@ -47,17 +48,19 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | `engine/applicator.py` | Procedure 3：枚举绑定→副本上执行→记录更新→闭包→提交，返回各实例状态 |
 | `engine/closure.py` | 符号闭包（粘合操作，不计为选择步）：点代入（含曲线–曲线交点、`not_on` 的 ≠ 条件）、参数定义回代、直线 k·t = 1、焦距 |F₁F₂| = 2c、对称约化、约束求解（单变量、小方程组、析取）、候选根核对、目标表达式求值 |
 | `engine/extract.py` | 答案就绪检查与抽取（只读取和规范化）；遗漏情形、含参数答案与候选集合的读出规则 |
-| `engine/replay.py` | 指定序列回放；有界搜索（标注贪心→饱和→BFS）与轨迹最小化；CLI |
+| `engine/replay.py` | 指定序列回放、按实例精确回放（`replay_steps`）；有界搜索（标注贪心→饱和→BFS）与按实例最小化；CLI |
 | `eval/data.py` | 数据加载（v3 与官方划分）、勘误表 |
 | `eval/answers.py` | 参考答案解析与等价比较 |
 | `eval/coverage.py` | 解析与语义解释覆盖率 CLI |
+| `eval/trajectories.py` | 经验证轨迹数据集：并行导出（冻结代码快照）、记录构建与弱标注差异、汇总、版本比较 CLI |
 
-测试：`python3 -m pytest tests/conic_solver -q`（`test_core_pilot.py` P1、`test_intersection_family.py` P2-A、`test_collinear_point_difference.py` P2-B、`test_area_circle.py` P2-C）。覆盖率：`python3 -m src.conic_solver.eval.coverage`。单题回放：`python3 -m src.conic_solver.engine.replay --id <id> [--tps ...]`（官方划分）。
+测试：`python3 -m pytest tests/conic_solver -q`（`test_core_pilot.py` P1、`test_intersection_family.py` P2-A、`test_collinear_point_difference.py` P2-B、`test_area_circle.py` P2-C、`test_trajectories.py` 轨迹数据集）。覆盖率：`python3 -m src.conic_solver.eval.coverage`。单题回放：`python3 -m src.conic_solver.engine.replay --id <id> [--tps ...]`（官方划分）。
 
 ## 数据与设计依据
 
 - `model/conic_model_ids.json`、`conic_model_descriptions.md`：80 个 TP 的 ID、名称与数学定义；`object.json`、`operators.json` 是表达语言词汇。
 - `data/train_with_models_v3.json`：5357 条训练记录（`id` = 官方 train 下标 + 1），`models` 为弱标注，只用于离线搜索的先验。原始数据不修改。
+- `data/trajectories/`：经验证的轨迹数据集（派生、可重新生成，默认不进 git），每批由导出命令重新生成。
 - `data/answer_errata.json`：参考答案勘误表，由 Claude 维护；只在轨迹构建与诊断时启用，dev／test 评测用官方答案。
 - `Conic10K/conic10k/`：官方 train／dev／test；调参只用 dev，test 只做最终评测。
 - `docs/开发规格/`：前期整理的 TP 数学边界与真实案例，可作参考。

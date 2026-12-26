@@ -1195,3 +1195,13 @@ Value成功率: 93.0%  ← v1: 90.1%
 - **效果／验证**：本族 946 题答对 298 题（此前 95），交点族 239、共线与点差族 214，v3 首版 4169 题答对 1576 题（此前 1297），精确率 98.7%（除去勘误题 99.6%）；`python3 -m pytest tests/conic_solver -q` 133 项通过。
 - **下一步／限制**：两值答案需分情况读出（第二批）；7 道历史真错题待诊断；轨迹最小化应按实例回放；下一族可选切线 37–39 与齐次化 77。
 
+
+## 2026-12-26｜经验证的轨迹数据集
+
+- **开发记录**：[docs/核心开发/04_轨迹数据集计划.md](docs/核心开发/04_轨迹数据集计划.md)
+- `src/conic_solver/engine/applicator.py` → `apply_pattern(..., binding=...)` 只试指定的绑定；`binding_signature`。
+- `engine/replay.py` → `replay_steps` 按“TP＋模式＋绑定”逐步回放，报告失败的步；`minimize` 改为按实例删步；`search` 在答对后自动最小化。
+- `eval/trajectories.py`（新）→ 记录构建、冻结代码快照的并行导出、汇总、版本比较（`export`／`compare` 命令）。
+- `data/answer_errata.json` → 5819 的更正答案改用数据集写法 `arccos(1/3)`。`.gitignore` 忽略 `data/trajectories/`；AGENTS.md 增加“每批结束时导出并比较”。
+- **效果／验证**：第一版导出 5357 条记录，用时 67 分钟；solved 1593 题（1582 题按官方答案、11 题按勘误答案），首版覆盖 38.2%，精确率 99.4%。与 P2-C 探针相比新增 18 题、丢失 0 题。最小化后平均步数 5.60 → 3.52，与弱标注 TP 集合完全一致的只有 22.2%。`python3 -m pytest tests/conic_solver -q` 143 项通过。
+- **下一步／限制**：35 条最小化未完成；5819 下次导出计为 solved；下一族按 `missing_tps` 优先级做切线 37–39 与齐次化 77。
