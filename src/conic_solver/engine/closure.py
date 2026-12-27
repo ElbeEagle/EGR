@@ -56,6 +56,18 @@ def _is_zero(expr):
         return False
 
 
+def _vanishes_identically(expr, sym, samples=(-2.29, -0.83, 0.37, 1.13, 2.71)):
+    """Whether a one-unknown expression is 0 at several real points (an identity such as
+    |PF1| + |PF2| - 2a with P = (a cos θ, b sin θ), which ``sp.solve`` answers with [])."""
+    for v in samples:
+        try:
+            if abs(complex(sp.N(expr.xreplace({sym: v}), 30))) > 1e-12:
+                return False
+        except (TypeError, ValueError):
+            return False
+    return True
+
+
 def _normalize(rep, sym, root):
     """Bring a periodic root into its range: an inclination modulo π into [0, π)
     (tan θ = -√3 gives -π/3, i.e. 2π/3), an angle modulo 2π into [0, 2π)."""
@@ -225,25 +237,49 @@ def _solve_abs_cases(expr, syms, max_abs=3):
     return out
 
 
-def _rationalized(e, syms):
-    """A polynomial numerator of e with at most one square root squared away, or None."""
-    e = sp.expand(e)
-    roots = [r for r in e.atoms(sp.Pow) if r.exp == sp.Rational(1, 2) and r.base.free_symbols]
-    if len(roots) > 1:
+def _half_powers(e):
+    return [p for p in e.atoms(sp.Pow) if p.exp.is_Rational and p.exp.q == 2 and p.base.free_symbols]
+
+
+def _rationalized(e, syms, max_roots=3):
+    """A polynomial whose real zeros include those of e, or None.
+
+    Denominators are cleared and up to ``max_roots`` distinct square roots squared
+    away one at a time (e = A + B·√u gives A² − u·B²).  Both steps only add zeros;
+    the caller drops the extraneous ones by checking the original equations.
+    """
+    e = sp.numer(sp.together(sp.expand(e)))
+    pows = _half_powers(e)
+    bases = sorted({p.base for p in pows}, key=sp.default_sort_key)
+    if len(bases) > max_roots or any(_half_powers(b) or b.has(sp.Abs) for b in bases):
         return None
-    if roots:
-        r = roots[0]
-        coeff = e.coeff(r)
-        rest = sp.expand(e - coeff * r)
-        if coeff.has(r) or rest.has(r):
+    roots = {b: sp.Dummy("r") for b in bases}
+    e = sp.numer(sp.together(sp.expand(e.xreplace({p: roots[p.base] ** int(p.exp * 2) for p in pows}))))
+    for b, r in roots.items():
+        try:
+            rem = sp.Poly(e, r).rem(sp.Poly(r ** 2 - b, r))
+        except sp.PolynomialError:
             return None
-        e = sp.expand(rest ** 2 - coeff ** 2 * r.base)
+        a, c = rem.coeff_monomial(1), rem.coeff_monomial(r)
+        e = sp.expand(a if c == 0 else a ** 2 - b * c ** 2)
     num = sp.numer(sp.together(e))
     try:
         sp.Poly(num, *syms)
     except sp.PolynomialError:
         return None
     return num if num.free_symbols <= set(syms) else None
+
+
+def _abs_case_systems(exprs, max_abs=3):
+    """The system with each |u| replaced by +u and by −u (every sign combination), or None."""
+    absv = sorted(set().union(*(q.atoms(sp.Abs) for q in exprs)), key=sp.default_sort_key)
+    if len(absv) > max_abs:
+        return None
+    out = []
+    for signs in itertools.product((1, -1), repeat=len(absv)):
+        cases = {ab: s * ab.args[0] for ab, s in zip(absv, signs)}
+        out.append([q.xreplace(cases) for q in exprs])
+    return out
 
 
 def _numeric_real_solutions(polys, syms, tol=1e-7):
@@ -285,21 +321,29 @@ def missed_real_solution(exprs, syms, sols, admissible=None, tol=1e-6):
 
     ``sp.solve`` drops roots it cannot write in radicals (717: |AB| = 16 with A, B on
     y^2 = 8x leaves (t + 8)·(degree 7) = 0 and only t = -8 comes back, although the
-    septic has a real root near 11.24).  Returns True, False, or None when undecided.
+    septic has a real root near 11.24).  Systems with |u| are checked case by case
+    (u ≥ 0 and u ≤ 0) and square roots are squared away (``_rationalized``);
+    trigonometric equations stay undecided.  Returns True, False, or None when undecided.
     """
-    polys = []
-    for e in exprs:
-        q = _rationalized(e, syms)
-        if q is None:
+    systems = _abs_case_systems(exprs)
+    if systems is None:
+        return None
+    cands = []
+    for system in systems:
+        polys = []
+        for e in system:
+            q = _rationalized(e, syms)
+            if q is None:
+                return None
+            polys.append(q)
+        try:
+            found = _numeric_real_solutions(polys, syms)
+        except (sp.PolynomialError, sp.polys.polyerrors.ComputationFailed, ValueError, TypeError,
+                NotImplementedError):
             return None
-        polys.append(q)
-    try:
-        cands = _numeric_real_solutions(polys, syms)
-    except (sp.PolynomialError, sp.polys.polyerrors.ComputationFailed, ValueError, TypeError,
-            NotImplementedError):
-        return None
-    if cands is None:
-        return None
+        if found is None:
+            return None
+        cands += found
     known = []
     for sol in sols:
         try:
@@ -408,6 +452,8 @@ def solve_store(rep):
         roots = list(dict.fromkeys(_normalize(rep, sym, sp.nsimplify(r) if r.is_Float else sp.simplify(r))
                                    for r in sols))
         roots = [r for r in roots if _admissible(rep, sym, r)]
+        if not roots and not sols and _vanishes_identically(e, sym):
+            continue          # an identity SymPy cannot simplify, not a contradiction
         if not roots:
             return changed, f"no admissible root for {sym} in {c.expr} ({c.source})"
         if len(roots) == 1:
@@ -450,7 +496,7 @@ def solve_store(rep):
             if all(_admissible(rep, k, v) for k, v in s.items()) and not _violates(rep, s, sp.Dummy()):
                 good.append(s)            # joint check: a = -5, b = 4 passes each alone but breaks a > b
         if len(good) > 1 and _indistinguishable(rep, good):
-            good = good[:1]
+            changed |= _store_readout(rep, good[0])   # no root is chosen for the unknowns
         if len(good) == 1:
             for k, v in good[0].items():
                 rep.values[k] = sp.simplify(v)
@@ -510,6 +556,21 @@ def _goal_readouts(rep, solution):
             return None
         out.append(e)
     return out
+
+
+def _store_readout(rep, solution):
+    """Record the goal as read under ``solution`` (one of several the goal cannot tell
+    apart), part by part; the unknowns themselves stay unassigned."""
+    if rep.goal_readout is not None:
+        return False
+    read = _goal_readouts(rep, solution)
+    if read is None:
+        return False
+    for g, v in zip(rep.goal.parts or [rep.goal], read):
+        if g.kind == "value" and not goal_value_admissible(rep, v):
+            return False
+    rep.goal_readout = tuple(read)
+    return True
 
 
 def _indistinguishable(rep, solutions):
@@ -862,10 +923,18 @@ def goal_value_admissible(rep, val):
     g = goal.expr if goal is not None else None
     if isinstance(g, sp.Symbol) and getattr(val, "is_number", False):
         aliases = [g] + [q for q, v in rep.values.items() if v == g]   # e.g. area[T] = S, goal S
+        positive, negative = val.is_positive, val.is_negative
+        if positive is None or negative is None:      # e.g. 3·tan(acos(11/14)/2) = 3√3/5
+            try:
+                z = complex(sp.N(val, 30))
+            except (TypeError, ValueError):
+                z = None
+            if z is not None and abs(z.imag) < 1e-12 and abs(z.real) > 1e-12:
+                positive, negative = z.real > 0, z.real < 0
         for q in aliases:
-            if q.is_positive and not val.is_positive:
+            if q.is_positive and not positive:
                 return False
-            if q.is_nonnegative and val.is_negative:
+            if q.is_nonnegative and negative:
                 return False
             if q in rep.qinfo and not _admissible(rep, q, val):
                 return False

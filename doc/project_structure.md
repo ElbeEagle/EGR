@@ -14,13 +14,14 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | P2-C 三角形度量、面积与圆族 | 已实现并测试：11 个 TP（47、49、56、57、58、30、31、32、68、75、76） | [03_P2面积与圆族计划](../docs/核心开发/03_P2面积与圆族计划.md) |
 | 轨迹数据集 | 已实现并测试：按实例回放与最小化、导出／汇总／版本比较（`eval/trajectories.py`），产出 `data/trajectories/v3_<提交号>.jsonl` | [04_轨迹数据集计划](../docs/核心开发/04_轨迹数据集计划.md) |
 | P2-D 切线与齐次化族 | 已实现并测试：4 个 TP（77、38、39、37）；切点认定、由形状量确定的坐标、连通小方程组、截距、绝对值分情况、解表完整性检查；已导出比较 | [05_P2切线与齐次化计划](../docs/核心开发/05_P2切线与齐次化计划.md) |
+| 闭包边界审计 | 已实现并测试：闭包规则分为纯代数与表示恒等式两类，没有规则移出；无法区分的解组只写目标读数、不选根；解表完整性检查扩展到绝对值和多个根号；已导出比较 | [06_闭包边界审计](../docs/核心开发/06_闭包边界审计.md) |
 | P2 后续族 | 计划：其余 24 个 TP（14–16、18–20、22–28、36、48、60、63、64、69–71、73、74、79） | — |
 | P3 模式预测器 | 计划：35 个抽象描述子、方向估计器、模式排序器、软融合 | — |
 | P4 自主求解与评测 | 计划：自主求解循环、dev／test 评测 | — |
 
 **接入状态**：56 个 TP 已接入**离线**回放与有界搜索（标注引导、轨迹构建与诊断）。尚无自主求解循环，正式求解（不读答案与标注）未接入。
 
-**当前指标**（v3，标注引导搜索，深度 7、≤300 个新状态、单题预算 20 s）：P2-D 后的轨迹导出 `v3_6473ed7-dirty`（2026-12-27）答对 1719 题，首版范围 4170 题覆盖 41.2%，精确率 99.5%（8 道错题：6 道历史真错题，717／4056 为形式化笔误，已记入勘误表）；最小化后平均 3.60 步。相对第一版 `v3_3e4f6b4-dirty`（1593 题）新增 134 题，丢失 8 题（6 题为时间波动，2 题即 717／4056）。分族：切线与齐次化族 307 题答对 70（基线 44）；交点族 532 题答对 239、共线与点差族 567 题答对 214、三角形度量面积与圆族 946 题答对 298（各族的 P2-A–C 探针）。
+**当前指标**（v3，标注引导搜索，深度 7、≤300 个新状态、单题预算 20 s）：闭包边界审计后的轨迹导出 `v3_5956f9c-dirty`（2026-12-27）答对 1718 题，首版范围 4170 题覆盖 41.2%，精确率 99.5%（8 道错题不变）；最小化后平均 3.60 步，0 步轨迹（只用闭包）10 题。相对 `v3_6473ed7-dirty`（1719 题）新增 4 题，丢失 5 题（2 题为时间波动；181、1564、2256 原来靠静默选根答对，现在完整性检查发现了漏掉的对称解）。P2-D：切线与齐次化族 307 题答对 70（基线 44）；交点族 532 题答对 239、共线与点差族 567 题答对 214、三角形度量面积与圆族 946 题答对 298（各族的 P2-A–C 探针）。
 
 ## 代码导航（src/conic_solver）
 
@@ -48,7 +49,7 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | `patterns/tp_tangent.py` | TP 37（椭圆参数化）、38／39（椭圆、抛物线在切点处的切线与切点弦；切点未知时建匿名切点） |
 | `patterns/registry.py` | 注册表：按 `model/conic_model_ids.json` 核对 ID 与名称 |
 | `engine/applicator.py` | Procedure 3：枚举绑定→副本上执行→记录更新→闭包→提交，返回各实例状态 |
-| `engine/closure.py` | 符号闭包（粘合操作，不计为选择步）：点代入（含曲线–曲线交点、由形状量确定的坐标、`not_on` 的 ≠ 条件）、参数定义回代、坐标的形状量回代、直线 k·t = 1 与截距、焦距 |F₁F₂| = 2c、对称约化、约束求解（单变量、小方程组与连通小方程组、析取；含 |u| 时分情况；解表不完整时不赋值；求解结果进程内记忆）、候选根核对（含整组解的不等式检查）、目标表达式求值 |
+| `engine/closure.py` | 符号闭包（不计为选择步；规则只含纯代数粘合与表示恒等式，见 06）：点代入（含曲线–曲线交点、由形状量确定的坐标、`not_on` 的 ≠ 条件）、参数定义回代、坐标的形状量回代、直线 k·t = 1 与截距、焦距 |F₁F₂| = 2c、对称约化、约束求解（单变量、小方程组与连通小方程组、析取；含 |u| 时分情况；解表不完整时不赋值，含绝对值与多个根号也检查；无法区分的解组只写目标读数；恒等式不报冲突；求解结果进程内记忆）、候选根核对（含整组解的不等式检查）、目标表达式求值 |
 | `engine/extract.py` | 答案就绪检查与抽取（只读取和规范化）；遗漏情形、含参数答案与候选集合的读出规则 |
 | `engine/replay.py` | 指定序列回放、按实例精确回放（`replay_steps`）；有界搜索（标注贪心→饱和→BFS）与按实例最小化；CLI |
 | `eval/data.py` | 数据加载（v3 与官方划分）、勘误表 |
@@ -56,7 +57,7 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | `eval/coverage.py` | 解析与语义解释覆盖率 CLI |
 | `eval/trajectories.py` | 经验证轨迹数据集：并行导出（冻结代码快照）、记录构建与弱标注差异、汇总、版本比较 CLI |
 
-测试：`python3 -m pytest tests/conic_solver -q`（`test_core_pilot.py` P1、`test_intersection_family.py` P2-A、`test_collinear_point_difference.py` P2-B、`test_area_circle.py` P2-C、`test_tangent_homogenize.py` P2-D、`test_trajectories.py` 轨迹数据集）。覆盖率：`python3 -m src.conic_solver.eval.coverage`。单题回放：`python3 -m src.conic_solver.engine.replay --id <id> [--tps ...]`（官方划分）。
+测试：`python3 -m pytest tests/conic_solver -q`（`test_core_pilot.py` P1、`test_intersection_family.py` P2-A、`test_collinear_point_difference.py` P2-B、`test_area_circle.py` P2-C、`test_tangent_homogenize.py` P2-D、`test_closure_boundary.py` 闭包边界、`test_trajectories.py` 轨迹数据集）。覆盖率：`python3 -m src.conic_solver.eval.coverage`。单题回放：`python3 -m src.conic_solver.engine.replay --id <id> [--tps ...]`（官方划分）。
 
 ## 数据与设计依据
 

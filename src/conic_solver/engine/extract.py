@@ -86,12 +86,26 @@ def _value(rep, expr, final):
         return ("value", v)
     if rep.goal is not None and expr is rep.goal.expr and rep.goal_value is not None:
         return ("value", rep.goal_value)            # read by the closure's goal evaluation
+    read = _readout(rep, expr=expr)
+    if read is not None:
+        return ("value", read)                      # same under every solution of a subsystem
     same = _same_over_candidates(rep, expr)
     if same is not None:
         return ("value", same)
     e = rep.evaluate(expr)
     if final and isinstance(e, sp.Symbol) and e in rep.candidates:
         return ("set", tuple(("value", r) for r in rep.candidates[e]))
+    return None
+
+
+def _readout(rep, expr=None, target=None):
+    """The closure's read-out of one goal part (``Representation.goal_readout``), if any."""
+    if rep.goal_readout is None or rep.goal is None:
+        return None
+    for g, read in zip(rep.goal.parts or [rep.goal], rep.goal_readout):
+        if (expr is not None and g.expr is expr) or (target is not None and g.expr is None
+                                                     and g.target is not None and rep.find(g.target) == rep.find(target)):
+            return read
     return None
 
 
@@ -102,6 +116,11 @@ def _equation(rep, oid):
     eq = _ready(rep, _without_content(rep, obj.attrs["equation"]), allow_xy=True)
     if eq is not None:
         return ("equation", sp.expand(eq))
+    read = _readout(rep, target=oid)
+    if read is not None:
+        eq = _ready(rep, _without_content(rep, read), allow_xy=True)
+        if eq is not None:
+            return ("equation", sp.expand(eq))
     return None
 
 

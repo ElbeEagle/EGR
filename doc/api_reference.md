@@ -47,13 +47,13 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 | `relations` | `Relation(kind, args, source, data)`；当前 kind：`on`、`tangent`、`parallel`、`perpendicular`、`intersect`、`distinct`、`overlap`、`same_set`、`chord`、`diameter`、`not_*` 等。`tangent` 的 `data`：`point`（切点或候选切点）、`point_status`（`stated`：`TangentPoint` 给出或已知在曲线上；`unverified`：`TangentOfPoint(P, G)` 的 P，使用时由 `common.tangent_point` 判定）、`via`（`TangentOfPoint` 中直线所过的点） |
 | `values` / `candidates` | 已确定值；多个可行根（不选根） |
 | `assumptions` | `(text, source)`；含 `MISSED_CASE` 的条目表示已证明遗漏了一个解 |
-| `goal` / `goal_value` | 目标；闭包目标求值的结果 |
+| `goal` / `goal_value` / `goal_readout` | 目标；闭包目标求值的结果；几组解在目标上无法区分时，按目标各部分记录的读数（值或方程，未知量不赋值） |
 | `applied` | 已执行实例键与闭包内部标记（去重用） |
 | `opaque` | 未能解释的事实 `(source, text, reason)` |
 
 常用方法：`find`／`get`（别名解析）、`quantity(obj, attr)`（取或建量符号；`a b c p r e len dist area perimeter` 带正号假设，`len`、`dist` 非负）、`has_quantity`、`param`、`evaluate(expr)`（代入已知值）、`is_determined`、`unknown_symbols`、`add_eq`／`add_rel`／`add_or`、`add_relation`／`relations_of(kind, *args)`、`equation_of`、`equations()`／`inequalities()`、`copy()`、`summary()`。
 
-**表示语义（R₀ 中直接成立，不计为 TP）**：向量等式按分量展开；直径的中点是圆心、长度为 2r；周长是三边长之和；单独出现的轴线段（如 `MinorAxis(G)`）作为数值时表示其长度；`IsChordOf(LineSegmentOf(A,B), G)` 建 `LineOf(A,B)` 与交点集合；无端点的已声明线段作弦时补匿名端点；`LineOf(P,Q)` 与过两已知不同点的直线合并；中点在弦所在直线上；`Intersection` 成员在两条曲线上。切线（`resolve_tangents`，P2-D D4）：`TangentPoint(l, G) = E` 给出切点；`TangentOfPoint(P, G)` 只记 P 为候选切点，P 已知在 G 上时认定为切点；值为两条直线的集合时 P 是外点，每条成员线记 `on(P, l_i)` 与 `tangent(l_i, G)`；单条的 `OneOf(TangentOfPoint(..))` 就是该直线。
+**表示语义（R₀ 中直接成立，不计为 TP；都是只定义量或对象含义的表示恒等式，见 06 闭包边界审计）**：向量等式按分量展开；直径的中点是圆心、长度为 2r；周长是三边长之和；单独出现的轴线段（如 `MinorAxis(G)`）作为数值时表示其长度；`IsChordOf(LineSegmentOf(A,B), G)` 建 `LineOf(A,B)` 与交点集合；无端点的已声明线段作弦时补匿名端点；`LineOf(P,Q)` 与过两已知不同点的直线合并；中点在弦所在直线上；`Intersection` 成员在两条曲线上。切线（`resolve_tangents`，P2-D D4）：`TangentPoint(l, G) = E` 给出切点；`TangentOfPoint(P, G)` 只记 P 为候选切点，P 已知在 G 上时认定为切点；值为两条直线的集合时 P 是外点，每条成员线记 `on(P, l_i)` 与 `tangent(l_i, G)`；单条的 `OneOf(TangentOfPoint(..))` 就是该直线。其中“判别不了时自由点按切点处理”是表示约定，会记录假设，不完全满足“永不出错”。
 
 ## 4. 变换模式（`patterns`）
 
@@ -84,13 +84,24 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 | `binding_key(pattern_id, mode, binding)` | 实例键；重复实例为 no_op |
 | `close(rep, max_rounds=10)`（`engine.closure`） | 闭包到不动点，返回 None 或冲突原因 |
 
-闭包各步（都是粘合操作，不使用参数关系或定理）：`link_line_quantities`（k·t = 1）、`link_intercepts`（有方程的直线的截距：x = 0（y = 0）处的 y（x），首项系数确定非零时）、`link_focal_distance`（有心曲线两焦点间 |F₁F₂| = 2c）、`bind_parameters`（参数定义回代）、`bind_shape_coordinates`（对某个坐标量是一次、其余符号都是题目参数或曲线形状量 a、b、c、p、r 的方程给出该坐标，如 x[F₁] = −c[G]）、`substitute_points`（点代入：直线总是代入；曲线要求有已知坐标、由形状量确定的坐标，或该点同在两条非直线曲线上；`not_on` 直线时记录 ≠ 条件）、`reduce_equations` / `reduce_symmetric`（经已记录的韦达关系做对称约化）、`solve_store`（单变量、≤4 未知量的小方程组：每个方程自身的未知量集合，以及共享未知量、合计 ≤4 个未知量的连通方程组；多根保留为候选；根对坐标不单独求解）、`solve_disjunctions`（单未知量析取）、`evaluate_goal`（目标经单个方程，或只差一个自由度的小方程组求值；要求所有可行解给出同一值，排除复数解、违反不等式和使不同点重合的解）。每次求解与对称约化都有时间上限（`time_limit`）；`_solve` 按（方程组, 未知量）在进程内记忆结果和超时，闭包每步重跑时不再为同一个超时方程重复付出时限（TP 37 引入 θ 后的三角方程）。SymPy 对含 |u| 的方程组报错或返回空解时，按每个 |u| 取 ±u 分情况求解，只保留 u 的符号与所取情况一致的解（至多 3 个绝对值）；某一情况退化为恒等式或解族、或 u 的符号无法判定时放弃（不得只取另一情况的解）。小方程组的解除逐个变量检查外，还要整体满足已知不等式、不使点集中的不同点重合（7131 中 a = −5、b = 4 逐个通过但违反 a > b）；点集成员先按 `find` 去重，别名不算另一个点。赋值前还检查 SymPy 的解表是否完整（`missed_real_solution`）：`sp.solve` 会丢掉不能用根式表示的根（717 中只返回 t = −8，七次因式的实根 ≈ 11.24 被丢掉），因此把方程（至多平方掉一个根号、去分母）化为多项式组，在 lex Gröbner 基上逐变量回代求数值实解，并用原方程验证；发现可行而未列出的解时，该方程组不赋值；Gröbner 基不是零维、数值求根不收敛或超时时视为无法判定，照常赋值。候选根检查包括符号假设、已知不等式（经线性别名）以及角量 (0, π]、倾斜角 [0, π) 的范围；倾斜角与角的根先按周期归入范围（`_normalize`），不直接排除。约束库中同时出现 e = 0 与 e ≠ 0 时报冲突。小方程组的解中只要有一族含自由未知量，整组不赋值（孤立解不是全部解）。
+闭包规则按 06 闭包边界审计的判据（与圆锥曲线知识无关、无分支、无选择、永不出错）分两类，用定理联系不同量的关系（c² = a² − b²、e = c/a、焦半径公式等）一律由 TP 给出，不进闭包。
+
+- **表示恒等式**（只定义某个量符号的含义）：`link_line_quantities`（k·t = 1）、`link_intercepts`（有方程的直线的截距：x = 0（y = 0）处的 y（x），首项系数确定非零时）、`link_focal_distance`（有心曲线两焦点间 |F₁F₂| = 2c，与 R₀ 中 `FocalLength` 表示 2c 一致）。
+- **纯代数粘合**：`bind_parameters`（参数定义回代）、`bind_shape_coordinates`（对某个坐标量是一次、其余符号都是题目参数或曲线形状量 a、b、c、p、r 的方程给出该坐标，如 x[F₁] = −c[G]）、`substitute_points`（点代入：直线总是代入；曲线要求有已知坐标、由形状量确定的坐标，或该点同在两条非直线曲线上；`not_on` 直线时记录 ≠ 条件）、`reduce_equations` / `reduce_symmetric`（经已记录的韦达关系做对称约化）、`solve_store`、`solve_disjunctions`（单未知量析取）、`evaluate_goal`（目标经单个方程，或只差一个自由度的小方程组求值；要求所有可行解给出同一值，排除复数解、违反不等式和使不同点重合的解）。
+
+`solve_store` 求解单变量方程和 ≤4 未知量的小方程组：每个方程自身的未知量集合，以及共享未知量、合计 ≤4 个未知量的连通方程组；根对坐标不单独求解。约定如下：
+- **不选根**：单变量多根保留为候选。小方程组有多组可行解时，只给各组一致的未知量赋值；目标在每组解下读数相同时（如 a = ±3 而目标只用到 a²），把读数记入 `goal_readout`，未知量本身不赋值。
+- **可行性**：候选根检查符号假设、已知不等式（经线性别名）以及角量 (0, π]、倾斜角 [0, π) 的范围；倾斜角与角的根先按周期归入范围（`_normalize`），不直接排除。小方程组的解除逐个变量检查外，还要整体满足已知不等式、不使点集中的不同点重合（7131 中 a = −5、b = 4 逐个通过但违反 a > b）；点集成员先按 `find` 去重，别名不算另一个点。只要有一族解含自由未知量，整组不赋值（孤立解不是全部解）。
+- **冲突**：单变量方程没有可行根时报冲突；SymPy 返回空解但方程在若干实数点上数值为 0 时（`_vanishes_identically`，如 θ 未定时的 |PF₁| + |PF₂| − 2a），视为不能化简的恒等式，不报冲突。约束库中同时出现 e = 0 与 e ≠ 0 时报冲突。
+- **绝对值**：SymPy 对含 |u| 的方程组报错或返回空解时，按每个 |u| 取 ±u 分情况求解，只保留 u 的符号与所取情况一致的解（至多 3 个绝对值）；某一情况退化为恒等式或解族、或 u 的符号无法判定时放弃（不得只取另一情况的解）。
+- **解表完整性**（`missed_real_solution`）：`sp.solve` 会丢掉不能用根式表示的根（717 中只返回 t = −8，七次因式的实根 ≈ 11.24 被丢掉），也会漏掉过焦点直线与椭圆的另一个交点（2256）。因此赋值前把方程组化为多项式组：含 |u| 时按 ±u 分情况（至多 3 个），去分母，至多 3 个不同的根号逐个平方掉（`_rationalized`）。然后在 lex Gröbner 基上逐变量回代求数值实解，并用原方程验证。发现可行而未列出的解时，该方程组不赋值。含三角函数、Gröbner 基不是零维、数值求根不收敛或超时时视为无法判定，照常赋值（06 中统计了触发频率）。
+- **时限**：每次求解与对称约化都有时间上限（`time_limit`）；`_solve` 按（方程组, 未知量）在进程内记忆结果和超时，闭包每步重跑时不再为同一个超时方程重复付出时限（TP 37 引入 θ 后的三角方程）。
 
 ## 6. 抽取与比较（`engine.extract`、`eval`）
 
 | 接口 | 说明 |
 | --- | --- |
-| `extract(rep, goal=None, final=False, allow_params=None)` | 只读取和规范化（目标若是带符号假设的量或其别名，如面积、长度，非正的读数不接受；相同的候选方程合并为一个；值目标先约去公因子，如 c = k·a 时的 (a + c)/(a − c)；方程目标先除去 x、y 系数中确定非零的公共因子，如 a·(√3x/3 − y)）：值、方程、坐标、集合、多目标。`final` 允许候选集合读出；含题目参数的答案只在 `allow_params`（默认同 `final`）时接受，`replay` 接受、`search` 一律不接受；有遗漏情形时返回 None |
+| `extract(rep, goal=None, final=False, allow_params=None)` | 只读取和规范化（目标若是带符号假设的量或其别名，如面积、长度，非正的读数不接受，SymPy 判定不了符号的闭式数值按数值定号；相同的候选方程合并为一个；值目标先约去公因子，如 c = k·a 时的 (a + c)/(a − c)；闭包记下的 `goal_readout` 按目标部分读取；方程目标先除去 x、y 系数中确定非零的公共因子，如 a·(√3x/3 − y)）：值、方程、坐标、集合、多目标。`final` 允许候选集合读出；含题目参数的答案只在 `allow_params`（默认同 `final`）时接受，`replay` 接受、`search` 一律不接受；有遗漏情形时返回 None |
 | `free_parameters(rep)`、`missed_cases(rep)` | 可出现在答案中的自由参数；遗漏情形列表 |
 | `parse_answer(text)`、`equivalent(pred, gold)`、`matches(pred, gold_text)`（`eval.answers`） | 规范答案：`("value", v)`、`("equation", expr)`、`("point", (x, y))`、`("set", (...))`、`("interval", Set)`、`("multi", (...))`。值经化简与数值检验，方程按系数成比例，集合无序，`pm` 展开为集合，`arccos15/17` 这类无括号写法按函数处理 |
 | `load_split(split)`、`load_v3()`、`load_all()`（`eval.data`） | 官方划分（`id` 为 1 起下标）与 v3 记录（含弱标注 `models`） |
