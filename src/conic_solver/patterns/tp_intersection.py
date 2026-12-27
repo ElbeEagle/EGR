@@ -14,7 +14,7 @@ import sympy as sp
 from ..representation.model import X, Y
 from .base import MISSED_CASE, Mode, NewObject, Pattern, Rejection, Update, inapplicable, undetermined
 from .common import (CONIC_TYPES, curve_equation, eliminate, elimination, goal_presupposes_slope, holds,
-                     intersection_sets, line_curve_links, real_root_count, through_points)
+                     intersection_sets, line_curve_links, real_root_count, tangent_point, through_points, PENDING)
 
 
 def _pair_for(rep, line, curve):
@@ -316,9 +316,13 @@ def tangent():
             u.equations.append(d)
             u.note = f"tangent: Δ = {d} = 0"
             for r in rep.relations_of("tangent", line, curve):
-                point = r.data.get("point")
-                if point and rep.get(point) and rep.get(point).type == "Point":
+                point, assumption = tangent_point(rep, r)
+                if point == PENDING:
+                    raise undetermined("tangent point not settled yet")
+                if point is not None:
                     u.equations.append(2 * A * rep.quantity(point, at["var"]) + B)
+                    if assumption:
+                        u.assumptions.append(assumption)
         else:
             u.disjunctions.append([[sp.Ne(A, 0), sp.Eq(d, 0)], [sp.Eq(A, 0), sp.Ne(B, 0)]])
             u.note = "one common point: (A≠0, Δ=0) or (A=0, B≠0)"

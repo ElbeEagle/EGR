@@ -154,6 +154,8 @@ class Builder:
         if term.op == "OneOf":
             group = self.object_of(term.args[0], source)
             gobj = rep.get(group)
+            if not gobj.type.endswith("Set") and (gobj.attrs.get("role") or ("",))[0] == "TangentOfPoint":
+                return group          # one tangent line written as OneOf(...) is that line
             member_type = gobj.attrs.get("member_type", "Point")
             mid = rep.fresh(f"OneOf({group})")
             rep.add_object(mid, member_type, term=f"OneOf({group})", source=source)
@@ -198,13 +200,19 @@ class Builder:
             for a in args:
                 rep.add_relation("on", (a, key), source)
         if term.op == "TangentOfPoint" and len(args) == 2:
+            # "the tangent at P" or "a tangent through P": P is only a candidate tangent
+            # point until resolve_tangents() / the patterns settle it (D4 of P2-D)
             rep.add_relation("on", (args[0], key), source)
-            rep.add_relation("tangent", (key, args[1]), source, point=args[0])
+            rel = rep.add_relation("tangent", (key, args[1]), source)
+            rel.data.setdefault("via", args[0])
+            if "point" not in rel.data:
+                rel.data.update(point=args[0], point_status="unverified")
         if term.op == "TangentPoint" and len(args) == 2:
             line, curve = args
             rep.add_relation("on", (key, line), source)
             rep.add_relation("on", (key, curve), source)
-            rep.add_relation("tangent", (line, curve), source, point=key)
+            rel = rep.add_relation("tangent", (line, curve), source)
+            rel.data.update(point=key, point_status="stated")
         return key
 
     def intersection_pair(self, line_term, curve_term, source):
@@ -694,6 +702,35 @@ class Builder:
         if op == "IsDiameter" and len(objs) == 2:
             self.diameter(objs[0], objs[1], source)
 
+    def resolve_tangents(self):
+        """Settle the tangent point of ``TangentOfPoint(P, G)`` where R_0 decides it (D4 of P2-D).
+
+        Two tangents from P (a set of lines): P lies outside G; each member line is
+        tangent to G and passes through P, with its own named tangent point if any.
+        One tangent with P stated on G: P is the tangent point.  Otherwise the point
+        stays a candidate, checked against coordinates when a pattern uses it
+        (``common.tangent_point``).
+        """
+        rep = self.rep
+        for rel in list(rep.relations_of("tangent")):
+            via = rel.data.get("via")
+            if via is None:
+                continue
+            line, curve = (rep.find(a) for a in rel.args[:2])
+            lobj = rep.get(line)
+            if lobj is None:
+                continue
+            if lobj.type.endswith("Set"):
+                if rel.data.get("point_status") == "unverified":
+                    rel.data.pop("point", None)
+                    rel.data.pop("point_status", None)
+                for m in lobj.members:
+                    m = rep.find(m)
+                    rep.add_relation("on", (via, m), rel.source)
+                    rep.add_relation("tangent", (m, curve), rel.source).data.setdefault("via", via)
+            elif rel.data.get("point_status") == "unverified" and rep.relations_of("on", rel.data["point"], curve):
+                rel.data["point_status"] = "stated"
+
     def diameter(self, seg, circle, source):
         """PQ is a diameter of H: by definition its midpoint is the centre and |PQ| = 2r."""
         rep = self.rep
@@ -730,4 +767,5 @@ def build(fact_expressions: str, query_expressions: str):
     rep.goal = parse_goal(b, parsed.queries)
     b.unify_two_point_lines()
     b.midpoints_on_lines()
+    b.resolve_tangents()
     return rep, parsed

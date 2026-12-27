@@ -130,7 +130,45 @@
       "corrected_answer": "1",
       "reason": "以 PF 为直径的圆心 ((x_P + 1)/2, y_P/2) 在 x + y = 2 上 ⇒ x_P + y_P = 3，与 y² = 4x 联立且 P 在第一象限得 P(1, 2)，|PF| = 2，r = 1。",
       "verified_by": "手算 + SymPy 独立核算 + Conic-Solver 搜索结果（P2-C 探针中发现）"
+    },
+    {
+      "id": 7348,
+      "split": "train",
+      "kind": "answer_error",
+      "original_answer": "{x=0,3*x+4*y+8=0}",
+      "corrected_answer": "{x=0,3*x-4*y+8=0}",
+      "reason": "y² = 6x，过 A(0,2) 的切线：切点 T(x_T, y_T) 处切线 y_T·y = 3(x + x_T) 过 A 得 2y_T = 3x_T，与 y_T² = 6x_T 联立得 T(0,0) 或 (8/3, 4)，切线为 x = 0 与 4y = 3x + 8，即 3x − 4y + 8 = 0。3x + 4y + 8 = 0 不过 A(0,2)；数据集 process 中也写作 3x − 4y + 8 = 0，答案为抄写错误。",
+      "verified_by": "手算 + 对照 process（P2-D 实现阶段发现）"
+    },
+    {
+      "id": 1857,
+      "split": "train",
+      "kind": "answer_error",
+      "original_answer": "{(x-3/2)^2+(y+sqrt(2)^2=9/4),((x-3/2)^2+(y^2-sqrt(2))^2=9/4)}",
+      "corrected_answer": "(x-5/2)^2+(y-2)^2=25/4",
+      "reason": "y² = 4x，F(1,0)，P(y₀²/4, y₀)。以 PF 为直径的圆过 I(0,2) ⇔ IP ⊥ IF：(y₀²/4)·1 + (y₀ − 2)(−2) = 0 ⇒ (y₀ − 4)² = 0 ⇒ P(4,4)，圆心 (5/2, 2)，半径 |PF|/2 = 5/2。参考答案 (x − 3/2)² + (y ± √2)² = 9/4 对应的是过点 (2,0) 的圆：数据集 process 中按 (2,0) 列式，与题干和形式化的 (0,2) 不一致。",
+      "verified_by": "手算 + SymPy 独立核算 + 对照 process（P2-D 导出比较中发现）"
+    },
+    {
+      "id": 717,
+      "split": "train",
+      "kind": "formalization_mismatch",
+      "original_answer": "12",
+      "corrected_answer": null,
+      "corrected_fact": "Coordinate(A) = (x1, y1)",
+      "reason": "原题文字笔误写作 A(x₁, x₂)，形式化照录为 Coordinate(A) = (x1, x2)，使 A 的纵坐标与 B 的横坐标同为 x2。按字面，A、B 在 y² = 8x 上且 AB 过焦点即得 y_A·y_B = −16、y2³ = −128，x1 + x2 = 2^(1/3) + 2·2^(2/3)，此时 |AB| = x1 + x2 + 4 ≈ 8.4，与 |AB| = 16 矛盾，题设无解；参考答案 12 对应 A(x₁, y₁)（process：|AB| = x₁ + x₂ + p）。",
+      "verified_by": "手算 + Conic-Solver 回放 [7, 44, 78]（未用 |AB| = 16）与 [7, 53, 78, 33]（得 12）（P2-D 导出比较中发现）"
+    },
+    {
+      "id": 4056,
+      "split": "train",
+      "kind": "formalization_mismatch",
+      "original_answer": "12",
+      "corrected_answer": null,
+      "corrected_fact": "Coordinate(A) = (x1, y1)",
+      "reason": "原题文字笔误写作 A(x₁, x₂)，形式化照录为 Coordinate(A) = (x1, x2)，使 A 的纵坐标与 B 的横坐标同为 x2。按字面，A、B 在 y² = 8x 上且 AB 过焦点即得 y_A·y_B = −16、y2³ = −128，x1 + x2 = 2^(1/3) + 2·2^(2/3)，此时 |AB| = x1 + x2 + 4 ≈ 8.4，与 |AB| = 16 矛盾，题设无解；参考答案 12 对应 A(x₁, y₁)（process：|AB| = x₁ + x₂ + p）。",
+      "verified_by": "手算 + Conic-Solver 回放 [7, 44, 78]（未用 |AB| = 16）与 [7, 53, 78, 33]（得 12）（P2-D 导出比较中发现）"
     }
   ],
-  "updated": "2026-12-25"
+  "updated": "2026-12-27"
 }

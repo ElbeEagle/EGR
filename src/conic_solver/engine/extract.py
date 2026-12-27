@@ -47,6 +47,9 @@ def _ready(rep, expr, allow_xy=False):
     unknown = getattr(e, "free_symbols", set()) - free_parameters(rep)
     if allow_xy:
         unknown -= {X, Y}
+    if unknown and hasattr(e, "free_symbols") and sp.count_ops(e) < 80:
+        e = sp.cancel(sp.together(e))      # normalisation: (a + c)/(a - c) with c = k*a
+        unknown = e.free_symbols - free_parameters(rep) - ({X, Y} if allow_xy else set())
     if unknown:
         return None
     return sp.simplify(e)
@@ -96,10 +99,28 @@ def _equation(rep, oid):
     obj = rep.get(oid)
     if obj is None or "equation" not in obj.attrs:
         return None
-    eq = _ready(rep, obj.attrs["equation"], allow_xy=True)
+    eq = _ready(rep, _without_content(rep, obj.attrs["equation"]), allow_xy=True)
     if eq is not None:
         return ("equation", sp.expand(eq))
     return None
+
+
+def _without_content(rep, eq):
+    """An equation divided by a common factor of its x, y coefficients that is known to
+    be nonzero (e.g. a*(sqrt(3)/3*x - y) = 0 with a > 0): normalisation only."""
+    e = rep.evaluate(eq)
+    try:
+        coeffs = [sp.factor(c) for c in sp.Poly(sp.expand(e), X, Y).coeffs()]
+    except (sp.PolynomialError, sp.GeneratorsNeeded):
+        return e
+    from ..patterns.common import sign_of
+    for sym in sorted(set().union(*(c.free_symbols for c in coeffs)), key=str):
+        if not (sym.is_positive or sym.is_negative or sign_of(sym, rep) in (1, -1)):
+            continue
+        k = sp.sympify(min(sp.sympify(c.as_powers_dict().get(sym, 0)) for c in coeffs))
+        if k.is_Integer and k > 0:
+            e = sp.expand(e / sym ** k)
+    return e
 
 
 def _equation_candidates(rep, oid):

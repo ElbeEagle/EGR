@@ -452,3 +452,53 @@ def direction(rep, oid):
     if rep.has_quantity(oid, "slope"):
         return sp.Integer(1), rep.quantity(oid, "slope")
     return None
+
+
+# ------------------------------------------------------------- tangency
+PENDING = "pending"      # tangent point not settled yet: a derived point whose coordinates are open
+
+
+def tangent_point(rep, rel):
+    """(tangent point, assumption text) of a ``tangent`` relation (D4 of P2-D).
+
+    A point named by ``TangentPoint`` or stated on the curve is the tangent point.
+    The candidate point of ``TangentOfPoint(P, G)`` is checked against its
+    coordinates when they are known: satisfying G makes it the tangent point,
+    violating G makes P an outside point (no tangent point is returned).  When
+    neither can be decided, a derived point (a focus, a vertex, ...) is ``PENDING``
+    until its coordinates are settled; a free point is taken as the tangent point and
+    the reading is returned as an assumption.
+    """
+    p = rel.data.get("point")
+    if not p or rep.get(p) is None or rep.get(p).type != "Point":
+        return None, None
+    p = rep.find(p)
+    line, curve = (rep.find(a) for a in rel.args[:2])
+    if rel.data.get("point_status", "stated") == "stated" or rep.relations_of("on", p, curve):
+        return p, None
+    eq = rep.equation_of(curve)
+    if eq is not None and (rep.has_quantity(p, "x") or rep.has_quantity(p, "y")):
+        xp, yp = coords(rep, p)
+        v = sp.simplify(rep.evaluate(sp.expand(eq.subs({X: xp, Y: yp}, simultaneous=True))))
+        if v == 0:
+            return p, None
+        if not (v.free_symbols - {X, Y}) or holds(sp.Ne(v, 0), rep) is True:
+            return None, None
+    if rep.get(p).attrs.get("role"):
+        return PENDING, None
+    return p, f"{p} is taken as the tangent point of {line} on {curve} (TangentOfPoint without PointOnCurve)"
+
+
+def tangencies(rep, line_types=("Line",)):
+    """(line, curve, relation) for tangency relations of a line with a curve, sets of
+    lines expanded to their named members."""
+    out = []
+    for r in rep.relations_of("tangent"):
+        a, b = (rep.find(t) for t in r.args[:2])
+        for line, curve in ((a, b), (b, a)):
+            lo, co = rep.get(line), rep.get(curve)
+            if lo is None or co is None or co.type == "Line" or co.type.endswith("Set"):
+                continue
+            if lo.type in line_types:
+                out.append((line, curve, r))
+    return out

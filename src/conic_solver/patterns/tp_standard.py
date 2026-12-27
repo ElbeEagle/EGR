@@ -83,6 +83,27 @@ def _attach_pair(rep, curve, group_op, axis, dist, update, minor=None):
             update.equations += [rep.quantity(p, u_attr) ** 2 - dist ** 2, rep.quantity(p, v_attr)]
 
 
+AXIS_ENDPOINTS = {"MajorAxis": "major", "RealAxis": "major", "MinorAxis": "minor", "ImageinaryAxis": "minor"}
+
+
+def _attach_axis_endpoints(rep, curve, axis, a, b, update):
+    """Endpoints of the major / real axis lie at ±a on the focal axis, those of the
+    minor / imaginary axis at ±b across it (``Endpoint(MajorAxis(G)) = {M, N}``)."""
+    from .common import find_by_role
+    u_attr, v_attr = ("x", "y") if axis == "x" else ("y", "x")
+    for op, which in AXIS_ENDPOINTS.items():
+        seg = single(rep, op, curve)
+        group = find_by_role(rep, "Endpoint", (seg,), ordered=True) if seg is not None else None
+        pts = members(rep, group) if group is not None else []
+        along, across, dist = (u_attr, v_attr, a) if which == "major" else (v_attr, u_attr, b)
+        if len(pts) == 2:
+            p1, p2 = pts
+            s1, s2 = rep.quantity(p1, along), rep.quantity(p2, along)
+            update.equations += [s1 + s2, s1 * s2 + dist ** 2, rep.quantity(p1, across), rep.quantity(p2, across)]
+        elif len(pts) == 1:
+            update.equations += [rep.quantity(pts[0], along) ** 2 - dist ** 2, rep.quantity(pts[0], across)]
+
+
 def _center(rep, curve, update):
     c = single(rep, "Center", curve)
     if c is not None:
@@ -130,6 +151,7 @@ def central(curve_type, axis):
         u.attrs.append((g, "frame", {"kind": curve_type, "axis": axis, "center": (0, 0)}))
         _attach_pair(rep, g, "Focus", axis, c, u)
         _attach_pair(rep, g, "Vertex", axis, a, u, minor=bq if curve_type == "Ellipse" else None)
+        _attach_axis_endpoints(rep, g, axis, a, bq, u)
         _center(rep, g, u)
         return u
     return Mode(f"read_{axis}", "A2G", bind, apply)

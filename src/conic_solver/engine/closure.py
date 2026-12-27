@@ -12,10 +12,12 @@ It never applies a theorem.  It only
 """
 from __future__ import annotations
 
+import itertools
 import signal
 from contextlib import contextmanager
 
 import sympy as sp
+from mpmath.libmp.libhyper import NoConvergence
 
 from ..representation.model import X, Y
 
@@ -143,9 +145,181 @@ def _propagate_linear(rep, trial, sym, rounds=3):
     return reach
 
 
+_SOLVED = {}                  # (equations, unknowns) -> solutions, or None for a timeout
+_SOLVED_MAX = 4096
+
+
 def _solve(expr, syms):
+    """``sp.solve`` with a time limit, memoised per process: a closure re-runs after
+    every step, and without the memo an equation that timed out (e.g. a trigonometric
+    one after TP 37) costs the full limit again at each of them."""
+    key = (tuple(expr) if isinstance(expr, (list, tuple)) else expr, tuple(syms))
+    if key in _SOLVED:
+        if _SOLVED[key] is None:
+            raise SolveTimeout()
+        return [dict(d) for d in _SOLVED[key]]
+    if len(_SOLVED) >= _SOLVED_MAX:
+        _SOLVED.clear()
+    try:
+        sols = _solve_uncached(expr, syms)
+    except SolveTimeout:
+        _SOLVED[key] = None
+        raise
+    _SOLVED[key] = [dict(d) for d in sols]
+    return sols
+
+
+def _solve_uncached(expr, syms):
     with time_limit(SOLVE_SECONDS):
-        return sp.solve(expr, syms, dict=True)
+        try:
+            sols = sp.solve(expr, syms, dict=True)
+        except (TypeError, NotImplementedError):
+            sols = _solve_abs_cases(expr, syms)
+            if sols is None:
+                raise
+            return sols
+        if not sols:                  # SymPy also misses real solutions of |u| systems, e.g.
+            split = _solve_abs_cases(expr, syms)   # sqrt(2)a/2 = 1/|b|, a^2 - b^2 = 1/b^2
+            if split:
+                return split
+        return sols
+
+
+def _solve_abs_cases(expr, syms, max_abs=3):
+    """Solve with each |u| replaced by +u or -u, keeping the solutions whose u has that sign.
+
+    SymPy refuses |u| over symbols of unknown sign ("solving Abs(a) when the argument
+    is not real or imaginary") or misses solutions; the sign cases are an exact split.
+    Returns None (undecided) when a case degenerates (an identity or a solution family:
+    p/2 + x - |p + 2x|/2 = 0 holds for every x >= -p/2, and the other case alone would
+    give x = -p/2) or a case solution leaves the sign of some u undecided.
+    """
+    exprs = list(expr) if isinstance(expr, (list, tuple)) else [expr]
+    absv = sorted(set().union(*(q.atoms(sp.Abs) for q in exprs)), key=str)
+    if not absv or len(absv) > max_abs:
+        return None
+    out = []
+    for signs in itertools.product((1, -1), repeat=len(absv)):
+        cases = {ab: s * ab.args[0] for ab, s in zip(absv, signs)}
+        system = [sp.expand(q.xreplace(cases)) for q in exprs]
+        if any(q == 0 for q in system):
+            return None
+        try:
+            case_sols = sp.solve(system, syms, dict=True)
+        except (TypeError, NotImplementedError):
+            return None
+        for sol in case_sols:
+            if set(sol) != set(syms) or any(v.free_symbols for v in sol.values()):
+                return None
+            ok = True
+            for ab, s in zip(absv, signs):
+                u = ab.args[0].xreplace(sol)
+                if u.free_symbols:
+                    return None
+                v = complex(sp.N(u, 30))
+                if abs(v.imag) > 1e-10 or s * v.real < -1e-12:
+                    ok = False
+                    break
+            if ok and sol not in out:
+                out.append(sol)
+    return out
+
+
+def _rationalized(e, syms):
+    """A polynomial numerator of e with at most one square root squared away, or None."""
+    e = sp.expand(e)
+    roots = [r for r in e.atoms(sp.Pow) if r.exp == sp.Rational(1, 2) and r.base.free_symbols]
+    if len(roots) > 1:
+        return None
+    if roots:
+        r = roots[0]
+        coeff = e.coeff(r)
+        rest = sp.expand(e - coeff * r)
+        if coeff.has(r) or rest.has(r):
+            return None
+        e = sp.expand(rest ** 2 - coeff ** 2 * r.base)
+    num = sp.numer(sp.together(e))
+    try:
+        sp.Poly(num, *syms)
+    except sp.PolynomialError:
+        return None
+    return num if num.free_symbols <= set(syms) else None
+
+
+def _numeric_real_solutions(polys, syms, tol=1e-7):
+    """Real solutions of a zero-dimensional polynomial system by back substitution in a
+    lex Gröbner basis (numerical roots), or None when that is not possible."""
+    basis = sp.groebner(polys, *syms, order="lex")
+    if basis.exprs == [1]:
+        return []
+    if not basis.is_zero_dimensional:
+        return None
+    partials = [{}]
+    for v in reversed(syms):
+        grown = []
+        for part in partials:
+            best = None
+            for g in basis.exprs:
+                if v not in g.free_symbols or not g.free_symbols <= set(part) | {v}:
+                    continue
+                q = sp.Poly(sp.expand(g.xreplace(part)), v)
+                if q.degree() > 0 and max(abs(complex(c)) for c in q.all_coeffs()) > tol \
+                        and (best is None or q.degree() < best.degree()):
+                    best = q
+            if best is None:
+                return None
+            try:
+                found = best.nroots(n=15, maxsteps=100)
+            except NoConvergence:
+                return None
+            for r in found:
+                z = complex(r)
+                if abs(z.imag) < tol:
+                    grown.append({**part, v: sp.Float(z.real, 15)})
+        partials = grown
+    return partials
+
+
+def missed_real_solution(exprs, syms, sols, admissible=None, tol=1e-6):
+    """Whether SymPy's solution list misses a real (and ``admissible``) solution of the system.
+
+    ``sp.solve`` drops roots it cannot write in radicals (717: |AB| = 16 with A, B on
+    y^2 = 8x leaves (t + 8)·(degree 7) = 0 and only t = -8 comes back, although the
+    septic has a real root near 11.24).  Returns True, False, or None when undecided.
+    """
+    polys = []
+    for e in exprs:
+        q = _rationalized(e, syms)
+        if q is None:
+            return None
+        polys.append(q)
+    try:
+        cands = _numeric_real_solutions(polys, syms)
+    except (sp.PolynomialError, sp.polys.polyerrors.ComputationFailed, ValueError, TypeError,
+            NotImplementedError):
+        return None
+    if cands is None:
+        return None
+    known = []
+    for sol in sols:
+        try:
+            known.append({k: complex(sp.N(v, 15)) for k, v in sol.items()})
+        except (TypeError, ValueError):
+            return None
+    for cand in cands:
+        try:
+            ok = all(abs(complex(sp.N(e.xreplace(cand), 15))) < tol for e in exprs)
+        except (TypeError, ValueError):
+            continue
+        if not ok:
+            continue                  # extraneous: from squaring or a cleared denominator
+        if any(all(abs(k[s] - complex(cand[s])) < tol * max(1.0, abs(k[s])) for s in syms) for k in known):
+            continue
+        if any((s.is_positive and cand[s] <= 0) or (s.is_nonnegative and cand[s] < -tol) for s in syms):
+            continue                  # SymPy already drops these by the symbol's assumptions
+        if admissible is None or admissible(cand):
+            return True
+    return False
 
 
 def _on_two_curves(rep, point):
@@ -189,7 +363,8 @@ def substitute_points(rep):
                                or _on_two_curves(rep, point)):
             continue
         xp, yp = rep.quantity(point, "x"), rep.quantity(point, "y")
-        if not linear and not (rep.is_determined(xp) or rep.is_determined(yp) or _on_two_curves(rep, point)):
+        if not linear and not (rep.is_determined(xp) or rep.is_determined(yp) or _on_two_curves(rep, point)
+                               or _shape_determined(rep, xp) or _shape_determined(rep, yp)):
             continue
         rep.applied.add(key)
         if rep.add_eq(sp.expand(eq.subs({X: xp, Y: yp}, simultaneous=True)), f"closure:substitute({point},{curve})"):
@@ -250,7 +425,7 @@ def solve_store(rep):
         if len(unknown) > 4 or unknown & paired:
             continue          # root-pair coordinates are only reduced symmetrically
         groups.append((e, unknown))
-    for e, unknown in groups:
+    for unknown in _subsystem_sets(groups):
         related = [(f, u) for f, u in groups if u <= unknown]
         if len(related) < len(unknown) or len(unknown) < 2:
             continue
@@ -261,11 +436,19 @@ def solve_store(rep):
             continue
         if any(set(s) != set(syms) or any(v.free_symbols for v in s.values()) for s in sols):
             continue          # a solution family with a free unknown: the isolated ones are not all
+        try:
+            with time_limit(SOLVE_SECONDS):
+                if missed_real_solution([f for f, _ in related], syms, sols, admissible=lambda c: all(
+                        _admissible(rep, k, v) for k, v in c.items())
+                        and not _violates(rep, c, sp.Dummy())):
+                    continue  # SymPy's list is incomplete: assigning from it would pick a root silently
+        except SolveTimeout:
+            pass
         good = []
         for s in sols:
             s = {k: _normalize(rep, k, v) for k, v in s.items()}
-            if all(_admissible(rep, k, v) for k, v in s.items()):
-                good.append(s)
+            if all(_admissible(rep, k, v) for k, v in s.items()) and not _violates(rep, s, sp.Dummy()):
+                good.append(s)            # joint check: a = -5, b = 4 passes each alone but breaks a > b
         if len(good) > 1 and _indistinguishable(rep, good):
             good = good[:1]
         if len(good) == 1:
@@ -281,6 +464,31 @@ def solve_store(rep):
             if changed:
                 return True, None
     return changed, None
+
+
+def _subsystem_sets(groups, max_unknowns=4):
+    """Unknown sets to try as small square systems: each equation's own unknowns,
+    then connected groups of equations (sharing unknowns) with at most
+    ``max_unknowns`` unknowns in all, e.g. x_A^2 = 4y_A, x_A x_M = 2y_A, y_N = -y_A,
+    |x_M y_N| = 1, where no single equation has all four."""
+    sets = []
+    for _, u in groups:
+        if u not in sets:
+            sets.append(u)
+    comps = []
+    for _, u in groups:
+        merged = set(u)
+        rest = []
+        for c in comps:
+            if c & merged:
+                merged |= c
+            else:
+                rest.append(c)
+        comps = rest + [merged]
+    for c in comps:
+        if len(c) <= max_unknowns and c not in sets:
+            sets.append(c)
+    return [frozenset(u) for u in sets]
 
 
 def _goal_readouts(rep, solution):
@@ -535,6 +743,28 @@ def link_line_quantities(rep):
     return changed
 
 
+def link_intercepts(rep):
+    """Representation identity: the intercept of a line with an equation on the y-axis
+    (x-axis) is its y (x) at x = 0 (y = 0), read once the equation exists.  Only
+    when that coefficient is established nonzero; nothing else is derived."""
+    from ..patterns.common import holds
+    changed = False
+    for (oid, attr), sym in list(rep.quantities.items()):
+        if attr not in ("intercept_x", "intercept_y") or ("intercept", oid, attr) in rep.applied:
+            continue
+        eq = rep.equation_of(oid)
+        if eq is None or not _is_linear(eq):
+            continue
+        poly = sp.Poly(sp.expand(rep.evaluate(eq)), X, Y)
+        a, b, c = poly.coeff_monomial(X), poly.coeff_monomial(Y), poly.coeff_monomial(1)
+        lead = b if attr == "intercept_y" else a
+        if holds(sp.Ne(lead, 0), rep) is not True:
+            continue
+        rep.applied.add(("intercept", oid, attr))
+        changed |= rep.add_eq(sp.expand(lead * sym + c), f"closure:{attr}[{oid}]")
+    return changed
+
+
 def bind_parameters(rep):
     """Back-substitution of parameter definitions (closure glue).
 
@@ -561,6 +791,65 @@ def bind_parameters(rep):
             continue
         val = sp.simplify(sp.solve(e, q)[0]) if sp.solve(e, q) else None
         if val is None or not _admissible(rep, q, val):
+            continue
+        rep.values[q] = val
+        changed = True
+    return changed
+
+
+SHAPE_ATTRS = ("a", "b", "c", "p", "r")
+SHAPE_TYPES = ("Ellipse", "Hyperbola", "Parabola", "Circle")
+
+
+def shape_symbols(rep):
+    """Problem parameters and the shape quantities a, b, c, p, r of curves."""
+    out = set(rep.params.values())
+    for (oid, attr), sym in rep.quantities.items():
+        obj = rep.get(oid)
+        if attr in SHAPE_ATTRS and obj is not None and obj.type in SHAPE_TYPES:
+            out.add(sym)
+    return out
+
+
+def _shape_determined(rep, q):
+    """The coordinate ``q`` is known up to curve shape quantities (e.g. x[F] = -c[G])."""
+    unknown = rep.unknown_symbols(q)
+    return bool(unknown) and q not in unknown and unknown <= shape_symbols(rep)
+
+
+def bind_shape_coordinates(rep):
+    """Coordinates fixed by shape quantities (closure glue, D3 of P2-D).
+
+    An equation linear in exactly one coordinate quantity whose other symbols are
+    all problem parameters or shape quantities a, b, c, p, r (``x[F1] + c[G]``)
+    gives that coordinate's value, so a point such as P with PF1 ⊥ x-axis can be
+    substituted into its curve.  Only coordinates are bound; no relation between
+    shape quantities is derived here.
+    """
+    shape = shape_symbols(rep)
+    changed = False
+    for c in rep.equations():
+        e = rep.evaluate(c.expr)
+        fs = getattr(e, "free_symbols", set())
+        if not fs or fs & {X, Y}:
+            continue
+        qs = [s for s in fs if s not in shape]
+        if len(qs) != 1 or qs[0] in rep.values or rep.qinfo.get(qs[0], (None, None))[1] not in ("x", "y"):
+            continue
+        q = qs[0]
+        rest = fs - {q}
+        if not rest or rest <= set(rep.params.values()):
+            continue                          # parameters only: bind_parameters' job
+        try:
+            if sp.degree(e, q) != 1:
+                continue
+        except sp.PolynomialError:
+            continue
+        sols = sp.solve(e, q)
+        if len(sols) != 1:
+            continue
+        val = sp.simplify(sols[0])
+        if not _admissible(rep, q, val):
             continue
         rep.values[q] = val
         changed = True
@@ -713,8 +1002,7 @@ def _violates(rep, solution, t):
         if not obj.type.endswith("Set") or len(obj.members) < 2:
             continue
         pts = []
-        for m in obj.members:
-            m = rep.find(m)
+        for m in dict.fromkeys(rep.find(m) for m in obj.members):   # F2 and its alias RightFocus(G)
             if rep.has_quantity(m, "x") and rep.has_quantity(m, "y"):
                 xy = tuple(sp.simplify(rep.evaluate(rep.quantity(m, k)).xreplace(solution)) for k in ("x", "y"))
                 pts.append(xy)
@@ -779,8 +1067,10 @@ def close(rep, max_rounds=10):
     """Run the closure to a fixpoint; returns None or a conflict reason."""
     for _ in range(max_rounds):
         changed = link_line_quantities(rep)
+        changed |= link_intercepts(rep)
         changed |= link_focal_distance(rep)
         changed |= bind_parameters(rep)
+        changed |= bind_shape_coordinates(rep)
         changed |= substitute_points(rep)
         changed |= reduce_equations(rep)
         solved, conflict = solve_store(rep)

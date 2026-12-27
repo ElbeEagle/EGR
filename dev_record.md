@@ -1205,3 +1205,14 @@ Value成功率: 93.0%  ← v1: 90.1%
 - `data/answer_errata.json` → 5819 的更正答案改用数据集写法 `arccos(1/3)`。`.gitignore` 忽略 `data/trajectories/`；AGENTS.md 增加“每批结束时导出并比较”。
 - **效果／验证**：第一版导出 5357 条记录，用时 67 分钟；solved 1593 题（1582 题按官方答案、11 题按勘误答案），首版覆盖 38.2%，精确率 99.4%。与 P2-C 探针相比新增 18 题、丢失 0 题。最小化后平均步数 5.60 → 3.52，与弱标注 TP 集合完全一致的只有 22.2%。`python3 -m pytest tests/conic_solver -q` 143 项通过。
 - **下一步／限制**：35 条最小化未完成；5819 下次导出计为 solved；下一族按 `missing_tps` 优先级做切线 37–39 与齐次化 77。
+
+
+## 2026-12-27｜P2-D：切线与齐次化族
+
+- **开发记录**：[docs/核心开发/05_P2切线与齐次化计划.md](docs/核心开发/05_P2切线与齐次化计划.md)
+- `src/conic_solver/patterns/tp_tangent.py`（新）→ TP 37（椭圆参数化）、38／39（`at_point`、`contact_chord`）。`tp_parameters.py` → TP 77（`eccentricity`、`ratio`，消元后对每个根做 b > 0、长度为正的可行性检查）。`registry.py` 加入 tp_tangent，共 56 个 TP。
+- `representation/builder.py`、`patterns/common.py` → `TangentOfPoint`／`TangentPoint` 的切点认定（`via`、`point_status`），切线集合展开到成员；TP 66、76 改为读取认定结果。`tp_standard.py` → TP 3–6 补轴端点。
+- `engine/closure.py` → 由形状量确定的坐标、截距、连通小方程组；含 |u| 的方程分情况求解；整组解的不等式检查、点集别名去重；解表完整性检查（`missed_real_solution`）；`_solve` 进程内记忆。`extract.py` → 约去公因子、方程系数的已知非零公因子。
+- `data/answer_errata.json` → 补入 7348、1857（参考答案错误）、717、4056（形式化笔误），共 17 条。
+- **效果／验证**：导出 `v3_6473ed7-dirty` 答对 1719 题（基线 1593），首版覆盖 41.2%，精确率 99.54%；本族 307 题答对 70（基线 44，目标 ≥ 62）。与基线比较：新增 134 题，丢失 8 题，其中 6 题单进程重跑答对，属于时间波动；新错 2 题（717、4056）。`python3 -m pytest tests/conic_solver -q` 177 项通过。
+- **下一步／限制**：717、4056 是形式化矛盾，读出答案前不核对全部已知量就发现不了，未达到“丢失 0、新错 0”；两条切线的答案需分情况读出；77 题集主要卡在 19／20、16、渐近线集合关系；超过 20 s 的答对题增到 134 道，下一批考虑按代价排序 TP。

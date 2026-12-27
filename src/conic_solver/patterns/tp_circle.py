@@ -13,6 +13,8 @@ import sympy as sp
 from ..representation.model import X, Y
 from .base import Mode, NewObject, Pattern, Rejection, Update, inapplicable
 from .common import coords, line_coefficients, line_members, single
+from .common import PENDING
+from .common import tangent_point as settled_tangent_point
 
 
 def _centre(rep, h, objs):
@@ -86,7 +88,7 @@ def _tangent_pairs(rep):
             if rep.get(h) is not None and rep.get(h).type == "Circle" and rep.get(other) is not None:
                 for line in line_members(rep, other):
                     if rep.get(line) is not None and rep.get(line).type == "Line":
-                        out.append((h, line, r.data.get("point")))
+                        out.append((h, line, r))
     return out
 
 
@@ -111,19 +113,25 @@ def line_tangent():
 def tangent_point():
     def bind(rep):
         out = []
-        for h, line, point in _tangent_pairs(rep):
-            if point and rep.get(point) is not None and single(rep, "Center", h) is not None \
-                    and rep.equation_of(line) is not None:
-                out.append({"circle": h, "line": line, "point": rep.find(point)})
+        for h, line, rel in _tangent_pairs(rep):
+            if line not in (rep.find(a) for a in rel.args[:2]):
+                continue              # a relation of a set of lines names no member's tangent point
+            point, _ = settled_tangent_point(rep, rel)
+            if point and point != PENDING and single(rep, "Center", h) is not None and rep.equation_of(line) is not None:
+                out.append({"circle": h, "line": line, "point": point})
         return out
 
     def apply(rep, b):
         h, line, m = b["circle"], b["line"], b["point"]
+        rels = [r for r in rep.relations_of("tangent") if {rep.find(a) for a in r.args[:2]} == {line, h}]
+        assumption = next((settled_tangent_point(rep, r)[1] for r in rels
+                           if settled_tangent_point(rep, r)[0] == m), None)
         A, B, _ = line_coefficients(rep.evaluate(rep.equation_of(line)))
         (xc, yc), (xm, ym) = coords(rep, single(rep, "Center", h)), coords(rep, m)
         r = rep.quantity(h, "r")
         return Update(equations=[sp.expand((xm - xc) * B - (ym - yc) * A),          # CM along the normal
                                  sp.expand((xm - xc) ** 2 + (ym - yc) ** 2 - r ** 2)],
+                      assumptions=[assumption] if assumption else [],
                       note="radius to the tangent point is perpendicular to the tangent, |CM| = r")
     return Mode("tangent_point", "A2G", bind, apply)
 

@@ -5,10 +5,10 @@ import json
 from pathlib import Path
 
 from . import (tp_chord, tp_circle, tp_collinear, tp_focal, tp_intersection, tp_lines, tp_metric, tp_parameters,
-               tp_point_difference, tp_standard, tp_triangle)
+               tp_point_difference, tp_standard, tp_tangent, tp_triangle)
 
 _MODULES = (tp_standard, tp_parameters, tp_lines, tp_focal, tp_metric, tp_intersection, tp_chord,
-            tp_point_difference, tp_collinear, tp_triangle, tp_circle)
+            tp_point_difference, tp_collinear, tp_triangle, tp_circle, tp_tangent)
 
 PATTERNS = {}
 for _m in _MODULES:
