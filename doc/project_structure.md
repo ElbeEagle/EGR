@@ -1,6 +1,6 @@
 # 当前实现地图（Conic-Solver 新核心）
 
-更新：2026-12-26。开发前先读本文、[AGENTS.md](../AGENTS.md) 和 [API 参考](api_reference.md)。本文只记录模块职责与接入状态；接口细节见 API 参考，每批经过见 `docs/核心开发/` 与 [dev_record.md](../dev_record.md)。旧流程的导航见 [project_structure_EGR.md](project_structure_EGR.md)。
+更新：2026-12-27。开发前先读本文、[AGENTS.md](../AGENTS.md) 和 [API 参考](api_reference.md)。本文只记录模块职责与接入状态；接口细节见 API 参考，每批经过见 `docs/核心开发/` 与 [dev_record.md](../dev_record.md)。旧流程的导航见 [project_structure_EGR.md](project_structure_EGR.md)。
 
 ## 目标与当前阶段
 
@@ -15,6 +15,7 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | 轨迹数据集 | 已实现并测试：按实例回放与最小化、导出／汇总／版本比较（`eval/trajectories.py`），产出 `data/trajectories/v3_<提交号>.jsonl` | [04_轨迹数据集计划](../docs/核心开发/04_轨迹数据集计划.md) |
 | P2-D 切线与齐次化族 | 已实现并测试：4 个 TP（77、38、39、37）；切点认定、由形状量确定的坐标、连通小方程组、截距、绝对值分情况、解表完整性检查；已导出比较 | [05_P2切线与齐次化计划](../docs/核心开发/05_P2切线与齐次化计划.md) |
 | 闭包边界审计 | 已实现并测试：闭包规则分为纯代数与表示恒等式两类，没有规则移出；无法区分的解组只写目标读数、不选根；解表完整性检查扩展到绝对值和多个根号；已导出比较 | [06_闭包边界审计](../docs/核心开发/06_闭包边界审计.md) |
+| 回放可复现性 | 已实现并测试：回放与搜索不随哈希种子变化（TP 62 长度比按字符串序定向）；墙钟求解时限造成的负载波动和 `bind` 修改状态的副作用（3036）只记录，没有修改；已导出比较 | [07_回放可复现性](../docs/核心开发/07_回放可复现性.md) |
 | P2 后续族 | 计划：其余 24 个 TP（14–16、18–20、22–28、36、48、60、63、64、69–71、73、74、79） | — |
 | P3 模式预测器 | 计划：35 个抽象描述子、方向估计器、模式排序器、软融合 | — |
 | P4 自主求解与评测 | 计划：自主求解循环、dev／test 评测 | — |
@@ -57,7 +58,7 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | `eval/coverage.py` | 解析与语义解释覆盖率 CLI |
 | `eval/trajectories.py` | 经验证轨迹数据集：并行导出（冻结代码快照）、记录构建与弱标注差异、汇总、版本比较 CLI |
 
-测试：`python3 -m pytest tests/conic_solver -q`（`test_core_pilot.py` P1、`test_intersection_family.py` P2-A、`test_collinear_point_difference.py` P2-B、`test_area_circle.py` P2-C、`test_tangent_homogenize.py` P2-D、`test_closure_boundary.py` 闭包边界、`test_trajectories.py` 轨迹数据集）。覆盖率：`python3 -m src.conic_solver.eval.coverage`。单题回放：`python3 -m src.conic_solver.engine.replay --id <id> [--tps ...]`（官方划分）。
+测试：`python3 -m pytest tests/conic_solver -q`（`test_core_pilot.py` P1、`test_intersection_family.py` P2-A、`test_collinear_point_difference.py` P2-B、`test_area_circle.py` P2-C、`test_tangent_homogenize.py` P2-D、`test_closure_boundary.py` 闭包边界、`test_trajectories.py` 轨迹数据集、`test_replay_determinism.py` 回放与搜索不随哈希种子变化）。覆盖率：`python3 -m src.conic_solver.eval.coverage`。单题回放：`python3 -m src.conic_solver.engine.replay --id <id> [--tps ...]`（官方划分）。
 
 ## 数据与设计依据
 

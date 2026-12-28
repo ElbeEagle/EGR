@@ -64,7 +64,8 @@ def three_points():
 # ------------------------------------------------------------------ length ratio
 def _segment_pair(rep, expr):
     """(P, R, Q, λ) for a constraint α·|PR| + β·|RQ| = 0 with λ = -β/α > 0."""
-    lens = [s for s in expr.free_symbols if s in rep.qinfo and rep.qinfo[s][1] == "len"]
+    # sorted: the orientation (P, Q, λ) or (Q, P, 1/λ) must not follow set order (hash seed)
+    lens = sorted((s for s in expr.free_symbols if s in rep.qinfo and rep.qinfo[s][1] == "len"), key=str)
     if len(lens) != 2:
         return None
     a, b = (expr.coeff(s) for s in lens)

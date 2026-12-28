@@ -14,7 +14,7 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 | `replay(facts, query, tps)`（`engine.replay`） | 形式化事实与查询字符串、TP ID 序列 → `Trace`。按顺序应用，每个 TP 取第一个可应用实例；答案就绪即停；最后用 `final=True` 读出。用于测试与诊断 |
 | `search(facts, query, tps=None, max_depth=6, max_nodes=200, prior=None, time_budget=None, minimize_result=True)`（同上） | → `Trace`。有界搜索：`prior`（弱标注）只调整顺序，先标注贪心，再饱和，再 BFS；`max_nodes` 计新状态数；`time_budget` 为秒。任一途径找到的解都按实例最小化（单独预算为搜索预算的一半，至少 5 s）。**离线**轨迹构建与诊断用，不是正式求解器 |
 | `initial(facts, query)`（同上） | → `(rep, conflict)`：构建 R₀ 并运行一次闭包 |
-| `replay_steps(facts, query, steps, allow_params=False)`（同上） | 按记录的实例（TP＋模式＋绑定）精确重放；任一步未应用则 `status = failed`、`failed_at` 为其下标。`steps` 可以是 `Attempt` 或 `{tp, mode, binding}` |
+| `replay_steps(facts, query, steps, allow_params=False)`（同上） | 按记录的实例（TP＋模式＋绑定）精确重放；任一步未应用则 `status = failed`、`failed_at` 为其下标。`steps` 可以是 `Attempt` 或 `{tp, mode, binding}`。绑定枚举与状态不随 `PYTHONHASHSEED` 变化；求解时限按墙钟时间计算，负载高时结果仍可能不同（见 07） |
 | `minimize(facts, query, trace, deadline=None)`（同上） | 按实例最小化：逐个删去实例，精确重放仍得到等价答案且无遗漏情形才保留；完成后 `trace.minimized = True`（删去任一步都到不了答案） |
 | `python3 -m src.conic_solver.engine.replay --id N [--split train] [--tps ...]` | CLI：单题回放（给 `--tps`）或无先验搜索，打印步骤与比对结果 |
 
@@ -118,7 +118,7 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 
 记录字段：`id`、`split`、`status`（solved / wrong / unresolved / unsupported_goal / conflict / timeout / crash / no_gold）、`weak_models`；solved 与 wrong 另有 `answer`、`reference`（official / errata，仅 solved）、`assumptions`、`trajectory`（每步 `t`、`tp`、`name`、`mode`、`direction`、`binding`、`note`）、`tps`、`minimized`、`steps_before_min`、`label_diff`（`added`、`unused_implemented`、`unused_unimplemented`、`order_changed`、`same_set`）；其余状态有 `missing_tps`（标注中未实现的 TP）；全部记录有 `search`（参数与耗时）、`code_version`（提交号与 `src/` 是否有未提交修改）。
 
-训练使用 `status = solved` 的记录：用 `replay_steps` 重放其 `trajectory` 得到状态序列 R₀…R_T，每一步的（TP，方向）即监督目标。
+训练使用 `status = solved` 的记录：用 `replay_steps` 重放其 `trajectory` 得到状态序列 R₀…R_T，每一步的（TP，方向）即监督目标。TP 62 `ratio` 的绑定按两段长度符号的字符串序定向：P 取自在前的线段。本规则晚于 `v3_5956f9c-dirty`，该版中 1776、5144、7319、7575、7710 的 TP 62 步采用另一定向，要重新导出后才能回放。
 
 ## 8. 状态与原则对照
 
