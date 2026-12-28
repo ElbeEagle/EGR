@@ -16,7 +16,7 @@
  \draw[ln] (g1\x)--node[above=0.4mm,font=\minf]{relation} (g2\x); \draw[bind] (g1\x)--(a1\x); \draw[bind] (g2\x)--(a2\x);}
 \node[alg,minimum size=4.3mm,fill=black] (new) at (169.5,23.25) {}; \draw[ln] (new)--(a2153);
 \tpstack{93.5}{19.5}{22}{23}{1.5}
-\foreach \y/\w in {38.2/Transformation,34.5/pattern} \node[font=\bfseries\subf] at (104.5,\y) {\w};
+\foreach \y/\w in {38.2/Transition,34.5/pattern} \node[font=\bfseries\subf] at (104.5,\y) {\w};
 \node[font=\fontsize{11}{13}\selectfont] at (104.5,26) {$P_t$};
 \draw[main] (118.5,32.5)--(153,32.5);
 % ---- predictor: proposes candidate patterns; inner labels use the small font ----
@@ -36,7 +36,7 @@
 \draw[main] (59,32.5)-|(61.5,64.25)--(69,64.25); \draw[main] (top.south)--(139.25,51.25)-|(106,45.5);
 % ---- pool and applicator: define and apply the pattern ----
 \draw[ln,fill=white,rounded corners=1.5mm] (51.3,0.5) rectangle (117.5,11.5);
-\node[font=\bfseries\mainf] at (84.4,8.5) {Transformation pattern pool $\Lambda$};
+\node[font=\bfseries\mainf] at (84.4,8.5) {Transition pattern pool $\Lambda$};
 % \sicon: smaller version of \micon for the pool (nodes 2.1/2.0 mm, 5.4 mm apart); labels in 7.2 pt
 \newcommand{\sicon}[4]{\node[#3,minimum size=2.1mm] (ti) at (#1,#2) {}; \node[#4,minimum size=2mm] (tj) at ($(#1,#2)+(5.4,0)$) {};
   \draw[line width=0.55pt,-{Latex[length=1.15mm,width=1mm]}] (ti)--(tj);}
@@ -52,7 +52,7 @@
 \begin{scope}[shift={(-3.5,-8.6)}]
 \node[geo,minimum size=3.6mm] at (14,0) {}; \node[anchor=base west] at (17,-1) {Geometric condition};
 \node[alg,minimum size=3.4mm] at (52,0) {}; \node[anchor=base west] at (55,-1) {Algebraic condition};
-\draw[bind] (88,0)--(95,0); \node[anchor=base west] at (96.3,-1) {Geometry--algebra correspondence};
+\draw[bind] (88,0)--(95,0); \node[anchor=base west] at (96.3,-1) {Geometry--algebra binding};
 \node[circle,draw,line width=0.5pt,fill=black,minimum size=2.7mm] at (145,0) {}; \node[rectangle,draw,line width=0.5pt,fill=black,minimum size=2.5mm] at (148.5,0) {}; \node[anchor=base west] at (151.3,-1) {Condition added by this step};
 \end{scope}
 \end{tikzpicture}

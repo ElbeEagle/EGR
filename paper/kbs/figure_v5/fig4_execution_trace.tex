@@ -19,7 +19,7 @@
  \node[anchor=base west,font=\minf] at (2.4,52.6) {parabola $G$}; \node[anchor=base east,font=\minf] at (33.6,52.6) {point $P$};
  \node[anchor=base west,font=\minf] at (2.4,15.6) {$y^2=4x$}; \node[anchor=base east,font=\minf] at (33.6,15.6) {$x_P=2$};
 \end{scope}}
-% ---- derived conditions and their correspondence ----
+% ---- derived conditions and their bindings ----
 \foreach \x/\c in {84/black,148/white}{
  \node[nc,fill=\c] at (\x+11,44.4) {}; \node[anchor=base west,font=\minf] at (\x+12.9,43.5) {opens right};
  \node[nc,fill=\c] (f) at (\x+11,40) {}; \node[anchor=base west,font=\minf] at (\x+12.9,39.1) {focus $F$};
@@ -43,7 +43,7 @@
 \begin{scope}[shift={(0,-5)}]
 \node[geo,minimum size=3.6mm] at (8,0) {}; \node[anchor=base west] at (11,-1) {Geometric condition};
 \node[alg,minimum size=3.4mm] at (45,0) {}; \node[anchor=base west] at (48,-1) {Algebraic condition};
-\draw[bind] (80,0)--(87,0); \node[anchor=base west] at (88.3,-1) {Geometry--algebra correspondence};
+\draw[bind] (80,0)--(87,0); \node[anchor=base west] at (88.3,-1) {Geometry--algebra binding};
 \node[nc,fill=black,minimum size=2.7mm] at (136,0) {}; \node[na,fill=black,minimum size=2.5mm] at (139.5,0) {}; \node[anchor=base west] at (142.3,-1) {Condition added by this step};
 \end{scope}
 \end{tikzpicture}

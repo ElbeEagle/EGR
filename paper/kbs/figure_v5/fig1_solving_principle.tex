@@ -1,6 +1,6 @@
 \documentclass[border=1mm]{standalone}
 \input{conicfig}
-% Every step has four candidate transformation types. They are drawn (grey dashed) for the first step only;
+% Every step has four candidate transition types. They are drawn (grey dashed) for the first step only;
 % the type applied at each step is drawn bold.
 \tikzset{prog/.style={line width=0.4pt,-{Straight Barb[length=0.9mm,width=1.3mm]}},
  cand/.style={line width=0.5pt,draw=weak,dash pattern=on 1.5pt off 1.2pt,-{Latex[length=1.5mm,width=1.1mm]}}}
@@ -20,9 +20,9 @@
 % ---- solving direction with pattern names ----
 \foreach \p/\q in {0/1,1/2,2/3,3/4} \draw[prog] ($(r\p.east)+(1,0)$)--node[above=0.6mm,font=\minf]{$P_{\p}$}($(r\q.west)+(-1,0)$);
 \draw[prog] ($(r4.east)+(1,0)$)--node[above=0.9mm,font=\minf]{$\cdots$}($(r5.west)+(-1,0)$);
-% ---- candidate transformations of the first step: G2G, A2A, G2A, A2G ----
+% ---- candidate transitions of the first step: G2G, A2A, G2A, A2G ----
 \foreach \p/\q in {0/1}{\draw[cand] (g\p)--(g\q); \draw[cand] (a\p)--(a\q); \draw[cand] (g\p)--(a\q); \draw[cand] (a\p)--(g\q);}
-% ---- transformations applied in this example ----
+% ---- transitions applied in this example ----
 \draw[main] (a0)--(g1); \node[font=\bfseries\minf,fill=white,inner sep=0.5mm] at (61,45) {A2G};
 \draw[main] (g1)--(g2); \node[font=\bfseries\minf] at (81,62) {G2G};
 \draw[main] (g2)--(a3); \node[font=\bfseries\minf,fill=white,inner sep=0.5mm] at (101,45) {G2A};
@@ -35,9 +35,9 @@
 \begin{scope}[shift={(4.65,12.5)},every node/.append style={font=\fontsize{7.6}{9}\selectfont,text height=1.6ex,text depth=0.4ex}]
 \node[geo,minimum size=3.3mm,text height=,text depth=] (s1) at (0,0) {}; \node[anchor=west] (t1) at ($(s1.east)+(1.1,0)$) {Geometric condition};
 \node[alg,minimum size=3.1mm,text height=,text depth=,anchor=west] (s2) at ($(t1.east)+(4,0)$) {}; \node[anchor=west] (t2) at ($(s2.east)+(1.1,0)$) {Algebraic condition};
-\draw[bind] ($(t2.east)+(4,0)$)--++(6,0) coordinate (s3); \node[anchor=west] (t3) at ($(s3)+(1.1,0)$) {Geometry--algebra correspondence};
-\draw[main] ($(t3.east)+(4,0)$)--++(6,0) coordinate (s4); \node[anchor=west] (t4) at ($(s4)+(1.1,0)$) {Applied transformation};
-\draw[cand] ($(t4.east)+(4,0)$)--++(6,0) coordinate (s5); \node[anchor=west] (t5) at ($(s5)+(1.1,0)$) {Candidate transformation};
+\draw[bind] ($(t2.east)+(4,0)$)--++(6,0) coordinate (s3); \node[anchor=west] (t3) at ($(s3)+(1.1,0)$) {Geometry--algebra binding};
+\draw[main] ($(t3.east)+(4,0)$)--++(6,0) coordinate (s4); \node[anchor=west] (t4) at ($(s4)+(1.1,0)$) {Applied transition};
+\draw[cand] ($(t4.east)+(4,0)$)--++(6,0) coordinate (s5); \node[anchor=west] (t5) at ($(s5)+(1.1,0)$) {Candidate transition};
 \path (s1.west); \pgfgetlastxy{\xa}{\ya}\path (t5.east); \pgfgetlastxy{\xb}{\yb}\typeout{LEGENDSPAN \xa\space\xb}
 \end{scope}
 \end{tikzpicture}
