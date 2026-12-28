@@ -165,8 +165,9 @@ def parametrize():
                 continue
             if (go.attrs.get("frame") or {}).get("kind") != "Ellipse" or po.attrs.get("origin"):
                 continue
-            xs, ys = coords(rep, p)
-            if any(rep.unknown_symbols(v) != {v} for v in (xs, ys)):
+            # bind() is read-only: a coordinate without a symbol yet is open; never create it here
+            if any(rep.has_quantity(p, attr) and rep.unknown_symbols(rep.quantity(p, attr)) != {rep.quantity(p, attr)}
+                   for attr in ("x", "y")):
                 continue                      # a coordinate is already known or tied to others
             out.append({"point": p, "curve": g})
         return out

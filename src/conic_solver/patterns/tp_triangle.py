@@ -140,11 +140,11 @@ def sine_area():
 # ------------------------------------------------------------------ TP 56
 def _axis_parallel_base(rep, a, c):
     """'x' when A, C share the abscissa (vertical base), 'y' when they share the ordinate."""
-    (xa, ya), (xc, yc) = coords(rep, a), coords(rep, c)
-    if sp.simplify(rep.evaluate(xa - xc)) == 0 and rep.has_quantity(a, "x") and rep.has_quantity(c, "x"):
-        return "x"
-    if sp.simplify(rep.evaluate(ya - yc)) == 0 and rep.has_quantity(a, "y") and rep.has_quantity(c, "y"):
-        return "y"
+    # called from bind(): read-only, so only coordinate symbols that already exist are compared
+    for attr in ("x", "y"):
+        if rep.has_quantity(a, attr) and rep.has_quantity(c, attr) and \
+                sp.simplify(rep.evaluate(rep.quantity(a, attr) - rep.quantity(c, attr))) == 0:
+            return attr
     return None
 
 

@@ -98,6 +98,18 @@ def record(rep, update: Update, source: str) -> bool:
     return changed
 
 
+class BindMutation(RuntimeError):
+    """A mode's ``bind`` changed the representation; ``bind`` must be read-only (07, 6.1)."""
+
+
+def _footprint(rep):
+    """Cheap size signature of ``rep``: a read-only ``bind`` leaves it unchanged (alias
+    path compression in ``find`` is not a change)."""
+    return (len(rep.quantities), len(rep.objects), len(rep.constraints), len(rep.relations),
+            len(rep.values), len(rep.candidates), len(rep.assumptions), len(rep.applied), rep.counter,
+            sum(len(o.attrs) + len(o.members) for o in rep.objects.values()))
+
+
 def binding_key(pattern_id, mode, binding):
     return (pattern_id, mode, tuple(sorted(binding.items())))
 
@@ -115,11 +127,17 @@ def apply_pattern(rep, pattern, step: int, mode_filter=None, binding=None) -> St
     for mode in pattern.modes:
         if mode_filter and mode.name != mode_filter:
             continue
+        before = _footprint(rep)
         try:
             bindings = list(mode.bind(rep))
         except Rejection as rej:
             attempts.append(Attempt(pattern.id, mode.name, mode.direction, {}, rej.status, rej.reason))
             continue
+        finally:
+            # a bind that adds symbols or objects to the live state makes search and exact
+            # replay see different states (3036): an implementation error, never ignored
+            if _footprint(rep) != before:
+                raise BindMutation(f"bind() of TP{pattern.id}:{mode.name} modified the representation")
         if not bindings:
             attempts.append(Attempt(pattern.id, mode.name, mode.direction, {}, "inapplicable", "no binding"))
         if want is not None:

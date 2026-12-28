@@ -30,19 +30,25 @@ class SolveTimeout(Exception):
 
 @contextmanager
 def time_limit(seconds):
+    """Raise ``SolveTimeout`` after ``seconds`` of this process's CPU time (ITIMER_PROF).
+
+    CPU time, not wall-clock time: on a loaded machine (parallel export, other jobs)
+    a solve gets the same budget as alone, so whether it times out does not depend on
+    the load (07).  The export's per-problem cap uses ITIMER_VIRTUAL, a separate timer.
+    """
     def handler(signum, frame):
         raise SolveTimeout()
     try:
-        old = signal.signal(signal.SIGALRM, handler)
+        old = signal.signal(signal.SIGPROF, handler)
     except ValueError:          # not in main thread: run without a limit
         yield
         return
-    signal.setitimer(signal.ITIMER_REAL, seconds)
+    signal.setitimer(signal.ITIMER_PROF, seconds)
     try:
         yield
     finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
-        signal.signal(signal.SIGALRM, old)
+        signal.setitimer(signal.ITIMER_PROF, 0)
+        signal.signal(signal.SIGPROF, old)
 
 
 def _is_zero(expr):

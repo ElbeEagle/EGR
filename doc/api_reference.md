@@ -14,7 +14,7 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 | `replay(facts, query, tps)`（`engine.replay`） | 形式化事实与查询字符串、TP ID 序列 → `Trace`。按顺序应用，每个 TP 取第一个可应用实例；答案就绪即停；最后用 `final=True` 读出。用于测试与诊断 |
 | `search(facts, query, tps=None, max_depth=6, max_nodes=200, prior=None, time_budget=None, minimize_result=True)`（同上） | → `Trace`。有界搜索：`prior`（弱标注）只调整顺序，先标注贪心，再饱和，再 BFS；`max_nodes` 计新状态数；`time_budget` 为秒。任一途径找到的解都按实例最小化（单独预算为搜索预算的一半，至少 5 s）。**离线**轨迹构建与诊断用，不是正式求解器 |
 | `initial(facts, query)`（同上） | → `(rep, conflict)`：构建 R₀ 并运行一次闭包 |
-| `replay_steps(facts, query, steps, allow_params=False)`（同上） | 按记录的实例（TP＋模式＋绑定）精确重放；任一步未应用则 `status = failed`、`failed_at` 为其下标。`steps` 可以是 `Attempt` 或 `{tp, mode, binding}`。绑定枚举与状态不随 `PYTHONHASHSEED` 变化；求解时限按墙钟时间计算，负载高时结果仍可能不同（见 07） |
+| `replay_steps(facts, query, steps, allow_params=False)`（同上） | 按记录的实例（TP＋模式＋绑定）精确重放；任一步未应用则 `status = failed`、`failed_at` 为其下标。`steps` 可以是 `Attempt` 或 `{tp, mode, binding}`。绑定枚举与状态不随 `PYTHONHASHSEED` 变化。搜索中的 `bind` 不修改状态，所以搜索看到的 R_t 与回放一致。求解时限按 CPU 时间计算，但在速度不同的核上结果仍可能不同（见 07 第 8.4 节） |
 | `minimize(facts, query, trace, deadline=None)`（同上） | 按实例最小化：逐个删去实例，精确重放仍得到等价答案且无遗漏情形才保留；完成后 `trace.minimized = True`（删去任一步都到不了答案） |
 | `python3 -m src.conic_solver.engine.replay --id N [--split train] [--tps ...]` | CLI：单题回放（给 `--tps`）或无先验搜索，打印步骤与比对结果 |
 
@@ -60,7 +60,7 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 | 接口 | 说明 |
 | --- | --- |
 | `Pattern(id, name, modes)`（`patterns.base`） | 一个 TP；`name` 必须与 `model/conic_model_ids.json` 一致（注册时核对） |
-| `Mode(name, direction, bind, apply)` | `direction` ∈ G2G／G2A／A2A／A2G；`bind(rep)` → 绑定 dict 列表；`apply(rep, binding)` → `Update`，不能执行时抛 `Rejection` |
+| `Mode(name, direction, bind, apply)` | `direction` ∈ G2G／G2A／A2A／A2G；`bind(rep)` → 绑定 dict 列表，只能读取状态（不创建量符号、对象或约束；`rep.quantity` 会创建符号，`bind` 中先用 `has_quantity` 判断）；`apply(rep, binding)` → `Update`，不能执行时抛 `Rejection` |
 | `Update` | `equations`（expr = 0）、`inequalities`、`objects`（`NewObject(id, type, attrs, member_of)`）、`attrs`、`relations`、`definitions`（量 → 定义式）、`disjunctions`、`assumptions`、`note` |
 | `Rejection(status, reason)`；`inapplicable(reason)`、`undetermined(reason)` | `status` ∈ inapplicable／undetermined／conflict／failed |
 | `MISSED_CASE` | 假设文本中的标记：该步已证明遗漏了一个解；抽取据此拒绝读出 |
@@ -81,6 +81,7 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 | --- | --- |
 | `apply_pattern(rep, pattern, step, mode_filter=None, binding=None)`（`engine.applicator`） | `binding` 为 `binding_signature(b)` 形式时只试该实例，不存在则记为 inapplicable（`recorded binding not available`）。枚举绑定 → 副本上 `apply` → `record` → `close` → 提交；返回 `StepResult(status, rep, applied, attempts)`，`status` 为 applied／rejected；每个尝试为 `Attempt(pattern, mode, direction, binding, status, reason, note)` |
 | `record(rep, update, source)` | 写入更新；来源格式 `step:<t>:TP<id>:<mode>`；定义式在量已有值时转为方程 |
+| `BindMutation` | 某个模式的 `bind` 修改了状态（按规模签名 `_footprint` 判定）时，`apply_pattern` 抛出此错误；属于实现错误，导出中记为 crash |
 | `binding_key(pattern_id, mode, binding)` | 实例键；重复实例为 no_op |
 | `close(rep, max_rounds=10)`（`engine.closure`） | 闭包到不动点，返回 None 或冲突原因 |
 
@@ -95,7 +96,7 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 - **冲突**：单变量方程没有可行根时报冲突；SymPy 返回空解但方程在若干实数点上数值为 0 时（`_vanishes_identically`，如 θ 未定时的 |PF₁| + |PF₂| − 2a），视为不能化简的恒等式，不报冲突。约束库中同时出现 e = 0 与 e ≠ 0 时报冲突。
 - **绝对值**：SymPy 对含 |u| 的方程组报错或返回空解时，按每个 |u| 取 ±u 分情况求解，只保留 u 的符号与所取情况一致的解（至多 3 个绝对值）；某一情况退化为恒等式或解族、或 u 的符号无法判定时放弃（不得只取另一情况的解）。
 - **解表完整性**（`missed_real_solution`）：`sp.solve` 会丢掉不能用根式表示的根（717 中只返回 t = −8，七次因式的实根 ≈ 11.24 被丢掉），也会漏掉过焦点直线与椭圆的另一个交点（2256）。因此赋值前把方程组化为多项式组：含 |u| 时按 ±u 分情况（至多 3 个），去分母，至多 3 个不同的根号逐个平方掉（`_rationalized`）。然后在 lex Gröbner 基上逐变量回代求数值实解，并用原方程验证。发现可行而未列出的解时，该方程组不赋值。含三角函数、Gröbner 基不是零维、数值求根不收敛或超时时视为无法判定，照常赋值（06 中统计了触发频率）。
-- **时限**：每次求解与对称约化都有时间上限（`time_limit`）；`_solve` 按（方程组, 未知量）在进程内记忆结果和超时，闭包每步重跑时不再为同一个超时方程重复付出时限（TP 37 引入 θ 后的三角方程）。
+- **时限**：每次求解与对称约化都有时间上限（`time_limit`），按进程 CPU 时间计时（`ITIMER_PROF`，`SOLVE_SECONDS` = 2 s）；`_solve` 按（方程组, 未知量）在进程内记忆结果和超时，闭包每步重跑时不再为同一个超时方程重复付出时限（TP 37 引入 θ 后的三角方程）。
 
 ## 6. 抽取与比较（`engine.extract`、`eval`）
 

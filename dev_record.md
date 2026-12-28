@@ -1241,3 +1241,21 @@ Value成功率: 93.0%  ← v1: 90.1%
 - **下一步／限制**（待确认，见 07 第 6 节）：
   - `closure.time_limit` 按墙钟时间计时，负载高时结果会变。`test_absolute_values_are_split_into_sign_cases` 的失败是这个原因，与种子无关。
   - TP 37、56 的 `bind` 会在真实状态上创建坐标符号，3036 的轨迹依赖这个副作用，不能精确回放。
+
+
+## 2026-12-28｜回放可复现性（二）：只读绑定与 CPU 时限
+
+- **开发记录**：[docs/核心开发/07_回放可复现性.md](docs/核心开发/07_回放可复现性.md)（第 8 节）
+- `src/conic_solver/patterns/tp_tangent.py`、`tp_triangle.py` → TP 37 `parametrize` 和 TP 56 `_axis_parallel_base` 在枚举绑定时不再创建坐标符号，判断结果不变。
+- `engine/applicator.py` → `apply_pattern` 在 `bind` 前后比较状态的规模签名（`_footprint`），有变化就抛 `BindMutation`。
+- `engine/closure.py` → `time_limit` 改按进程 CPU 时间计时（`ITIMER_PROF`）。
+- `tests/conic_solver/test_replay_determinism.py` 新增 4 项：搜索轨迹可以精确回放、`bind` 不创建坐标、修改状态的 `bind` 报错、时限只计 CPU 时间。`doc/api_reference.md` 同步。
+- **效果／验证**：
+  - 全体答对轨迹的绑定扫描：修改状态的 `bind` 从 2 个模式（189 题）降到 0。
+  - 导出 `v3_54522f6-dirty`：答对 1717 题（上一版 1716），精确率 99.54%。新增 1384、2123、2337、6539，来自只读绑定；丢失 3036（原来靠副作用答对），1769、5772 单进程重跑答对，属于时间波动；新错 0 题，crash 0 次。
+  - 新导出在种子 0、1 下都回放 1717／1717 题，状态摘要相同。
+  - `python3 -m pytest tests/conic_solver -q` 共 192 项通过。
+- **下一步／限制**：
+  - 本机有性能核和能效核。负载下进程跑在能效核上，同一求解要用更多 CPU 时间，所以 2768 的测试在负载下仍会超时失败。
+  - 要彻底消除这类波动，需要确定性预算或调大 `SOLVE_SECONDS`。
+  - 搜索与最小化的预算仍按墙钟时间计算。
