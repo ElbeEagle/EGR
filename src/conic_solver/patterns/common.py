@@ -502,3 +502,71 @@ def tangencies(rep, line_types=("Line",)):
             if lo.type in line_types:
                 out.append((line, curve, r))
     return out
+
+
+# ------------------------------------------------------ focal-axis geometry
+AXIS_SEGMENT_OPS = {"MajorAxis": "focal", "RealAxis": "focal", "MinorAxis": "conjugate", "ImageinaryAxis": "conjugate"}
+
+
+def _axis_carriers(rep, curve, which):
+    """Ids standing for the focal (or conjugate) axis of ``curve``: the axis segments
+    and lines overlapping them, plus the coordinate axis named by the frame."""
+    out = set()
+    for op, kind in AXIS_SEGMENT_OPS.items():
+        if kind != which:
+            continue
+        seg = single(rep, op, curve)
+        if seg is None:
+            continue
+        out.add(rep.find(seg))
+        over = find_by_role(rep, "OverlappingLine", (seg,), ordered=True)
+        if over is not None:
+            out.add(rep.find(over))
+    fr = (rep.get(curve).attrs.get("frame") if rep.get(curve) else None)
+    if fr:
+        name = ("xAxis" if fr["axis"] == "x" else "yAxis") if which == "focal" else ("yAxis" if fr["axis"] == "x" else "xAxis")
+        if rep.find(name) in rep.objects:
+            out.add(rep.find(name))
+    return out
+
+
+def carrier_lines(rep, oid):
+    """``oid`` and, for a segment PQ, the line LineOf(P, Q) when it exists."""
+    oid = rep.find(oid)
+    out = [oid]
+    pq = two_point_role(rep, oid)
+    if pq and rep.get(oid).type == "LineSegment":
+        line = find_by_role(rep, "LineOf", pq)
+        if line is not None:
+            out.append(rep.find(line))
+    return out
+
+
+def perpendicular_to_focal_axis(rep, curve, oid):
+    """True when line or segment ``oid`` is known to be perpendicular to the focal axis
+    of ``curve``: stated perpendicular to the focal axis (an axis segment, a line
+    overlapping it, or the coordinate axis of the frame) or parallel to the conjugate
+    axis, or, with a frame, a line x = const (y = const) or inclination pi/2 (0)."""
+    focal, conj = _axis_carriers(rep, curve, "focal"), _axis_carriers(rep, curve, "conjugate")
+    for line in carrier_lines(rep, oid):
+        for kind, targets in (("perpendicular", focal), ("parallel", conj)):
+            for r in rep.relations_of(kind):
+                a, b = (rep.find(t) for t in r.args[:2])
+                if (a == line and b in targets) or (b == line and a in targets):
+                    return True
+        fr = rep.get(curve).attrs.get("frame")
+        if not fr:
+            continue
+        eq = rep.equation_of(line)
+        if eq is not None:
+            try:
+                A, B, _ = line_coefficients(rep.evaluate(eq))
+            except Exception:
+                A = B = None
+            if A is not None and ((B == 0 and A != 0) if fr["axis"] == "x" else (A == 0 and B != 0)):
+                return True
+        if rep.has_quantity(line, "inclination"):
+            v = rep.evaluate(rep.quantity(line, "inclination"))
+            if sp.simplify(v - (sp.pi / 2 if fr["axis"] == "x" else 0)) == 0:
+                return True
+    return False

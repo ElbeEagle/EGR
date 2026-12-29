@@ -1,6 +1,6 @@
 # 当前实现地图（Conic-Solver 新核心）
 
-更新：2026-12-27。开发前先读本文、[AGENTS.md](../AGENTS.md) 和 [API 参考](api_reference.md)。本文只记录模块职责与接入状态；接口细节见 API 参考，每批经过见 `docs/核心开发/` 与 [dev_record.md](../dev_record.md)。旧流程的导航见 [project_structure_EGR.md](project_structure_EGR.md)。
+更新：2026-12-29。开发前先读本文、[AGENTS.md](../AGENTS.md) 和 [API 参考](api_reference.md)。本文只记录模块职责与接入状态；接口细节见 API 参考，每批经过见 `docs/核心开发/` 与 [dev_record.md](../dev_record.md)。旧流程的导航见 [project_structure_EGR.md](project_structure_EGR.md)。
 
 ## 目标与当前阶段
 
@@ -16,13 +16,14 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | P2-D 切线与齐次化族 | 已实现并测试：4 个 TP（77、38、39、37）；切点认定、由形状量确定的坐标、连通小方程组、截距、绝对值分情况、解表完整性检查；已导出比较 | [05_P2切线与齐次化计划](../docs/核心开发/05_P2切线与齐次化计划.md) |
 | 闭包边界审计 | 已实现并测试：闭包规则分为纯代数与表示恒等式两类，没有规则移出；无法区分的解组只写目标读数、不选根；解表完整性检查扩展到绝对值和多个根号；已导出比较 | [06_闭包边界审计](../docs/核心开发/06_闭包边界审计.md) |
 | 回放可复现性 | 已实现并测试：回放与搜索不随哈希种子变化（TP 62 长度比按字符串序定向）；`bind` 只读，由应用器检查（`BindMutation`）；求解时限按 CPU 时间计时；`v3_54522f6-dirty` 的 1717 条轨迹全部可以精确回放；已导出比较 | [07_回放可复现性](../docs/核心开发/07_回放可复现性.md) |
-| P2 后续族 | 计划：其余 24 个 TP（14–16、18–20、22–28、36、48、60、63、64、69–71、73、74、79） | — |
+| P2-E 渐近线与通径族 | 已实现并测试：6 个 TP（18、19、20、22、23、24）；R₀ 增加垂足定义（R1）与“一条直线至多垂直于一条渐近线”（R2）；闭包不变；已导出比较 | [08_P2渐近线与通径族计划](../docs/核心开发/08_P2渐近线与通径族计划.md) |
+| P2 后续族 | 计划：首项为 TP 3–10 的写出标准式（A2G，08 的 D7）；其余 18 个 TP（14–16、25–28、36、48、60、63、64、69–71、73、74、79） | — |
 | P3 模式预测器 | 计划：35 个抽象描述子、方向估计器、模式排序器、软融合 | — |
 | P4 自主求解与评测 | 计划：自主求解循环、dev／test 评测 | — |
 
-**接入状态**：56 个 TP 已接入**离线**回放与有界搜索（标注引导、轨迹构建与诊断）。尚无自主求解循环，正式求解（不读答案与标注）未接入。
+**接入状态**：62 个 TP 已接入**离线**回放与有界搜索（标注引导、轨迹构建与诊断）。尚无自主求解循环，正式求解（不读答案与标注）未接入。
 
-**当前指标**（v3，标注引导搜索，深度 7、≤300 个新状态、单题预算 20 s）：闭包边界审计后的轨迹导出 `v3_5956f9c-dirty`（2026-12-27）答对 1718 题，首版范围 4170 题覆盖 41.2%，精确率 99.5%（8 道错题不变）；最小化后平均 3.60 步，0 步轨迹（只用闭包）10 题。相对 `v3_6473ed7-dirty`（1719 题）新增 4 题，丢失 5 题（2 题为时间波动；181、1564、2256 原来靠静默选根答对，现在完整性检查发现了漏掉的对称解）。P2-D：切线与齐次化族 307 题答对 70（基线 44）；交点族 532 题答对 239、共线与点差族 567 题答对 214、三角形度量面积与圆族 946 题答对 298（各族的 P2-A–C 探针）。
+**当前指标**（v3，标注引导搜索，深度 7、≤300 个新状态、单题预算 20 s）：P2-E 的轨迹导出 `v3_022389e-dirty`（2026-12-29）答对 1916 题，首版范围 4170 题覆盖 45.95%，精确率 99.53%（9 道错题，其中 6488 的参考答案写坏，已补勘误）；最小化后平均 3.52 步，0 步轨迹 10 题。相对 `v3_54522f6-dirty`（1717 题）新增 201 题（186 题用到 TP 18–24，14 题来自 R1），丢失 2 题（6972 为时间波动；4196 为真丢失，见 08 第 7.2 节），新错 1 题（6488，勘误）。各族：P2-E 渐近线与通径族 306 题答对 138（基线 26）；P2-D 切线与齐次化族 307 题答对 70（P2-D 导出）；交点族 532 题答对 239、共线与点差族 567 题答对 214、三角形度量面积与圆族 946 题答对 298（各族的 P2-A–C 探针）。
 
 ## 代码导航（src/conic_solver）
 
@@ -32,13 +33,14 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | `lang/vocabulary.py` | 全部算子分类表：对象构造／属性／关系／目标／函数／伪算子，及拼写别名 |
 | `lang/parser.py` | 形式语言 → 项树：声明、规范化（`^`、`=`、关键字、半开区间）、AST 转换 |
 | `representation/model.py` | RM：对象表（几何部分＋属性）、量符号（如 `x[A]`、`a[G]`）、约束库、关系、已求值、候选根、假设、来源与历史 |
-| `representation/builder.py` | Procedure 1：按算子类别解释每条事实，建立对象／别名合并／集合成员、量方程、关系；向量等式按分量展开；直径与周长按定义记录；无端点的弦补匿名端点，`LineOf(P,Q)` 与过两已知不同点的直线合并，中点在弦所在直线上；`TangentOfPoint` 只记候选切点，切线集合展开到成员；不能解释的语句保存为不透明条目 |
+| `representation/builder.py` | Procedure 1：按算子类别解释每条事实，建立对象／别名合并／集合成员、量方程、关系；向量等式按分量展开；直径与周长按定义记录；无端点的弦补匿名端点，`LineOf(P,Q)` 与过两已知不同点的直线合并，中点在弦所在直线上；`TangentOfPoint` 只记候选切点，切线集合展开到成员；垂足在两条直线上且两线垂直、与同一直线垂直的匿名渐近线合并（`resolve_feet`）；不能解释的语句保存为不透明条目 |
 | `representation/goal.py` | 查询 → 目标类型（value / equation / equation_set / coordinate / coordinate_set / multi / batch2） |
 | `patterns/base.py` | TP 框架：Pattern、Mode（方向、绑定、应用）、Update、Rejection、`MISSED_CASE` 标记 |
-| `patterns/common.py` | 公共符号原语：符号判定（`holds`／`sign_of`）、标准式识别、直线系数、按角色查找对象、直线–曲线消元与实根计数、交点集合与链接、目标预设的斜率存在、切点认定（`tangent_point`） |
+| `patterns/common.py` | 公共符号原语：符号判定（`holds`／`sign_of`）、标准式识别、直线系数、按角色查找对象、直线–曲线消元与实根计数、交点集合与链接、目标预设的斜率存在、切点认定（`tangent_point`）、垂直于焦点轴的判定（`perpendicular_to_focal_axis`） |
 | `patterns/tp_standard.py` | TP 3–10：标准式读参（含 3／5 的 `classify`；读参时给焦点、顶点与轴端点坐标） |
 | `patterns/tp_parameters.py` | TP 11–13：参数关系与离心率；TP 77：齐次化（`eccentricity` 得 e 的方程，`ratio` 得 b/a、c/a） |
-| `patterns/tp_lines.py` | TP 21（渐近线）、29（准线） |
+| `patterns/tp_lines.py` | TP 21（渐近线）、22（焦点到渐近线距离 `distance`、垂足 `foot`）、23（共渐近线双曲线系，量 `lam[G]`）、24（等轴双曲线）、29（准线） |
+| `patterns/tp_latus.py` | TP 18／19／20：椭圆、双曲线、抛物线通径（`chord` 全长、`half` 焦点到端点） |
 | `patterns/tp_focal.py` | TP 0–2（定义）、17（焦半径） |
 | `patterns/tp_metric.py` | TP 52（点到直线距离）、53（两点距离） |
 | `patterns/tp_intersection.py` | TP 78（代入／参数化）、72、41–43、65–67；方向覆盖与遗漏情形 |
@@ -58,7 +60,7 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | `eval/coverage.py` | 解析与语义解释覆盖率 CLI |
 | `eval/trajectories.py` | 经验证轨迹数据集：并行导出（冻结代码快照）、记录构建与弱标注差异、汇总、版本比较 CLI |
 
-测试：`python3 -m pytest tests/conic_solver -q`（`test_core_pilot.py` P1、`test_intersection_family.py` P2-A、`test_collinear_point_difference.py` P2-B、`test_area_circle.py` P2-C、`test_tangent_homogenize.py` P2-D、`test_closure_boundary.py` 闭包边界、`test_trajectories.py` 轨迹数据集、`test_replay_determinism.py` 回放与搜索不随哈希种子变化）。覆盖率：`python3 -m src.conic_solver.eval.coverage`。单题回放：`python3 -m src.conic_solver.engine.replay --id <id> [--tps ...]`（官方划分）。
+测试：`python3 -m pytest tests/conic_solver -q`（`test_core_pilot.py` P1、`test_intersection_family.py` P2-A、`test_collinear_point_difference.py` P2-B、`test_area_circle.py` P2-C、`test_tangent_homogenize.py` P2-D、`test_asymptote_latus.py` P2-E、`test_closure_boundary.py` 闭包边界、`test_trajectories.py` 轨迹数据集、`test_replay_determinism.py` 回放与搜索不随哈希种子变化）。覆盖率：`python3 -m src.conic_solver.eval.coverage`。单题回放：`python3 -m src.conic_solver.engine.replay --id <id> [--tps ...]`（官方划分）。
 
 ## 数据与设计依据
 

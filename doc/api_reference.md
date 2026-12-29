@@ -1,6 +1,6 @@
 # 接口参考（Conic-Solver 新核心 `src/conic_solver/`）
 
-更新：2026-12-26。本文列出已开发的重要模块、入口函数、数据结构和约定，供开发新 TP 或修改核心时快速查找；不列内部辅助函数全集。模块职责与接入状态见 [project_structure.md](project_structure.md)；旧流程接口见 [api_reference_EGR.md](api_reference_EGR.md)。
+更新：2026-12-29。本文列出已开发的重要模块、入口函数、数据结构和约定，供开发新 TP 或修改核心时快速查找；不列内部辅助函数全集。模块职责与接入状态见 [project_structure.md](project_structure.md)；旧流程接口见 [api_reference_EGR.md](api_reference_EGR.md)。
 
 ## 1. 端到端流程
 
@@ -51,9 +51,13 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 | `applied` | 已执行实例键与闭包内部标记（去重用） |
 | `opaque` | 未能解释的事实 `(source, text, reason)` |
 
-常用方法：`find`／`get`（别名解析）、`quantity(obj, attr)`（取或建量符号；`a b c p r e len dist area perimeter` 带正号假设，`len`、`dist` 非负）、`has_quantity`、`param`、`evaluate(expr)`（代入已知值）、`is_determined`、`unknown_symbols`、`add_eq`／`add_rel`／`add_or`、`add_relation`／`relations_of(kind, *args)`、`equation_of`、`equations()`／`inequalities()`、`copy()`、`summary()`。
+常用方法：`find`／`get`（别名解析）、`quantity(obj, attr)`（取或建量符号；`a b c p r e len dist area perimeter` 带正号假设，`len`、`dist` 非负；`lam`（TP 23 的共渐近线参数 λ）不带符号假设）、`has_quantity`、`param`、`evaluate(expr)`（代入已知值）、`is_determined`、`unknown_symbols`、`add_eq`／`add_rel`／`add_or`、`add_relation`／`relations_of(kind, *args)`、`equation_of`、`equations()`／`inequalities()`、`copy()`、`summary()`。
 
 **表示语义（R₀ 中直接成立，不计为 TP；都是只定义量或对象含义的表示恒等式，见 06 闭包边界审计）**：向量等式按分量展开；直径的中点是圆心、长度为 2r；周长是三边长之和；单独出现的轴线段（如 `MinorAxis(G)`）作为数值时表示其长度；`IsChordOf(LineSegmentOf(A,B), G)` 建 `LineOf(A,B)` 与交点集合；无端点的已声明线段作弦时补匿名端点；`LineOf(P,Q)` 与过两已知不同点的直线合并；中点在弦所在直线上；`Intersection` 成员在两条曲线上。切线（`resolve_tangents`，P2-D D4）：`TangentPoint(l, G) = E` 给出切点；`TangentOfPoint(P, G)` 只记 P 为候选切点，P 已知在 G 上时认定为切点；值为两条直线的集合时 P 是外点，每条成员线记 `on(P, l_i)` 与 `tangent(l_i, G)`；单条的 `OneOf(TangentOfPoint(..))` 就是该直线。其中“判别不了时自由点按切点处理”是表示约定，会记录假设，不完全满足“永不出错”。
+
+**垂足与渐近线成员（`resolve_feet`，P2-E 的 R1、R2；R₀ 构建规则，不进闭包）**：
+- R1（垂足的定义）：`FootPoint(l, m) = M` 记 `on(M, l)`、`on(M, m)`、`perpendicular(l, m)`（来源 `def:FootPoint`），两个参数对称。参数是直线集合时不对集合记 `on`。
+- R2（双曲线两条渐近线不平行，所以一条直线至多垂直于其中一条）：与同一条直线垂直的多个匿名成员 `OneOf(Asymptote(G))` 合并为一个（来源 `def:Asymptote`）。`IsPerpendicular(L, Asymptote(G))`、`FootPoint(L, Asymptote(G))` 这类以集合为参数的写法，读作与 L 垂直的那个匿名成员（没有就建一个，集合已有两个成员时不建）。渐近线集合有命名成员时不做这一步：指哪一条是选择，保留不定。只合并对象，不写方程。
 
 ## 4. 变换模式（`patterns`）
 
@@ -64,7 +68,7 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 | `Update` | `equations`（expr = 0）、`inequalities`、`objects`（`NewObject(id, type, attrs, member_of)`）、`attrs`、`relations`、`definitions`（量 → 定义式）、`disjunctions`、`assumptions`、`note` |
 | `Rejection(status, reason)`；`inapplicable(reason)`、`undetermined(reason)` | `status` ∈ inapplicable／undetermined／conflict／failed |
 | `MISSED_CASE` | 假设文本中的标记：该步已证明遗漏了一个解；抽取据此拒绝读出 |
-| `registry.get(pid)`、`registry.implemented()`、`registry.PATTERNS` | 已注册 TP；当前 56 个：0–13、17、21、29–35、37–47、49–59、61、62、65–68、72、75–78 |
+| `registry.get(pid)`、`registry.implemented()`、`registry.PATTERNS` | 已注册 TP；当前 62 个：0–13、17–24、29–35、37–47、49–59、61、62、65–68、72、75–78 |
 
 **公共原语（`patterns.common`）**：`holds(rel, rep)` / `sign_of(expr, rep)`（True／False／None；用已知不等式、题给 ≠、因式符号、已知正量的非负组合）、`curve_equation`、`centered_conic`、`parabola_form`、`frame`、`line_coefficients`、`coords`、`find_by_role`、`segment`、`single`、`points_on`、`through_points`、`two_point_role`、`eliminate(line_eq, curve_eq)`、`real_root_count`（无实根返回 0，不能判定返回 None）、`intersection_sets`、`line_curve_links`、`elimination`、`goal_presupposes_slope`、`direction`（直线／线段／向量的方向向量）、`line_members`（与直线集合的关系展开到成员）、`foci`、`segment_or_new`（取线段，必要时在 `Update.objects` 中创建）、`tangencies`（直线与曲线的切线关系，集合展开到成员）、`tangent_point(rep, rel)` → `(切点, 假设)`：`stated` 直接返回；候选点的坐标满足曲线方程则为切点，坐标已定且不满足则为外点（返回 `(None, None)`）；判定不了时，带构造角色的点（焦点、顶点、交点等）返回 `PENDING`（等坐标确定），自由点按切点处理并返回假设文本。TP 66、76、38、39 都经由它读取切点。
 
@@ -72,6 +76,13 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 - 77（`tp_parameters.py`）：`homogeneous_system(rep, g)` 收集关于曲线形状量（a、b、c 的取值符号）及未定坐标、长度、距离的齐次方程。`eccentricity` 以 a = 1 消元，记录只含 e 的方程和 e 的范围（椭圆 e < 1，双曲线 e > 1），消元会抹掉符号（b 一次出现时与 b² = c² − a² 一起平方），所以每个根都回到原方程组检验：a = 1 时须存在 b、c 及长度、距离都为正的实解，不满足的根排除并写入 note（267 中 e = √10/3 对应 b = −a/3），无法判定的根保留；其余多根留给闭包作为候选。方程组含 b 时要求 11／12 已记录。`ratio` 记录定义式 b = β·a、c = γ·a，只在（经同样检验后）正根唯一时给出。
 - 38／39（`tp_tangent.py`）：`at_point` 的切点取自 `tangent_point`；切点未知时创建匿名点 `TangentPoint(l,G)`（角色同名，在 l 与 G 上）。同时记录切点在曲线上的方程。直线已有方程时，改为记录系数成比例。`contact_chord` 对过 M 的两条切线、两个不同切点 P、Q，记录 `LineOf(P,Q)` 的方程（M 处的切线公式），必要时创建该直线和它与曲线的交点集合。
 - 37：`parametrize` 记录定义式 x_P = a·cos t、y_P = b·sin t，t 为量 `eccentric_angle[P]`；只用于两个坐标都未定、且不是交点对成员的点。
+
+**渐近线与通径（P2-E）的约定**：
+- `common.perpendicular_to_focal_axis(rep, G, l)`：l（直线或线段，线段连同其 `LineOf`）与焦点轴垂直的判定。依据只有已记录的关系和方程：与 `RealAxis`／`MajorAxis`（及与之重合的 `OverlappingLine`）垂直，或与 `ImageinaryAxis`／`MinorAxis` 平行；有 frame 时，还包括与焦点所在坐标轴垂直、方程为 x = 常数（焦点轴为 x）或 y = 常数，以及倾斜角为 π/2（或 0）。
+- 18／19／20（`tp_latus.py`）：`chord` 绑定过焦点且垂直于焦点轴的直线上恰有两个在曲线上的非焦点 A、B，定义 |AB| = 2b²/a（抛物线为 2p）；`half` 绑定同一条直线上的一个曲线点 P 与一个具名焦点 F，定义 |PF| = b²/a（抛物线为 p）。只记长度，不给端点坐标（不选根）。椭圆、双曲线不要求 frame（a 是焦点轴上的半轴）；抛物线要求 frame（p 由 frame 定义）。
+- 22（`tp_lines.py`）：`distance` 绑定度量 `Distance(P, l)`，P 是焦点或焦点集合，l 是渐近线集合或其成员，定义 dist = b；`foot` 绑定 `FootPoint(l, m)`，m 是渐近线、某个焦点 F 在 l 上，定义 |FM| = b。顶点到渐近线、焦点到未声明为渐近线的直线都不绑定。
+- 23 `construct`：只用于还没有方程的双曲线 G。渐近线来源：与一条有方程的有心双曲线 H 渐近线集合相同（R₀ 中已合并），用 x²/A_H + y²/B_H；或渐近线集合的成员方程 Ax + By = 0（A、B 为非零数，过原点），用 A²x² − B²y²。写入 G 的方程 form − λ = 0。λ 是量 **`lam[G]`**，含义是共渐近线双曲线系中这条双曲线的参数；不带符号假设，总是记 **λ ≠ 0**（λ = 0 是两条渐近线本身）。**符号规则**：只在焦点轴可判定时（`LeftFocus`／`RightFocus`／`UpperFocus`／`LowerFocus` 的角色、焦点在坐标轴上、焦点坐标已定）另记 λ 的符号，使焦点轴方向上的二次项系数为正（焦点轴为 x 时 sgn(λ) = sgn(x² 的系数)，为 y 时相反）；判定不了时不记，由代入已知点后 λ 的值决定，TP 5／6 读参时再定轴。只给一条渐近线（或同一条写了两次）时，记假设“G 在标准位置（中心为原点，轴为坐标轴）”；两条成员不是 y = ±kx 这一对时 inapplicable。
+- 24：`perpendicular` 在双曲线的两条不同渐近线记为垂直时记 a = b、e = √2；`relate` 在 a = b 已成立（取值或约束库中 a − b 的非零倍）而 e 未定、或 e = √2 已成立而 a = b 未成立时记同样两条。
 
 **新增 TP 的做法**：在对应族的 `tp_*.py` 中写 `bind`／`apply`，只返回 `Update`，不直接写 RM；加入模块的 `PATTERNS`；新模块加入 `registry._MODULES`；在 `tests/conic_solver/` 中为每个 TP 配 2–3 道真实题回放和必要的边界测试。
 

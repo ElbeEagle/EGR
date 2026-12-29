@@ -702,6 +702,92 @@ class Builder:
         if op == "IsDiameter" and len(objs) == 2:
             self.diameter(objs[0], objs[1], source)
 
+    # ------------------------------------------------- feet of perpendiculars
+    def _asymptote_set(self, oid):
+        obj = self.rep.get(oid)
+        role = obj.attrs.get("role") if obj else None
+        return obj is not None and obj.type == "LineSet" and bool(role) and role[0] == "Asymptote"
+
+    def _anonymous_members(self, group):
+        rep = self.rep
+        return [rep.find(m) for m in rep.get(group).members if (rep.get(m).term or "").startswith("OneOf(")]
+
+    def _perpendicular(self, a, b):
+        return bool(self.rep.relations_of("perpendicular", a, b) or self.rep.relations_of("perpendicular", b, a))
+
+    def _asymptote_member(self, group, line, source):
+        """The asymptote of ``group`` perpendicular to ``line`` (R2 of P2-E).
+
+        Used only when the set names no member: an anonymous member already
+        perpendicular to ``line`` is that asymptote, otherwise one is created.  The
+        two asymptotes of a hyperbola are not parallel, so one line is perpendicular
+        to at most one of them.  Returns None when the set has named members (which
+        one is meant is then a choice, left open).
+        """
+        rep = self.rep
+        gobj = rep.get(group)
+        if any(not (rep.get(m).term or "").startswith("OneOf(") for m in gobj.members):
+            return None
+        for m in self._anonymous_members(group):
+            if self._perpendicular(line, m):
+                return m
+        if len(gobj.members) >= 2:
+            return None
+        mid = rep.fresh(f"OneOf({group})")
+        rep.add_object(mid, "Line", term=f"OneOf({group})", source=source)
+        self.add_member(group, mid)
+        return mid
+
+    def resolve_feet(self):
+        """Feet of perpendiculars and the asymptote they lie on (R1, R2 of P2-E).
+
+        R1 (definition of the foot): ``FootPoint(l, m) = M`` means M lies on l and
+        on m, and l is perpendicular to m.
+        R2 (the two asymptotes of a hyperbola are not parallel): anonymous members
+        ``OneOf(Asymptote(G))`` perpendicular to the same line are one asymptote and
+        are merged; a relation with the asymptote set itself (``IsPerpendicular(L,
+        Asymptote(G))``, ``FootPoint(L, Asymptote(G))``) is read with that member.
+        """
+        rep = self.rep
+        # R2 for relations stated with the set: perpendicular(L, Asymptote(G))
+        for rel in list(rep.relations_of("perpendicular")):
+            a, b = (rep.find(t) for t in rel.args[:2])
+            for line, group in ((a, b), (b, a)):
+                if self._asymptote_set(group) and not rep.get(line).type.endswith("Set"):
+                    m = self._asymptote_member(group, line, rel.source)
+                    if m is not None:
+                        rep.add_relation("perpendicular", (line, m), rel.source)
+        for obj in sorted(rep.objects.values(), key=lambda o: o.id):
+            role = obj.attrs.get("role")
+            if obj.type != "Point" or not role or role[0] != "FootPoint" or len(role[1]) != 2:
+                continue
+            src = (obj.sources or ["def:FootPoint"])[0]
+            l, m = (rep.find(t) for t in role[1])
+            if self._asymptote_set(m) and not self._asymptote_set(l):
+                m = self._asymptote_member(m, l, src) or m
+            elif self._asymptote_set(l) and not self._asymptote_set(m):
+                l = self._asymptote_member(l, m, src) or l
+            for line in (l, m):
+                if not rep.get(line).type.endswith("Set"):
+                    rep.add_relation("on", (obj.id, line), "def:FootPoint")
+            if not (rep.get(l).type.endswith("Set") or rep.get(m).type.endswith("Set")) and not self._perpendicular(l, m):
+                rep.add_relation("perpendicular", (l, m), "def:FootPoint")
+        # R2: anonymous asymptotes perpendicular to one line are the same asymptote
+        for group in sorted(o.id for o in rep.objects.values() if self._asymptote_set(o.id)):
+            anon = self._anonymous_members(group)
+            for rel in list(rep.relations_of("perpendicular")):
+                a, b = (rep.find(t) for t in rel.args[:2])
+                line = b if a in anon else a if b in anon else None
+                if line is None or line in anon:
+                    continue
+                same = [x for x in self._anonymous_members(group) if self._perpendicular(line, x)]
+                if len(same) >= 2:
+                    keep = same[0]
+                    for drop in same[1:]:
+                        keep = self.merge(keep, drop, "def:Asymptote")
+                    gobj = rep.get(group)
+                    gobj.members = list(dict.fromkeys(rep.find(x) for x in gobj.members))
+
     def resolve_tangents(self):
         """Settle the tangent point of ``TangentOfPoint(P, G)`` where R_0 decides it (D4 of P2-D).
 
@@ -765,6 +851,7 @@ def build(fact_expressions: str, query_expressions: str):
     for _, text, msg in parsed.errors:
         rep.opaque.append(("parse", text, msg))
     rep.goal = parse_goal(b, parsed.queries)
+    b.resolve_feet()
     b.unify_two_point_lines()
     b.midpoints_on_lines()
     b.resolve_tangents()

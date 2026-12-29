@@ -1259,3 +1259,21 @@ Value成功率: 93.0%  ← v1: 90.1%
   - 本机有性能核和能效核。负载下进程跑在能效核上，同一求解要用更多 CPU 时间，所以 2768 的测试在负载下仍会超时失败。
   - 要彻底消除这类波动，需要确定性预算或调大 `SOLVE_SECONDS`。
   - 搜索与最小化的预算仍按墙钟时间计算。
+
+
+## 2026-12-29｜P2-E：双曲线渐近线与通径族
+
+- **开发记录**：[docs/核心开发/08_P2渐近线与通径族计划.md](docs/核心开发/08_P2渐近线与通径族计划.md)
+- `src/conic_solver/patterns/tp_latus.py`（新）→ TP 18／19／20（`chord` 全长 2b²/a 或 2p，`half` 焦点到端点 b²/a 或 p）。`tp_lines.py` → TP 22（`distance` d = b、`foot` \|FM\| = b）、23（`construct`：共渐近线系，量 `lam[G]`，记 λ ≠ 0，焦点轴可判定时记 λ 的符号）、24（`perpendicular`、`relate`）。`registry.py` 加入 tp_latus，共 62 个 TP。
+- `patterns/common.py` → `perpendicular_to_focal_axis`、`carrier_lines`。`representation/builder.py` → `resolve_feet`：R1（垂足在两条直线上，两线垂直）、R2（与同一条直线垂直的匿名渐近线是同一条）。闭包不变。
+- `tests/conic_solver/test_asymptote_latus.py`（新）→ 36 项；`test_replay_determinism.py` 增加 3473（TP 23）。`data/answer_errata.json` → 补入 3450、6488（参考答案缺指数），共 19 条。`doc/api_reference.md`、`doc/project_structure.md` 同步。
+- **效果／验证**：
+  - 本族 306 题答对 138（基线 26，目标 ≥ 70）。
+  - 导出 `v3_022389e-dirty` 答对 1916 题（基线 1717），首版覆盖 45.95%，精确率 99.53%，平均 3.52 步。
+  - 与基线比较：新增 201 题，其中 186 题用到 TP 18–24，14 题来自 R1，1 题为时间波动；丢失 2 题，6972 为时间波动，4196 为真丢失；新错 1 题（6488，已勘误）。
+  - R1／R2 的 400 题抽样：丢失 0，超时没有增多，所以保留。
+  - 用到新 TP 的 198 条轨迹全部精确回放。`python3 -m pytest tests/conic_solver -q` 228 项通过。
+- **下一步／限制**：
+  - 4196：18 `half` 之后，37 产生三角方程，搜索超出预算。试过限制 37，但另丢 5 题，已撤回；需要在搜索中按代价排序 TP。
+  - 垂足类 46 题只答对 1 题，缺 \|OM\| = a 与垂足坐标。
+  - 下一批首项：TP 3–10 的“写出标准式”（D7）。
