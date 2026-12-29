@@ -13,7 +13,7 @@ import sympy as sp
 
 from ..representation.model import X, Y
 from .base import Mode, Pattern, Rejection, Update, undetermined
-from .common import coords, direction, holds, members, single, two_point_role
+from .common import coords, curves, direction, holds, members, single, two_point_role
 
 INTERIOR_FOCUS = ("Ellipse", "Parabola")
 BRANCH_FOCUS = {"RightPart": "RightFocus", "LeftPart": "LeftFocus",
@@ -93,7 +93,7 @@ def _between(rep, p, r, q):
             return True
     if not _lines_through(rep, p, q, r):
         return False
-    for g in [o.id for o in rep.objects.values() if o.type in INTERIOR_FOCUS]:
+    for g in curves(rep, *INTERIOR_FOCUS):
         focus = single(rep, "Focus", g)
         foci = members(rep, focus) if focus and rep.get(focus).type.endswith("Set") else [focus]
         if r in foci and rep.relations_of("on", p, g) and rep.relations_of("on", q, g):

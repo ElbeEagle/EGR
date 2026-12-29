@@ -95,6 +95,25 @@ def focal_chord(tp):
     return Mode("focal_chord", "G2A", bind, apply)
 
 
+def _aliased_midpoints(rep):
+    """(mid, segment) for MidPoint(seg) terms merged into a point that keeps another
+    role (a focus, a vertex: MidPoint(LineSegmentOf(A, C)) = F); the stated midpoint
+    survives only as an alias name."""
+    out = []
+    for name in sorted(rep.alias):
+        if not (name.startswith("MidPoint(") and name.endswith(")")):
+            continue
+        mid, seg = rep.find(name), rep.find(name[len("MidPoint("):-1])
+        obj = rep.get(mid)
+        if obj is None or obj.type != "Point" or seg not in rep.objects:
+            continue
+        role = obj.attrs.get("role")
+        if role and role[0] == "MidPoint":
+            continue                      # already found by its role
+        out.append((mid, seg))
+    return out
+
+
 def midpoint():
     def bind(rep):
         out = []
@@ -105,6 +124,10 @@ def midpoint():
             pq = two_point_role(rep, rep.find(role[1][0]))
             if pq:
                 out.append({"mid": obj.id, "p": pq[0], "q": pq[1]})
+        for mid, seg in _aliased_midpoints(rep):
+            pq = two_point_role(rep, seg)
+            if pq and mid not in pq:
+                out.append({"mid": mid, "p": pq[0], "q": pq[1]})
         return out
 
     def apply(rep, b):

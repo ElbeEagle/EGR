@@ -1307,3 +1307,30 @@ Value成功率: 93.0%  ← v1: 90.1%
   - 满预算档 153 题大预算复跑（60 s、深度 9、600 个新状态）解出 7 题，答案都正确；只差预算的外推约 42 题。
   - 勘误未补入，候选 7733、7316 列在记录中。`python3 -m pytest tests/conic_solver -q` 共 268 项通过。
 - **下一步／限制**：建议下一批为 P2-G 读参判型，再做扩展后的闭包批（C1 并入目标导向的消元、C-pair、C-sym、C-subst）；人工归因的次因可能漏记，收益按把握打了折；代数检验在复数上进行，`underdetermined` 偏保守。
+
+
+## 2026-12-29｜P2-G：TP 3–10 读参判型与 TP 54 绑定修补
+
+- **开发记录**：[docs/核心开发/11_P2读参判型与绑定修补计划.md](docs/核心开发/11_P2读参判型与绑定修补计划.md)
+- `src/conic_solver/patterns/common.py` → 读参与写出共用一套判定：
+  - `read_focal_axis` 合并方程给出的轴与 `focal_axis` 的提示，`parabola_opening` 增加 `axis` 参数和“准线上的点”；
+  - `equation_nonzero`：分母按方程含义非零，只作判定依据（D2 做法 A）；
+  - `read_kind`：Curve／ConicSection 只按方程判型；`conic_kind`／`curves` 让读参后的 Curve 按 frame 的类型参与 TP；
+  - `_coordinate_axis`：坐标 y = 0 就判定点在 x 轴上；
+  - `standard_centre`：两焦点坐标可含形状量；
+  - `sign_of`／`holds` 增加可选参数 `nonzero`。
+- `patterns/tp_standard.py` → 3–6 读参与 `classify` 用 `read_focal_axis`，7–10 读参合并 sgn(k) 与开口提示；证据矛盾或判定不了为 undetermined。`patterns/tp_chord.py` → TP 54 认出被并入焦点、顶点等已有角色的点的中点。`tp_triangle.py`、`tp_collinear.py`、`tp_tangent.py` → 类型判定改用 `curves`／`conic_kind`。闭包与 R₀ 不变。
+- `tests/conic_solver/test_standard_reading.py`（新）→ 42 项；`test_replay_determinism.py` 加 6559、3466；`test_diagnose.py` 中 876 的预期改为 `underdetermined`。`data/answer_errata.json` → 补入 6556、2134（参考答案错误），共 25 条。`doc/api_reference.md`、`doc/project_structure.md` 同步。
+- **效果／验证**：
+  - 导出 `v3_c279c91-dirty` 答对 2256 题（基线 2103），首版覆盖 54.10%，精确率 99.51%，平均 3.46 步。
+  - 新增 155 题：151 题用到本批改动（焦点轴提示 72、抛物线开口提示 47、分母非零 18、Curve 判型 9、写出 1、TP 54 4）；1769、3765、4198 为时间波动，5235 为勘误生效。
+  - 丢失 2 题（1384、6785），单进程重跑都答对，属于时间波动。新错 3 题：6556、2134 已勘误；2305 为记号约定的例外（D9）。
+  - D9 曾按要求试做法 C（目标问 a、b 时记“标准式中 a、b 取正”）。回放发现 251、6233 的参考答案保留两个符号，加假设后由对变错：目标直接问 a、b 的 41 题中 5 题保留两个符号、约 7 题取正，找不到区分的规则。因此改回做法 A。
+  - 第一次导出中，共焦点题的写出模式提前一步，24 条基线轨迹多出“标准位置”假设。修正 `standard_centre` 后重新导出；带假设的答对轨迹 139 → 143，新增的 4 条都是新增题。
+  - 1888 条基线轨迹回放：1885 条状态完全一致；458、6883 以 `classify` 开头，按 D7 失败，新导出中各短一步。400 题抽样 399／400（6785 为时间波动），耗时持平。
+  - `python3 -m pytest tests/conic_solver -q` 310 项通过。
+- **下一步／限制**：
+  - K-axis 实际 137（外推 210）、K-type 9（外推 27）。
+  - 61／72 的 5 道样本题实为 R-oneof，留给 R₀ 集合成员批；62／68 的向量式需改 R₀。
+  - 闭包的 `shape_symbols`、`link_focal_distance` 按声明类型判断（D6）。
+  - 下一批建议：闭包批（10 的 F3）。

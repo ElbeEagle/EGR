@@ -72,7 +72,9 @@ def test_locate_finds_a_store_that_fixes_the_goal_c1():
 def test_locate_flags_pm_notation_and_missing_equation():
     d = D.locate_one(RECORDS[876])           # focus written as (0, pm*1)
     assert d["r0"]["pm"] and d["auto"] == "R-pm?"
-    assert d["check"]["status"] == "missing"
+    # P2-G: x = 0 puts the focus on the y axis, so 4 write_y gives an equation in a, b;
+    # pm is still an undetermined parameter, so the store does not fix the goal
+    assert d["check"]["status"] == "underdetermined"
 
 
 def test_solving_path_never_imports_the_diagnosis_module():

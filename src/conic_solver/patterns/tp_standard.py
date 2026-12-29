@@ -14,10 +14,10 @@ from __future__ import annotations
 import sympy as sp
 
 from ..representation.model import X, Y
-from .base import Mode, NewObject, Pattern, Update, inapplicable, undetermined
-from .common import (PARABOLA_STANDARD_POSITION, STANDARD_POSITION, centered_conic, curve_equation, curves,
-                     focal_axis, holds, members, parabola_form, parabola_opening, positive_root, sign_of, single,
-                     standard_centre)
+from .base import Mode, NewObject, Pattern, Rejection, Update, inapplicable, undetermined
+from .common import (GENERIC_CURVES, PARABOLA_STANDARD_POSITION, STANDARD_POSITION, centered_conic, curve_equation,
+                     curves, equation_nonzero, focal_axis, holds, members, parabola_form, parabola_opening,
+                     positive_root, read_focal_axis, read_kind, sign_of, single, standard_centre)
 
 NAMED = {
     # op: (axis, sign) for which the named point exists
@@ -117,8 +117,26 @@ def _center(rep, curve, update):
 
 
 def _unread(rep, kinds):
-    return [{"curve": c} for c in curves(rep, *kinds)
+    """Curves of the given kinds (and Curve / ConicSection objects, P2-G) with an
+    equation and no frame."""
+    return [{"curve": c} for c in curves(rep, *kinds, *GENERIC_CURVES)
             if rep.equation_of(c) is not None and "frame" not in rep.get(c).attrs]
+
+
+def _central_reading(rep, g, curve_type):
+    """(A, B, axis, implied conditions) for reading g's centred standard form as curve_type:
+    a Curve / ConicSection is typed by its equation alone; the focal axis comes from the
+    equation (denominators nonzero by its meaning) and the focal-axis hints (P2-G)."""
+    A, B = centered_conic(curve_equation(rep, g))
+    nonzero = equation_nonzero(rep, g)
+    if rep.get(g).type in GENERIC_CURVES:
+        kind = read_kind(rep, g, A, B, nonzero)
+        if kind is None:
+            raise undetermined("curve type not established by its equation")
+        if kind != curve_type:
+            raise inapplicable(f"equation is not a {curve_type.lower()}")
+    axis, implied = read_focal_axis(rep, g, curve_type, A, B, nonzero)
+    return A, B, axis, implied
 
 
 def central(curve_type, axis):
@@ -127,28 +145,10 @@ def central(curve_type, axis):
 
     def apply(rep, b):
         g = b["curve"]
-        A, B = centered_conic(curve_equation(rep, g))
-        major, minor = (A, B) if axis == "x" else (B, A)
-        implied = []
-        if curve_type == "Ellipse":
-            checks = [holds(sp.Gt(minor, 0), rep), holds(sp.Gt(major, minor), rep)]
-            if checks[0] is None and checks[1] is True:
-                # both denominators of an ellipse are positive (curve type)
-                checks[0] = True
-                implied.append(sp.Gt(minor, 0))
-        else:
-            checks = [holds(sp.Gt(major, 0), rep), holds(sp.Lt(minor, 0), rep)]
-            # a hyperbola has denominators of opposite signs (curve type)
-            if checks[0] is True and checks[1] is None:
-                checks[1] = True
-                implied.append(sp.Lt(minor, 0))
-            elif checks[1] is True and checks[0] is None:
-                checks[0] = True
-                implied.append(sp.Gt(major, 0))
-        if False in checks:
+        A, B, found, implied = _central_reading(rep, g, curve_type)
+        if found != axis:
             raise inapplicable(f"focal axis is not {axis}")
-        if None in checks:
-            raise undetermined(f"cannot establish focal axis {axis}")
+        major, minor = (A, B) if axis == "x" else (B, A)
         a, bq, c = (rep.quantity(g, k) for k in ("a", "b", "c"))
         u = Update(note=f"{curve_type} on {axis}-axis: a^2={major}, b^2={abs(minor) if minor.is_number else -minor if curve_type == 'Hyperbola' else minor}")
         u.inequalities += implied
@@ -169,24 +169,26 @@ def classify(curve_type):
     x^2/A + y^2/B = 1 is an ellipse only if A > 0, B > 0 and A != B, a hyperbola only
     if A*B < 0.  Recorded as inequalities implied by the declared type; no frame is
     set, so the read_x / read_y modes still decide the axis later (decision D6).
-    """
+    Not used once the axis is decidable (same judgment as read_x / read_y, P2-G)."""
     def bind(rep):
-        return _unread(rep, (curve_type,))
+        return [b for b in _unread(rep, (curve_type,)) if rep.get(b["curve"]).type == curve_type]
 
     def apply(rep, b):
-        A, B = centered_conic(curve_equation(rep, b["curve"]))
-        if curve_type == "Ellipse":
-            if holds(sp.Gt(A, B), rep) is not None:
-                raise inapplicable("focal axis already decidable: use read_x / read_y")
-            conds = [sp.Gt(A, 0), sp.Gt(B, 0), sp.Ne(A, B)]
+        g = b["curve"]
+        A, B = centered_conic(curve_equation(rep, g))
+        nonzero = equation_nonzero(rep, g)
+        try:
+            read_focal_axis(rep, g, curve_type, A, B, nonzero)
+        except Rejection:
+            pass
         else:
-            if holds(sp.Gt(A, 0), rep) is not None or holds(sp.Gt(B, 0), rep) is not None:
-                raise inapplicable("focal axis already decidable: use read_x / read_y")
-            conds = [sp.Lt(A * B, 0)]
+            raise inapplicable("focal axis already decidable: use read_x / read_y")
+        conds = [sp.Gt(A, 0), sp.Gt(B, 0), sp.Ne(A, B)] if curve_type == "Ellipse" else [sp.Lt(A * B, 0)]
         new = [c for c in conds if holds(c, rep) is not True]
         if not new:
             raise inapplicable("curve-type conditions already established")
-        return Update(inequalities=new, note=f"{curve_type} type: " + ", ".join(str(c) for c in new))
+        return Update(inequalities=new,
+                      note=f"{curve_type} type: " + ", ".join(str(c) for c in new))
     return Mode("classify", "A2A", bind, apply)
 
 
@@ -202,13 +204,24 @@ def parabola(tp):
     def apply(rep, b):
         g = b["curve"]
         k = parabola_form(curve_equation(rep, g), axis)
-        s = sign_of(k, rep)
-        if s is None:
+        nonzero = equation_nonzero(rep, g)
+        s = sign_of(k, rep, nonzero)
+        s = s if s in (1, -1) else None
+        hint = parabola_opening(rep, g, axis)
+        if hint is not None and hint[0] != axis:
+            raise undetermined(f"opening hints point along the {hint[0]}-axis")
+        h = hint[1] if hint is not None else None
+        if s is not None and h is not None and s != h:
+            raise undetermined("equation and opening hints disagree")
+        found = s if s is not None else h
+        if found is None:
             raise undetermined("opening direction not established")
-        if s != sgn:
+        if found != sgn:
             raise inapplicable(f"parabola does not open {name}")
         p = rep.quantity(g, "p")
         u = Update(note=f"parabola opening {name}: 2p={sgn * k}")
+        if sign_of(k, rep) not in (1, -1):
+            u.inequalities.append(sp.Gt(sgn * k, 0))        # opening fixed by hints or nonzero denominators
         u.equations.append(p - sgn * k / 2)
         u.attrs.append((g, "frame", {"kind": "Parabola", "axis": axis, "dir": sgn, "vertex": (0, 0)}))
         focus = single(rep, "Focus", g)

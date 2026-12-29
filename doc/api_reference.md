@@ -1,6 +1,6 @@
 # 接口参考（Conic-Solver 新核心 `src/conic_solver/`）
 
-更新：2026-12-29。本文列出已开发的重要模块、入口函数、数据结构和约定，供开发新 TP 或修改核心时快速查找；不列内部辅助函数全集。模块职责与接入状态见 [project_structure.md](project_structure.md)；旧流程接口见 [api_reference_EGR.md](api_reference_EGR.md)。
+更新：2026-12-29（P2-G）。本文列出已开发的重要模块、入口函数、数据结构和约定，供开发新 TP 或修改核心时快速查找；不列内部辅助函数全集。模块职责与接入状态见 [project_structure.md](project_structure.md)；旧流程接口见 [api_reference_EGR.md](api_reference_EGR.md)。
 
 ## 1. 端到端流程
 
@@ -68,9 +68,9 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 | `Update` | `equations`（expr = 0）、`inequalities`、`objects`（`NewObject(id, type, attrs, member_of)`）、`attrs`、`relations`、`definitions`（量 → 定义式）、`disjunctions`、`assumptions`、`note` |
 | `Rejection(status, reason)`；`inapplicable(reason)`、`undetermined(reason)` | `status` ∈ inapplicable／undetermined／conflict／failed |
 | `MISSED_CASE` | 假设文本中的标记：该步已证明遗漏了一个解；抽取据此拒绝读出 |
-| `registry.get(pid)`、`registry.implemented()`、`registry.PATTERNS` | 已注册 TP；当前 62 个：0–13、17–24、29–35、37–47、49–59、61、62、65–68、72、75–78；P2-F 起 TP 3–10 各多一个写出模式 |
+| `registry.get(pid)`、`registry.implemented()`、`registry.PATTERNS` | 已注册 TP；当前 62 个：0–13、17–24、29–35、37–47、49–59、61、62、65–68、72、75–78；P2-F 起 TP 3–10 各多一个写出模式；P2-G 起读参模式也绑定 Curve／ConicSection |
 
-**公共原语（`patterns.common`）**：`holds(rel, rep)` / `sign_of(expr, rep)`（True／False／None；用已知不等式、题给 ≠、因式符号、已知正量的非负组合）、`curve_equation`、`centered_conic`、`parabola_form`、`frame`、`line_coefficients`、`coords`、`find_by_role`、`segment`、`single`、`points_on`、`through_points`、`two_point_role`、`eliminate(line_eq, curve_eq)`、`real_root_count`（无实根返回 0，不能判定返回 None）、`intersection_sets`、`line_curve_links`、`elimination`、`goal_presupposes_slope`、`direction`（直线／线段／向量的方向向量）、`line_members`（与直线集合的关系展开到成员）、`foci`、`segment_or_new`（取线段，必要时在 `Update.objects` 中创建）、`tangencies`（直线与曲线的切线关系，集合展开到成员）、`tangent_point(rep, rel)` → `(切点, 假设)`：`stated` 直接返回；候选点的坐标满足曲线方程则为切点，坐标已定且不满足则为外点（返回 `(None, None)`）；判定不了时，带构造角色的点（焦点、顶点、交点等）返回 `PENDING`（等坐标确定），自由点按切点处理并返回假设文本。TP 66、76、38、39 都经由它读取切点。`focal_axis`、`parabola_opening`、`standard_centre`、`common_asymptote_source`、`STANDARD_POSITION`／`PARABOLA_STANDARD_POSITION` 见下文 P2-F 的约定。
+**公共原语（`patterns.common`）**：`holds(rel, rep, nonzero=())` / `sign_of(expr, rep, nonzero=())`（True／False／None；用已知不等式、题给 ≠、因式符号、已知正量的非负组合；`nonzero` 中因子的偶次幂为正，只在读参时传入方程的分母，P2-G）、`curves(rep, *types)` 与 `conic_kind(rep, G)`（声明类型；`Curve`／`ConicSection` 读参后按 frame 中的 kind 计，`GENERIC_CURVES`）、`curve_equation`、`centered_conic`、`parabola_form`、`frame`、`line_coefficients`、`coords`、`find_by_role`、`segment`、`single`、`points_on`、`through_points`、`two_point_role`、`eliminate(line_eq, curve_eq)`、`real_root_count`（无实根返回 0，不能判定返回 None）、`intersection_sets`、`line_curve_links`、`elimination`、`goal_presupposes_slope`、`direction`（直线／线段／向量的方向向量）、`line_members`（与直线集合的关系展开到成员）、`foci`、`segment_or_new`（取线段，必要时在 `Update.objects` 中创建）、`tangencies`（直线与曲线的切线关系，集合展开到成员）、`tangent_point(rep, rel)` → `(切点, 假设)`：`stated` 直接返回；候选点的坐标满足曲线方程则为切点，坐标已定且不满足则为外点（返回 `(None, None)`）；判定不了时，带构造角色的点（焦点、顶点、交点等）返回 `PENDING`（等坐标确定），自由点按切点处理并返回假设文本。TP 66、76、38、39 都经由它读取切点。`focal_axis`、`parabola_opening`、`standard_centre`、`common_asymptote_source`、`STANDARD_POSITION`／`PARABOLA_STANDARD_POSITION` 见下文 P2-F 的约定。
 
 **切线与齐次化（P2-D）的约定**：
 - 77（`tp_parameters.py`）：`homogeneous_system(rep, g)` 收集关于曲线形状量（a、b、c 的取值符号）及未定坐标、长度、距离的齐次方程。`eccentricity` 以 a = 1 消元，记录只含 e 的方程和 e 的范围（椭圆 e < 1，双曲线 e > 1），消元会抹掉符号（b 一次出现时与 b² = c² − a² 一起平方），所以每个根都回到原方程组检验：a = 1 时须存在 b、c 及长度、距离都为正的实解，不满足的根排除并写入 note（267 中 e = √10/3 对应 b = −a/3），无法判定的根保留；其余多根留给闭包作为候选。方程组含 b 时要求 11／12 已记录；c 已是数值时不绑定（P2-F D8）。`ratio` 记录定义式 b = β·a、c = γ·a，只在（经同样检验后）正根唯一时给出。
@@ -87,10 +87,19 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 **写出标准式（P2-F）的约定**：
 - 3–10 各有一个写出模式：3／5 `write_x`、4／6 `write_y`、7 `write_right`、8 `write_left`、9 `write_up`、10 `write_down`，方向都是 **G2A**（已建立的是曲线类型与焦点轴，得到的是表达它的方程；TP 3–10 按正向的 `read_*` 仍归为 A2G）。只绑定没有方程、也没有 frame 的曲线，且 `focal_axis`（抛物线为 `parabola_opening`）等于本模式的轴（方向），`standard_centre` 不为 False；候选曲线按 id 排序，`bind` 只读。
 - 写入：方程直接用曲线的量（椭圆 x²/a² + y²/b² − 1、双曲线 x²/a² − y²/b² − 1，轴为 y 时交换 x、y；抛物线 y² ∓ 2px、x² ∓ 2py），不建新量；frame 与 `read_*` 相同（`{kind, axis, center}`，抛物线 `{kind, axis, dir, vertex}`）；焦点、顶点、轴端点、中心坐标与 `read_*` 共用 `_attach_pair` 等；椭圆另写不等式 a > b（类型定义；a、b、p 的正号是量符号本身的假设）。`standard_centre` 为 None 时记假设 `STANDARD_POSITION`（抛物线 `PARABOLA_STANDARD_POSITION`）。写出后读参模式不再绑定，要求 frame 的 TP 照常可用；a、b 未定时方程目标不读出（`extract` 的 `_ready`）。
-- `focal_axis(rep, G)` → 'x'／'y'／None（椭圆、双曲线）。依据：命名焦点；焦点或焦点集合在坐标轴上；焦点坐标 (u, 0)／(0, v)（u、v 的符号已定且非零）；`MajorAxis`／`RealAxis` 与坐标轴重合（`MinorAxis`／`ImageinaryAxis` 为另一条轴）；准线 x = k／y = k（k ≠ 0）；双曲线另用命名顶点和顶点坐标。椭圆的顶点不用（可能是短轴端点）。提示相互矛盾、焦点坐标不在坐标轴上、或没有提示时返回 None，不选择。
-- `parabola_opening(rep, G)` → `(axis, dir)`／None。依据：焦点坐标；准线 x = k 给 dir = −sgn k（y 同理）；只知道轴（焦点在坐标轴上、`SymmetryAxis(G) = xAxis`）时，曲线上沿轴坐标已定且非零的点给开口。
-- `standard_centre(rep, G)` → True（中心或顶点确定在原点：`Center(G)`／`Vertex(G)` 的坐标为 (0, 0)、`SymmetryAxis(G) = axis`、两焦点关于原点对称、双曲线的渐近线是 y = ±kx 这一对或与有心双曲线共渐近线）／False（坐标已定且不在原点、两焦点不关于原点对称）／None（未记录）。
+- `focal_axis(rep, G)` → 'x'／'y'／None（椭圆、双曲线）。依据：命名焦点；焦点或焦点集合在坐标轴上；焦点坐标 y = 0 已记录（x = 0 同理；P2-G 起不再要求另一个坐标的数值，如公共焦点 (±c, 0)；两坐标都为 0 或都确定非零时视为不在坐标轴上，`_coordinate_axis`）；`MajorAxis`／`RealAxis` 与坐标轴重合（`MinorAxis`／`ImageinaryAxis` 为另一条轴）；准线 x = k／y = k（k ≠ 0）；双曲线另用命名顶点和顶点坐标。椭圆的顶点不用（可能是短轴端点）。提示相互矛盾、焦点坐标不在坐标轴上、或没有提示时返回 None，不选择。
+- `parabola_opening(rep, G, axis=None)` → `(axis, dir)`／None。依据：焦点坐标；准线 x = k 给 dir = −sgn k（y 同理）；轴已知时（`axis` 由读参时方程的形式给出，或焦点在坐标轴上、`SymmetryAxis(G) = xAxis`），准线上沿轴坐标已定且非零的点给 dir = −sgn（P2-G），没有其他提示时曲线上这样的点给开口。
+- `standard_centre(rep, G)` → True（中心或顶点确定在原点：`Center(G)`／`Vertex(G)` 的坐标为 (0, 0)、`SymmetryAxis(G) = axis`、两焦点已记录的坐标关于原点对称（P2-G 起坐标可含形状量，如共焦点时的 (±c[H], 0)）、双曲线的渐近线是 y = ±kx 这一对或与有心双曲线共渐近线）／False（坐标已定且不在原点、两焦点的数值坐标不关于原点对称）／None（未记录）。
 - TP 77 `eccentricity`：c 已是数值时不绑定（尺度已固定，E·a − c 不齐次，原来会得出 e = c；09 D8）。
+
+**读参判型（P2-G）的约定**：读参与写出用同一套轴（开口）判定（11 的 D3）。
+- 3–6 `read_x`／`read_y`（A2G）：`read_focal_axis(rep, G, kind, A, B, nonzero)` 合并方程给出的轴（椭圆：A > B 或 B > A；双曲线：A > 0 或 B < 0 为 x，B > 0 或 A < 0 为 y）与 `focal_axis`。`nonzero = equation_nonzero(rep, G)`：方程中含参数的分母因子，按方程含义非零，只作判定依据，不单独写出（D2 做法 A）。两者矛盾、或都判定不了 → **undetermined**；方程不是该类型（椭圆分母确定非正或 A = B，双曲线两分母同号）→ inapplicable。写入标准式在该轴上的条件中约束库尚未确定的那些（椭圆 x 轴：A > B、B > 0；双曲线 x 轴：A > 0、B < 0），它们蕴含分母非零。
+- `Curve`／`ConicSection`：只按方程判型（`read_kind`：A、B > 0 且 A ≠ B 为椭圆，A·B < 0 为双曲线；抛物线按 v² = ku 的形式），焦点提示不参与判型；判不了型为 undetermined。读参后 frame 的 kind 即其类型，`curves` 据此把它交给要求该类型的 TP；声明类型不改。闭包中的 `shape_symbols`、`link_focal_distance` 仍按声明类型判断（11 的 D6，未改）。
+- 3、5 `classify`（A2A）：只用于声明的类型，`read_focal_axis` 能判定轴时 inapplicable（与读参同一判定）。
+- 7–10 `read_*`（A2G）：sgn(k)（含分母非零）与 `parabola_opening(rep, G, axis)` 合并，矛盾、提示指向另一条轴或都没有时 undetermined；开口不是由 k 的符号直接确定时另写 sgn·k > 0。
+- 分母是题目参数的平方（如 x²/a²）而符号未给出时，按方程读出 a[G]² = a²，参数本身不取正（11 的 D9 做法 A：数据中这一记号约定并不统一）。
+
+**TP 54 的绑定（P2-G）**：除角色为 `MidPoint` 的点外，`MidPoint(seg)` 并入保留其他角色的点（焦点、顶点、切点等，只剩别名）时也绑定（`_aliased_midpoints`，按别名排序；该点是 seg 的端点时不绑定）。写入不变。
 
 **新增 TP 的做法**：在对应族的 `tp_*.py` 中写 `bind`／`apply`，只返回 `Update`，不直接写 RM；加入模块的 `PATTERNS`；新模块加入 `registry._MODULES`；在 `tests/conic_solver/` 中为每个 TP 配 2–3 道真实题回放和必要的边界测试。
 

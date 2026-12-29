@@ -54,8 +54,15 @@ def _positive_combination(e, pos):
     return all(v.is_nonnegative for v in vals) and any(v.is_positive for v in vals[:-1])
 
 
-def sign_of(expr, rep):
-    """+1 / -1 / 0 when the sign of ``expr`` is established, else None."""
+def _nonzero_base(base, nonzero):
+    return any(sp.expand(base - d) == 0 or sp.expand(base + d) == 0 for d in nonzero)
+
+
+def sign_of(expr, rep, nonzero=()):
+    """+1 / -1 / 0 when the sign of ``expr`` is established, else None.
+
+    ``nonzero``: expressions known to be nonzero (e.g. denominators of a given
+    equation, P2-G); an even power of one of them is positive."""
     expr = sp.simplify(rep.evaluate(expr))
     if expr.is_zero:
         return 0
@@ -88,8 +95,8 @@ def sign_of(expr, rep):
     for part in sp.Mul.make_args(num) + sp.Mul.make_args(den):
         base, exp = part.as_base_exp()
         if exp.is_Integer and int(exp) % 2 == 0 and base.free_symbols:
-            nz = sign_of(base, rep) if base != part else None
-            if nz in (1, -1):
+            nz = sign_of(base, rep, nonzero) if base != part else None
+            if nz in (1, -1) or _nonzero_base(base, nonzero):
                 continue
             return None
         s = 1 if part.is_positive else -1 if part.is_negative else None
@@ -109,15 +116,16 @@ def sign_of(expr, rep):
     return total
 
 
-def holds(rel, rep):
-    """True / False when a relation is established under the representation, else None."""
+def holds(rel, rep, nonzero=()):
+    """True / False when a relation is established under the representation, else None
+    (``nonzero`` as in :func:`sign_of`)."""
     rel = rep.evaluate(rel)
     rel = sp.simplify(rel) if hasattr(rel, "simplify") else rel
     if rel in (sp.true, sp.false):
         return bool(rel)
     if isinstance(rel, (sp.StrictGreaterThan, sp.GreaterThan, sp.StrictLessThan, sp.LessThan)):
         diff = rel.lhs - rel.rhs if isinstance(rel, (sp.StrictGreaterThan, sp.GreaterThan)) else rel.rhs - rel.lhs
-        s = sign_of(diff, rep)
+        s = sign_of(diff, rep, nonzero)
         if s is None:
             return None
         strict = isinstance(rel, (sp.StrictGreaterThan, sp.StrictLessThan))
@@ -130,7 +138,7 @@ def holds(rel, rep):
                 e = sp.expand(r.lhs - r.rhs)
                 if sp.expand(e - d) == 0 or sp.expand(e + d) == 0:
                     return True
-        s = sign_of(d, rep)
+        s = sign_of(d, rep, nonzero)
         return None if s is None else s != 0
     return None
 
@@ -225,8 +233,22 @@ def segment_id(a, b):
     return f"LineSegmentOf({','.join(sorted((a, b)))})"
 
 
+GENERIC_CURVES = ("Curve", "ConicSection")
+
+
+def conic_kind(rep, curve):
+    """Declared type of ``curve``; a Curve / ConicSection whose standard form has been
+    read (TP 3–10, P2-G) has the kind recorded in its frame."""
+    obj = rep.get(curve)
+    if obj is None:
+        return None
+    if obj.type in GENERIC_CURVES:
+        return (obj.attrs.get("frame") or {}).get("kind", obj.type)
+    return obj.type
+
+
 def curves(rep, *types):
-    return [o.id for o in rep.objects.values() if o.type in types]
+    return [o.id for o in rep.objects.values() if conic_kind(rep, o.id) in types]
 
 
 # ------------------------------------------------- role-based object lookup
@@ -611,16 +633,31 @@ def _axes_of_points(rep, pts):
         out |= _on_coordinate_axes(rep, p)
         if rep.get(p) is None or rep.get(p).type != "Point":
             continue
-        xv, yv = _known_value(rep, p, "x"), _known_value(rep, p, "y")
-        if xv is None or yv is None:
-            continue
-        if yv == 0 and _nonzero_sign(rep, xv):
-            out.add("x")
-        elif xv == 0 and _nonzero_sign(rep, yv):
-            out.add("y")
-        else:
-            out.add("off")
+        side = _coordinate_axis(rep, p)
+        if side is not None:
+            out.add(side)
     return out
+
+
+def _coord(rep, p, attr):
+    return rep.evaluate(rep.quantity(p, attr)) if rep.has_quantity(p, attr) else None
+
+
+def _coordinate_axis(rep, p):
+    """'x' when y[p] = 0 is recorded and x[p] is not, 'y' symmetrically, 'off' when the
+    point is provably off both axes or at the origin, None when nothing is recorded."""
+    xv, yv = _coord(rep, p, "x"), _coord(rep, p, "y")
+    xz = xv is not None and sp.simplify(xv) == 0
+    yz = yv is not None and sp.simplify(yv) == 0
+    if xz and yz:
+        return "off"
+    if yz:
+        return "x"
+    if xz:
+        return "y"
+    if _nonzero_sign(rep, xv) and _nonzero_sign(rep, yv):
+        return "off"
+    return None
 
 
 def _vertical_or_horizontal(rep, line):
@@ -661,7 +698,7 @@ def focal_axis(rep, curve):
     hints = {ax for op, ax in NAMED_FOCI if find_by_role(rep, op, (curve,), ordered=True) is not None}
     group = single(rep, "Focus", curve)
     hints |= _axes_of_points(rep, foci(rep, curve) + ([rep.find(group)] if group else []))
-    if obj.type == "Hyperbola":
+    if conic_kind(rep, curve) == "Hyperbola":
         hints |= {ax for op, ax in NAMED_VERTICES if find_by_role(rep, op, (curve,), ordered=True) is not None}
         vg = single(rep, "Vertex", curve)
         if vg is not None:
@@ -686,27 +723,29 @@ def focal_axis(rep, curve):
     return next(iter(hints))
 
 
-def parabola_opening(rep, curve):
+def parabola_opening(rep, curve, axis=None):
     """(axis, dir) of a parabola fixed by what is recorded, else None.
 
     Hints: focus coordinates (u, 0) / (0, v) with a known sign; a directrix x = k
-    (dir = -sgn k) or y = k; with only the axis known (focus on a coordinate axis,
-    ``SymmetryAxis(G) = xAxis``), a point of the curve with a known nonzero
-    coordinate along the axis fixes the opening side."""
-    hints, axes = set(), set()
+    (dir = -sgn k) or y = k; with the axis known (``axis`` given by the form of the
+    curve's equation, the focus on a coordinate axis, ``SymmetryAxis(G) = xAxis``),
+    a point of the directrix with a known nonzero coordinate along the axis (dir =
+    -sgn), or, without other hints, a point of the curve (dir = sgn)."""
+    hints, axes = set(), ({axis} if axis else set())
     f = single(rep, "Focus", curve)
     if f is not None:
         axes |= _on_coordinate_axes(rep, f)
         if rep.get(f).type == "Point":
-            xv, yv = _known_value(rep, f, "x"), _known_value(rep, f, "y")
-            if xv is not None and yv is not None:
-                if yv == 0 and _nonzero_sign(rep, xv):
-                    hints.add(("x", _nonzero_sign(rep, xv)))
-                elif xv == 0 and _nonzero_sign(rep, yv):
-                    hints.add(("y", _nonzero_sign(rep, yv)))
-                else:
-                    return None                  # focus off the coordinate axes
-    for d in _directrices(rep, curve):
+            side = _coordinate_axis(rep, f)
+            if side == "off":
+                return None                      # focus off the coordinate axes (or at the origin)
+            if side is not None:
+                axes.add(side)
+                s = _nonzero_sign(rep, _coord(rep, f, side))
+                if s:
+                    hints.add((side, s))
+    dirs = _directrices(rep, curve)
+    for d in dirs:
         vh = _vertical_or_horizontal(rep, d)
         if vh is None:
             continue
@@ -718,12 +757,18 @@ def parabola_opening(rep, curve):
         for line, ax in (("xAxis", "x"), ("yAxis", "y")):
             if rep.find(sym) == rep.find(line):
                 axes.add(ax)
-    if not hints and len(axes) == 1:
+    if len(axes) == 1:
         ax = next(iter(axes))
-        for p in sorted(points_on(rep, curve)):
-            s = _nonzero_sign(rep, _known_value(rep, p, ax))
-            if s:
-                hints.add((ax, s))
+        for d in dirs:
+            for p in sorted(points_on(rep, d)):
+                s = _nonzero_sign(rep, _coord(rep, p, ax))
+                if s:
+                    hints.add((ax, -s))
+        if not hints:
+            for p in sorted(points_on(rep, curve)):
+                s = _nonzero_sign(rep, _known_value(rep, p, ax))
+                if s:
+                    hints.add((ax, s))
     if len(hints) != 1:
         return None
     return next(iter(hints))
@@ -792,11 +837,10 @@ def standard_centre(rep, curve):
     True when fixed there, False when provably elsewhere, None when not recorded.
 
     Fixed: Center(G) (Vertex(G)) has coordinates (0, 0); the coordinate axes are
-    stated as the symmetry axes (``SymmetryAxis(G) = axis``); two foci with known
-    coordinates are symmetric about the origin; a hyperbola's asymptotes are the pair
+    stated as the symmetry axes (``SymmetryAxis(G) = axis``); two foci whose recorded
+    coordinates (possibly in shape quantities) are symmetric about the origin; a hyperbola's asymptotes are the pair
     y = ±kx or those of a centred hyperbola (they meet at the centre)."""
-    obj = rep.get(curve)
-    parabola = obj.type == "Parabola"
+    parabola = conic_kind(rep, curve) == "Parabola"
     c = single(rep, "Vertex" if parabola else "Center", curve)
     at = _at_origin(rep, c)
     if at is not None:
@@ -810,14 +854,79 @@ def standard_centre(rep, curve):
     for f in foci(rep, curve):
         if rep.get(f).type != "Point":
             continue
-        xv, yv = _known_value(rep, f, "x"), _known_value(rep, f, "y")
+        xv, yv = _coord(rep, f, "x"), _coord(rep, f, "y")
         if xv is not None and yv is not None and (xv, yv) not in known:
             known.append((xv, yv))
     if len(known) >= 2:
+        # the centre is the midpoint of the foci; coordinates may be in shape
+        # quantities, e.g. (±c[H], 0) for foci shared with a read curve H (P2-G)
         (x1, y1), (x2, y2) = known[:2]
-        return bool(sp.simplify(x1 + x2) == 0 and sp.simplify(y1 + y2) == 0)
-    if obj.type == "Hyperbola":
+        if sp.simplify(x1 + x2) == 0 and sp.simplify(y1 + y2) == 0:
+            return True
+        if not any(getattr(v, "free_symbols", set()) - set(rep.params.values()) for v in (x1, y1, x2, y2)):
+            return False                  # known foci, not symmetric about the origin
+    if conic_kind(rep, curve) == "Hyperbola":
         src = common_asymptote_source(rep, curve)
         if src is not None and not src[1]:
             return True
     return None
+
+
+# ------------------------------------------------- reading a given standard form (P2-G)
+def equation_nonzero(rep, curve):
+    """Non-numeric denominator factors of ``curve``'s equation: nonzero by the meaning of
+    the equation (it is undefined where a denominator vanishes)."""
+    eq = rep.equation_of(curve)
+    if eq is None:
+        return ()
+    den = sp.denom(sp.together(rep.evaluate(eq)))
+    out = []
+    for part in sp.Mul.make_args(sp.factor(den)):
+        base = part.as_base_exp()[0]
+        if base.free_symbols and not base.free_symbols & {X, Y}:
+            out.append(base)
+    return tuple(sorted(set(out), key=str))
+
+
+def read_kind(rep, curve, A, B, nonzero=()):
+    """Kind of the centred conic x^2/A + y^2/B = 1 from its equation alone: 'Ellipse'
+    (A, B > 0, A != B), 'Hyperbola' (A*B < 0) or None (not established).  Used for a
+    Curve / ConicSection; foci or axes hints do not tell an ellipse from a hyperbola."""
+    if holds(sp.Gt(A, 0), rep, nonzero) and holds(sp.Gt(B, 0), rep, nonzero) and holds(sp.Ne(A, B), rep, nonzero):
+        return "Ellipse"
+    if holds(sp.Lt(A * B, 0), rep, nonzero):
+        return "Hyperbola"
+    return None
+
+
+def read_focal_axis(rep, curve, kind, A, B, nonzero=()):
+    """Focal axis of x^2/A + y^2/B = 1 read as ``kind``, from the equation (signs of
+    A, B, A - B) and from :func:`focal_axis`: returns (axis, implied conditions).
+
+    The implied conditions are those of the standard form on that axis (ellipse on x:
+    A > B > 0; hyperbola on x: A > 0 > B) not yet established.  Raises inapplicable
+    when the equation is not of this kind, undetermined when neither source fixes the
+    axis or the two disagree (never a choice)."""
+    if kind == "Ellipse":
+        if holds(sp.Gt(A, 0), rep, nonzero) is False or holds(sp.Gt(B, 0), rep, nonzero) is False:
+            raise inapplicable("equation is not an ellipse")
+        tests = {"x": [holds(sp.Gt(A, B), rep, nonzero)], "y": [holds(sp.Gt(B, A), rep, nonzero)]}
+        by_eq = {ax for ax, t in tests.items() if t[0] is True}
+    else:
+        tests = {"x": [holds(sp.Gt(A, 0), rep, nonzero), holds(sp.Lt(B, 0), rep, nonzero)],
+                 "y": [holds(sp.Gt(B, 0), rep, nonzero), holds(sp.Lt(A, 0), rep, nonzero)]}
+        by_eq = {ax for ax, t in tests.items() if True in t}
+    excluded = {ax for ax, t in tests.items() if False in t}
+    if excluded == {"x", "y"}:
+        raise inapplicable(f"equation is not {'an ellipse' if kind == 'Ellipse' else 'a hyperbola'}")
+    hint = focal_axis(rep, curve)
+    if hint and (hint in excluded or (by_eq and hint not in by_eq)):
+        raise undetermined(f"equation and focal-axis hints disagree (hint {hint})")
+    axis = next(iter(by_eq)) if by_eq else hint
+    if axis is None:
+        raise undetermined("focal axis not established")
+    major, minor = (A, B) if axis == "x" else (B, A)
+    conds = [sp.Gt(major, minor), sp.Gt(minor, 0)] if kind == "Ellipse" else [sp.Gt(major, 0), sp.Lt(minor, 0)]
+    # written as the reading's output: those the representation does not establish yet
+    # (with nonzero denominators they imply d != 0, so no separate condition is needed)
+    return axis, [c for c in conds if holds(c, rep) is not True]

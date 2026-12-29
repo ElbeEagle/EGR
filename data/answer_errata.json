@@ -222,6 +222,24 @@
       "corrected_answer": "13/20",
       "reason": "原题：双曲线离心率 5/2，|F₁A| = 2|F₂A|，求 cos∠AF₂F₁。|F₁A| > |F₂A|，A 在右支上，|F₁A| − |F₂A| = 2a，所以 |F₂A| = 2a，|F₁A| = 4a；c = 5a/2，|F₁F₂| = 5a。余弦定理：cos∠AF₂F₁ = (4a² + 25a² − 16a²)/(2·2a·5a) = 13/20。参考答案 13/16 与题设不符。",
       "verified_by": "手算 + Conic-Solver 回放 [5 write_x, 1, 13, 47, 53]（得 13/20）（P2-F 导出比较中发现）"
+    },
+    {
+      "id": 6556,
+      "split": "train",
+      "kind": "answer_error",
+      "original_answer": "32",
+      "corrected_answer": "3/2",
+      "reason": "原题：焦点在 y 轴上的椭圆 x²/m + y²/2 = 1 的离心率为 1/2，求 m。焦点在 y 轴上，a² = 2，b² = m，c² = 2 − m，e² = (2 − m)/2 = 1/4，m = 3/2。参考答案 32 不满足题设：m = 32 时 a² = 32，焦点在 x 轴上，e² = 30/32 = 15/16。",
+      "verified_by": "手算 + Conic-Solver 回放 [13, 4 read_y, 11]（得 3/2）（P2-G 探针中发现，批末导出复核）"
+    },
+    {
+      "id": 2134,
+      "split": "train",
+      "kind": "answer_error",
+      "original_answer": "32/2",
+      "corrected_answer": "32/3",
+      "reason": "原题：y² = 8x 的焦点 F(2, 0)，过 F 的直线交抛物线于 A、B，交准线 x = −2 于 M，F 为 AM 中点，求 |AB|。x_A + x_M = 4 ⇒ x_A = 6，y_A² = 48；AB 的斜率 ±√3，3x² − 20x + 12 = 0，x_B = 2/3；|AB| = x_A + x_B + p = 6 + 2/3 + 4 = 32/3。参考答案“32/2”为笔误。",
+      "verified_by": "手算 + Conic-Solver 回放 [7, 29, 54 midpoint, 78, 34, 33]（得 32/3）（P2-G 探针中发现，批末导出复核）"
     }
   ],
   "updated": "2026-12-29"

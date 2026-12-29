@@ -12,7 +12,7 @@ import itertools
 import sympy as sp
 
 from .base import Mode, NewObject, Pattern, Rejection, Update
-from .common import coords, distance_measure, find_by_role, foci, segment_or_new, two_point_role
+from .common import coords, curves, distance_measure, find_by_role, foci, segment_or_new, two_point_role
 
 
 def _len(rep, a, b, objs):
@@ -199,7 +199,7 @@ def coordinate_area():
 # ------------------------------------------------------------------ TP 30 / 31 / 32
 def _focal_triangles(rep, curve_type, attr):
     out = []
-    for g in (o.id for o in rep.objects.values() if o.type == curve_type):
+    for g in curves(rep, curve_type):
         if "frame" not in rep.get(g).attrs:
             continue
         fs = foci(rep, g)
@@ -267,7 +267,7 @@ def _centre_midlines(rep, mids):
     """Centre O of a central conic in standard position is the midpoint of its foci F, F':
     with N the midpoint of PF, |ON| = |PF'|/2 (F' created if it is not an object yet)."""
     out = []
-    for g in (o.id for o in rep.objects.values() if o.type in ("Ellipse", "Hyperbola")):
+    for g in curves(rep, "Ellipse", "Hyperbola"):
         fr = rep.get(g).attrs.get("frame")
         if not fr or tuple(fr.get("center", (0, 0))) != (0, 0):
             continue

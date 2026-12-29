@@ -16,7 +16,7 @@ import sympy as sp
 
 from ..representation.model import X, Y
 from .base import Mode, NewObject, Pattern, Update, inapplicable
-from .common import (PENDING, centered_conic, coords, curve_equation, find_by_role, intersection_sets,
+from .common import (PENDING, centered_conic, conic_kind, coords, curve_equation, find_by_role, intersection_sets,
                      line_coefficients, parabola_form, positive_root, tangencies, tangent_point)
 
 
@@ -70,7 +70,7 @@ def at_point(kind):
     def bind(rep):
         out = {}
         for line, curve, rel in tangencies(rep):
-            if rep.get(curve).type != kind or (rep.get(curve).attrs.get("frame") or {}).get("kind") != kind:
+            if conic_kind(rep, curve) != kind or (rep.get(curve).attrs.get("frame") or {}).get("kind") != kind:
                 continue
             point, _, _ = _contact(rep, line, curve, rel)
             if point == PENDING:
