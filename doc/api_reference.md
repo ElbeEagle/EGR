@@ -140,7 +140,22 @@ parse_problem ──► build ──► initial(close) ──► apply_pattern �
 
 训练使用 `status = solved` 的记录：用 `replay_steps` 重放其 `trajectory` 得到状态序列 R₀…R_T，每一步的（TP，方向）即监督目标。TP 62 `ratio` 的绑定按两段长度符号的字符串序定向：P 取自在前的线段。本规则晚于 `v3_5956f9c-dirty`，该版中 1776、5144、7319、7575、7710 的 TP 62 步采用另一定向，要重新导出后才能回放。
 
-## 8. 状态与原则对照
+## 8. 未解题诊断（`eval.diagnose`，离线诊断）
+
+读取参考答案（含勘误）、弱标注 `models` 与 `process`，只用于离线诊断与批次规划；正式求解路径（lang、representation、patterns、engine）不得导入（`test_diagnose.py` 检查）。不改求解规则；`locate_one` 只在诊断进程内包一层 `closure._solve_uncached` 统计求解超时。
+
+| 接口 | 说明 |
+| --- | --- |
+| `python3 -m src.conic_solver.eval.diagnose locate --baseline FILE --out FILE [--ids FILE] [--workers 9]` | 对基线中 unresolved 且无 `missing_tps` 的题逐题定位（冻结代码快照、多进程），每题一条记录 |
+| `... sample --locate FILE --n 300 --seed 10 --out FILE` | 按（耗时档, 问题类型）分层、按比例抽样，层内至少 2 题，`random.Random(seed)` |
+| `... budget --ids FILE --out FILE [--budget 60] [--depth 9] [--nodes 600]` | 大预算复跑：标注先验搜索、不最小化，按官方与勘误答案验证 |
+| `... show --id N [--locate FILE]`、`... extrapolate --sample FILE --labels FILE [--field primary]` | 单题人工归因用的输出；按层外推（估计与约 95% 区间） |
+| `locate_one(rec)` | → 记录：`qtype`、`band`、`answer_kind`、`r0`（解析错误、不透明语句、`pm`、目标类型）、`sat`（标注饱和：步骤、停止原因、读出与比对、各 TP 的应用次数与拒绝原因、第一个未应用的标注 TP）、`pool`（全池单调饱和，不含 TP 37）、`final`、`check`、`closure_timeouts`、`auto`（机械初判，只作参考） |
+| `label_saturate(facts, query, labels, max_steps, deadline, start)` | 按给定顺序反复应用 TP 直到一轮无新信息；`start` 从给定状态继续 |
+| `algebraic_check(rep, reference, seconds)` | 约束库在纯代数上是否确定目标：连通的等式（含坐标符号已存在的点在曲线上的方程）加 ≠ 与正量非零条件，绝对值分情况、根号有理化，lex Gröbner 消元到目标；状态 determined／unique／finite／underdetermined／inconsistent／nonpoly／timeout／missing。在复数上进行，不等式只筛根：`unique` 可靠，`underdetermined` 偏保守 |
+| `query_type(query)`、`time_band(seconds)`、`stratified_sample(records, n, seed, minimum)`、`extrapolate(sample, labels, field)` | 问题类型口径与抽样外推（规则见 10 号记录 3.2 节） |
+
+## 9. 状态与原则对照
 
 | 情形 | 返回 |
 | --- | --- |

@@ -18,6 +18,7 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | 回放可复现性 | 已实现并测试：回放与搜索不随哈希种子变化（TP 62 长度比按字符串序定向）；`bind` 只读，由应用器检查（`BindMutation`）；求解时限按 CPU 时间计时；`v3_54522f6-dirty` 的 1717 条轨迹全部可以精确回放；已导出比较 | [07_回放可复现性](../docs/核心开发/07_回放可复现性.md) |
 | P2-E 渐近线与通径族 | 已实现并测试：6 个 TP（18、19、20、22、23、24）；R₀ 增加垂足定义（R1）与“一条直线至多垂直于一条渐近线”（R2）；闭包不变；已导出比较 | [08_P2渐近线与通径族计划](../docs/核心开发/08_P2渐近线与通径族计划.md) |
 | P2-F 写出标准式 | 已实现并测试：TP 3–10 各加一个写出模式（G2A）：类型与焦点轴（开口）确定后用 a、b（或 p）写出标准式并建立 frame；焦点轴、开口与中心判定移入 `common.py`（TP 23 共用）；TP 77 在 c 已是数值时不绑定；闭包不变；已导出比较 | [09_P2写出标准式计划](../docs/核心开发/09_P2写出标准式计划.md) |
+| 全标注未解题诊断 | 已实现并测试：离线诊断工具 `eval/diagnose.py`（读答案与标注，只供诊断）；1798 道全标注未解题的分层抽样 307 题逐题归因，按修正方式量化并给出批次排序；求解代码未改，未导出 | [10_全标注未解题诊断](../docs/核心开发/10_全标注未解题诊断.md) |
 | P2 后续族 | 计划：闭包批（解族中唯一确定的未知量，09 的 C1）；其余 18 个 TP（14–16、25–28、36、48、60、63、64、69–71、73、74、79） | — |
 | P3 模式预测器 | 计划：35 个抽象描述子、方向估计器、模式排序器、软融合 | — |
 | P4 自主求解与评测 | 计划：自主求解循环、dev／test 评测 | — |
@@ -60,8 +61,9 @@ Conic-Solver：$R_0 \xrightarrow{P_0} \cdots R_T \xrightarrow{\mathrm{Extract}} 
 | `eval/answers.py` | 参考答案解析与等价比较 |
 | `eval/coverage.py` | 解析与语义解释覆盖率 CLI |
 | `eval/trajectories.py` | 经验证轨迹数据集：并行导出（冻结代码快照）、记录构建与弱标注差异、汇总、版本比较 CLI |
+| `eval/diagnose.py` | 未解题的离线诊断（读参考答案、弱标注与 `process`，正式求解路径不得导入）：R₀ 信号、标注饱和与全池饱和、约束库的代数检验、分层抽样与外推、大预算复跑 CLI |
 
-测试：`python3 -m pytest tests/conic_solver -q`（`test_core_pilot.py` P1、`test_intersection_family.py` P2-A、`test_collinear_point_difference.py` P2-B、`test_area_circle.py` P2-C、`test_tangent_homogenize.py` P2-D、`test_asymptote_latus.py` P2-E、`test_standard_form.py` P2-F、`test_closure_boundary.py` 闭包边界、`test_trajectories.py` 轨迹数据集、`test_replay_determinism.py` 回放与搜索不随哈希种子变化）。覆盖率：`python3 -m src.conic_solver.eval.coverage`。单题回放：`python3 -m src.conic_solver.engine.replay --id <id> [--tps ...]`（官方划分）。
+测试：`python3 -m pytest tests/conic_solver -q`（`test_core_pilot.py` P1、`test_intersection_family.py` P2-A、`test_collinear_point_difference.py` P2-B、`test_area_circle.py` P2-C、`test_tangent_homogenize.py` P2-D、`test_asymptote_latus.py` P2-E、`test_standard_form.py` P2-F、`test_closure_boundary.py` 闭包边界、`test_trajectories.py` 轨迹数据集、`test_replay_determinism.py` 回放与搜索不随哈希种子变化、`test_diagnose.py` 诊断工具）。覆盖率：`python3 -m src.conic_solver.eval.coverage`。单题回放：`python3 -m src.conic_solver.engine.replay --id <id> [--tps ...]`（官方划分）。
 
 ## 数据与设计依据
 
