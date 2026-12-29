@@ -4,6 +4,7 @@
 > 用途：固定当前论文的英文核心术语、主线 Claims 与已淘汰表述，防止后续迭代修改中出现术语回潮或前后不一致。  
 > 2026-12-19 更新：问题表示模型只保留符号表示；抽象描述子归入模式预测器；新增方向条件、软融合与执行模式。正文同步情况见第五节（`paper_draft_v13.tex`）。
 > 2026-12-28 更新（与导师讨论后确定）：transformation 统一改为 transition；geometry--algebra correspondence 改为 geometry--algebra binding；应用器原有的 object/role binding 改为 object mapping / object matching；有限性依据由截圆锥改为二次约束加教育范围（Observation 1、Proposition 1）。前三项术语已在 `paper_draft_v14.tex` 与 `figure_v5/` 全文同步；有限性依据随 §3 修订稿写入，摘要、引言与结论待后续统一。
+> 2026-12-29 更新：求解原理改为 `representation--transition loop`（§3.4、摘要、引言、贡献、结论已同步）；图改用 `figure_v6/`（新符号、去掉轨道阴影条、Fig. 1 重画为循环），`figure_v5/` 保留为备份。
 
 ---
 
@@ -28,7 +29,7 @@
 | 核心推理视角 | `geometry--algebra dual-track reasoning`（简称 `dual-track reasoning`） | 解题沿两条互补且相互依赖的推理轨展开：`geometric reasoning track`（简称 `geometric track`）与 `algebraic reasoning track`（简称 `algebraic track`）。 |
 | 认知理论背书 | `semiotic registers`（Duval, 2006；引用键 `duval2006cognitive`） | 区分轨内处理（`intra-register treatment`，对应 G2G、A2A）与跨轨转换（`cross-register conversion`，对应 G2A、A2G），作为双轨视角的认知学理支撑。 |
 | 四类几何–代数转换 | `geometry--algebra transitions`（轨内 `intra-track transition`，跨轨 `cross-track transition`） | `G2G`（`geometric reasoning`，Geometry $\rightarrow$ Geometry，轨内）；`G2A`（`algebraization`，Geometry $\rightarrow$ Algebra，跨轨）；`A2A`（`algebraic computation`，Algebra $\rightarrow$ Algebra，轨内）；`A2G`（`geometric interpretation`，Algebra $\rightarrow$ Geometry，跨轨）。写入内容：G2G 为几何条件；A2A 为代数条件；G2A 为已有几何对象的代数关系；A2G 为新的几何角色及其对应的代数值。 |
-| 求解形式化 | `problem representation evolution` / `dual-track solving principle` | 将圆锥曲线求解建模为由预定义几何–代数变换模式驱动的问题表示逐步演化过程（$R_0 \xrightarrow{P_0} R_1 \xrightarrow{P_1} \cdots \xrightarrow{P_{T-1}} R_T \xrightarrow{\mathrm{Extract}} \hat{a}$）。 |
+| 求解原理 | `dual-track solving principle` / `representation--transition loop` | 求解是问题表示与转换模式之间的循环：每一轮依据两条轨上已建立的条件和求解目标，从固定的模式池中选择一个 TP 并应用到表示上，记录的新条件决定下一次选择；表示达到 answer-ready 时退出（式 `eq:solving_loop`：$P_t=\mathrm{Choose}(R_t,g,\Lambda)$，$R_{t+1}=\mathrm{Apply}(R_t,P_t)$）。各轮依次应用的模式及其记录的条件构成推导 $\tau$，是循环的输出，不是求解模型本身。不写“本原理是 Yu 2023 state–action 范式的实例”。 |
 
 ---
 
@@ -38,7 +39,7 @@
 | --- | --- | --- | --- |
 | 问题表示模型 | `problem representation model (RM)` | $R_t=(\mathcal{O}_t,\mathcal{R}_t,\mathcal{C}_t)$ | 只保留精确的符号表示：按对象组织几何角色与代数表达，记录二者之间的绑定（binding），并记录关系、约束和来源。不包含求解目标 $g$。几何内容构成几何轨，代数内容构成代数轨。全文唯一的二元结构是双轨。 |
 | 几何–代数绑定 | `geometry--algebra binding` | 图中为双线双箭头 | 代数表达附着到它所描述的几何对象或角色上，如 $a=2$ 绑定到双曲线 $G$ 的半实轴。RM 记录、保持绑定（`binds` / `maintains bindings`）；初始化建立第一批绑定，每次 transition 创建新的绑定（`create`）：A2G 新建几何角色并把算出的值绑定上去，G2A 把新的代数关系绑定到已有几何对象。 |
-| 几何条件 / 代数条件 | `geometric condition` / `algebraic condition` | 图中为圆圈 / 方块 | 四张图的统一图例用语。几何条件包括对象、角色、属性与关系；代数条件包括方程、参数值、坐标与约束。 |
+| 几何条件 / 代数条件 | `geometric condition` / `algebraic condition` | 图中为带焦点的小椭圆 / 带“=”的方程标签（`figure_v6` 起；黑色实心为本步或本轮新增条件） | 四张图的统一图例用语。几何条件包括对象、角色、属性与关系；代数条件包括方程、参数值、坐标与约束。图中不再用灰色阴影条表示两条轨，改为灰色细引线（末端圆点）指向表示内部的上、下两部分。 |
 | 抽象描述子 | `abstract descriptors` | $\mathbf{b}_t=\phi(R_t,g)$ / $\mathcal{D}$ | 模式预测器的第一步，不属于问题表示。由 RM 与求解目标确定性计算出 35 个二值描述子，覆盖几何轨、代数轨与目标缺口。 |
 | 方向估计器 | `direction estimator` | $\rho(\delta\mid\mathbf{b}_t)$，$\delta\in\{$G2G, G2A, A2A, A2G$\}$ | 模式预测器的组件之一：判断需要哪类转换，输出四个方向的权重 `direction weights`，不选定单一方向。内部依据是四条方向条件；权重由回放训练步中相同条件组合下各方向的出现次数加平滑估计。 |
 | 方向条件 | `direction conditions` | $c_\delta(\mathbf{b}_t)$ | 方向估计器内部的四条判断式，由领域知识写定，不作模块名使用。说明哪些条件已建立、哪些仍缺失。 |
@@ -74,7 +75,7 @@
 | `closed-form`（几何角色表达） | `can be computed directly from these parameters` / `a fixed formula or a standard solving procedure` | 避免抽象用词。 |
 | `direction rules` | `direction conditions` | 与图、表中的写法一致，避免理解为硬性规则。 |
 | `neural ranking` / `neural pattern ranker` / `direction conditions`（作模块名） | `pattern ranker` / `direction estimator` | 两个组件统一使用对称的模块名。 |
-| `state-transform` | `problem representation evolution` / `dual-track solving principle` / `representation-update loop` | 全文不再使用 `state-transform`。 |
+| `state-transform` / `problem representation evolution` / `evolution process` / `a sequence of choices`（指求解原理） | `dual-track solving principle` / `representation--transition loop` | 2026-12-29 确定：求解原理写成循环，不写成序列。 |
 | `prior ... patterns` | `predefined ... patterns` | 避免引发贝叶斯先验概率歧义。 |
 | `originate from` / `governed by a single geometric constraint`（作为有限性依据） | `are all obtained by intersecting a double circular cone with a plane, so they belong to one family of curves`（仅一句） | 有限性依据改为二次约束加教育范围。 |
 | `no single explicit expression`（一般二次方程/离心率通式讨论） | `lack a unified representation form` | 统一落在问题表示层面，避免与纯数学通式混淆。 |

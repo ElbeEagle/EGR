@@ -1,0 +1,58 @@
+% Shared style of Figs. 1-4. Unit: 1 mm at the printed size (full width 180-190 mm).
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,shapes.geometric}
+\definecolor{band}{gray}{0.93}
+\definecolor{weak}{gray}{0.45}
+\newcommand{\mainf}{\fontsize{9}{10.8}\selectfont}
+\newcommand{\subf}{\fontsize{8}{9.6}\selectfont}
+\newcommand{\minf}{\fontsize{7.2}{8.7}\selectfont}
+\tikzset{
+  x=1mm,y=1mm,every node/.style={font=\subf,inner sep=0pt},
+  ln/.style={line width=0.5pt}, dsh/.style={line width=0.5pt,dash pattern=on 2pt off 1.6pt},
+  box/.style={draw,ln,fill=white,rounded corners=1mm,align=center},
+  tint/.style={fill=band}, sel/.style={fill=band,line width=1.1pt},
+  flow/.style={line width=0.7pt,-{Latex[length=2mm,width=1.5mm]}},
+  main/.style={line width=1.2pt,-{Latex[length=2.5mm,width=2mm]}},
+  bind/.style={{Implies[]}-{Implies[]},double,double distance=0.75mm,line width=0.7pt}, % double line: geometry--algebra binding, not a transition
+  % Geometric condition: a small ellipse with a dot at its focus (a figure). Algebraic condition: an equation tag with "=".
+  % The argument is the nominal size; filled versions (geonew, algnew) mark conditions added in the current step or round.
+  geo/.style={ellipse,draw,line width=0.7pt,fill=white,minimum width=1.4*#1,minimum height=0.92*#1,
+    path picture={\fill[black] ($(path picture bounding box.center)+(-0.5*#1,0)$) circle (0.1*#1);}},
+  geo/.default=5.4mm,
+  geonew/.style={ellipse,draw,line width=0.7pt,fill=black,minimum width=1.4*#1,minimum height=0.92*#1,
+    path picture={\fill[white] ($(path picture bounding box.center)+(-0.5*#1,0)$) circle (0.1*#1);}},
+  geonew/.default=5.4mm,
+  alg/.style={rectangle,rounded corners=0.3mm,draw,line width=0.7pt,fill=white,minimum width=1.2*#1,minimum height=0.9*#1,
+    path picture={\draw[black,line width=0.09*#1] ($(path picture bounding box.center)+(-0.27*#1,0.11*#1)$)--++(0.54*#1,0)
+      ($(path picture bounding box.center)+(-0.27*#1,-0.11*#1)$)--++(0.54*#1,0);}},
+  alg/.default=5mm,
+  algnew/.style={rectangle,rounded corners=0.3mm,draw,line width=0.7pt,fill=black,minimum width=1.2*#1,minimum height=0.9*#1,
+    path picture={\draw[white,line width=0.09*#1] ($(path picture bounding box.center)+(-0.27*#1,0.11*#1)$)--++(0.54*#1,0)
+      ($(path picture bounding box.center)+(-0.27*#1,-0.11*#1)$)--++(0.54*#1,0);}},
+  algnew/.default=5mm,
+  % Annotation leader: thin grey line ending in a dot, distinct from the black flow arrows
+  lead/.style={line width=0.45pt,draw=weak,-{Circle[length=1.1mm]}},
+  badge/.style={circle,fill=black,text=white,minimum size=3.6mm,font=\bfseries\minf},
+  g/.style={geo=#1,line width=0.6pt}, g/.default=2.9mm,
+  a/.style={alg=#1,line width=0.6pt}, a/.default=2.7mm}
+% \ticon{x}{y}{source shape}{target shape}: g = geometric, a = algebraic
+\newcommand{\ticon}[4]{\node[#3] (ti) at (#1,#2) {}; \node[#4] (tj) at ($(#1,#2)+(8,0)$) {};
+  \draw[line width=0.6pt,-{Latex[length=1.5mm,width=1.2mm]}] (ti)--(tj);}
+% Shared elements of Figs. 2-4
+\tikzset{alt/.style={line width=0.7pt,weak,dash pattern=on 1.6pt off 1.3pt,-{Latex[length=1.8mm,width=1.4mm]}},
+  inner/.style={draw,line width=0.45pt,dash pattern=on 1.6pt off 1.2pt,rounded corners=1mm},
+  }
+% \vect{x}{y}{list}: descriptor vector drawn as one strip of 0/1 cells, (x,y) = lower left corner
+\newcommand{\vect}[3]{\foreach \bv [count=\bn from 0] in {#3}{\draw[line width=0.4pt,fill=white] (#1+\bn*3,#2) rectangle ++(3,3.5);
+  \node[font=\minf] at (#1+\bn*3+1.5,#2+1.75) {$\bv$};}}
+\newcommand{\cdotsm}{\cdot\mkern-3mu\cdot\mkern-3mu\cdot} % narrow dots for one cell
+% \micon: compact version of \ticon
+\newcommand{\micon}[4]{\node[#3=2.4mm] (ti) at (#1,#2) {}; \node[#4=2.3mm] (tj) at ($(#1,#2)+(6.2,0)$) {};
+  \draw[line width=0.6pt,-{Latex[length=1.3mm,width=1.1mm]}] (ti)--(tj);}
+% Transition pattern: plain rectangle with sharp corners, whereas a representation has rounded corners
+% \tpshape{x}{y}{width}{height}: (x,y) = lower left corner
+\newcommand{\tpshape}[4]{\draw[ln,fill=white] (#1,#2) rectangle ++(#3,#4);}
+% \tpstack{x}{y}{width}{height}{offset}: candidate patterns; (x,y) belongs to the front one, the others lie behind it to the upper right
+\newcommand{\tpstack}[5]{\foreach \k in {2,1,0}{\tpshape{#1+\k*#5}{#2+\k*#5}{#3}{#4}}}

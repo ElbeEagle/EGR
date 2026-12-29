@@ -1,0 +1,48 @@
+\documentclass[border=1mm]{standalone}
+\input{conicfig}
+% Representation--transition loop. Representations and transition patterns alternate on the loop;
+% the pattern pool sits in the middle, and every pattern is drawn from it.
+\tikzset{pick/.style={line width=0.55pt,weak,dash pattern=on 1.6pt off 1.3pt,-{Latex[length=1.6mm,width=1.2mm]}}}
+% \rep{x}{y}{name}{new}: representation centred at (x,y), 28 x 34 mm; new = 1 adds a condition derived in the last round
+\newcommand{\rep}[4]{\begin{scope}[shift={(#1,#2)}]
+ \draw[ln,fill=white,rounded corners=1.5mm] (-14,-17) rectangle (14,17);
+ \node[font=\bfseries\subf] at (0,13.6) {Representation};
+ \draw[inner] (-12.5,0.8) rectangle (12.5,10.3); \draw[inner] (-12.5,-15.3) rectangle (12.5,-5.8);
+ \node[geo=4.3mm] (#3g1) at (-6.5,5.55) {}; \node[geo=4.3mm] (#3g2) at (6.5,5.55) {};
+ \node[alg=4.2mm] (#3a1) at (-6.5,-10.55) {}; \node[alg=4.2mm] (#3a2) at (6.5,-10.55) {};
+ \draw[ln] (#3g1)--(#3g2); \draw[bind] (#3g1)--(#3a1); \draw[bind] (#3g2)--(#3a2);
+ \ifnum#4=1 \node[algnew=3.6mm] (#3n) at (0,-10.55) {}; \draw[ln] (#3n)--(#3a2); \fi
+\end{scope}}
+% \pat{x}{y}: transition pattern centred at (x,y), 30 x 9 mm
+\newcommand{\pat}[3]{\tpshape{#1-15}{#2-4.5}{30}{9}\node[font=\bfseries\subf] (#3) at (#1,#2) {Transition pattern};}
+\begin{document}
+\begin{tikzpicture}
+% ---- the loop: representation -> pattern -> representation -> pattern -> ... ----
+\rep{40}{42}{L}{0} \rep{134}{42}{R}{1}
+\pat{87}{76}{PT} \pat{87}{8}{PB}
+\draw[main] (40,59) to[out=90,in=180] node[pos=0.42,above left=0.3mm]{Choose} (72,76);
+\draw[main] (102,76) to[out=0,in=90] node[pos=0.58,above right=0.3mm]{Apply} (134,59);
+\draw[main] (134,25) to[out=-90,in=0] node[pos=0.42,below right=0.3mm]{Choose} (102,8);
+\draw[main] (72,8) to[out=180,in=-90] node[pos=0.58,below left=0.3mm]{Apply} (40,25);
+% ---- pattern pool in the middle ----
+\draw[ln,fill=white,rounded corners=1.5mm] (67,29) rectangle (107,55);
+\node[font=\bfseries\subf] at (87,51.2) {Transition pattern};
+\node[font=\bfseries\subf] at (87,47.4) {pool $\Lambda$};
+\foreach \x/\y/\s/\d/\n in {70.5/40.5/g/a/G2A,89.5/40.5/a/g/A2G,70.5/33.5/g/g/G2G,89.5/33.5/a/a/A2A}{\micon{\x}{\y}{\s}{\d}\node[anchor=west,font=\bfseries\minf] at (\x+8.3,\y) {\n};}
+\draw[pick] (87,55)--(87,71.5); \draw[pick] (87,29)--(87,12.5);
+% ---- track labels: grey leaders point to the two parts of the left representation ----
+\node[font=\bfseries\subf,align=center] (lg) at (12,66) {Geometric track}; \node[font=\bfseries\subf,align=center] (la) at (12,18) {Algebraic track};
+\draw[lead] (lg.south)--(12,61)--(27.5,51); \draw[lead] (la.north)--(12,23)--(27.5,33);
+% ---- input and output ----
+\node[box,minimum width=18mm,minimum height=13mm] (in) at (9,42) {\textbf{Problem}\\$x=(F,g)$};
+\node[box,minimum width=22mm,minimum height=13mm] (out) at (176,42) {Answer $\hat a$ and\\derivation $\tau$};
+\draw[flow] (in.east)--(26,42); \draw[flow] (148,42)--node[above=1mm,font=\minf]{answer-ready}(out.west);
+% ---- legend ----
+\begin{scope}[shift={(8,-5)}]
+\node[geo=3.4mm,line width=0.6pt] at (0,0) {}; \node[anchor=base west] at (3.5,-1) {Geometric condition};
+\node[alg=3.3mm,line width=0.6pt] at (35,0) {}; \node[anchor=base west] at (38,-1) {Algebraic condition};
+\draw[bind] (70,0)--(77,0); \node[anchor=base west] at (78.3,-1) {Geometry--algebra binding};
+\node[algnew=3.3mm,line width=0.6pt] at (124,0) {}; \node[anchor=base west] at (127,-1) {Condition added in the last round};
+\end{scope}
+\end{tikzpicture}
+\end{document}
