@@ -153,10 +153,10 @@ Large language models~\citep{wei2022chain,conic10k}
 \end{table*}
 
 
-\section{Problem statement and solving principle}
+\section{Problem analysis and solving principle}
 \label{sec:problem_formulation}
 
-This section first states the conic-section problem-solving task. It then analyzes the intrinsic characteristics of conic-section problems. Based on this analysis, it formalizes the solving principle that guides the design of Conic-Solver.
+This section first states the conic-section problem-solving task. It then characterizes conic-section problems in secondary mathematics and derives the property on which Conic-Solver relies. Next, it summarizes the conditions under which each type of geometry--algebra transition is performed. Finally, it formalizes the solving principle.
 
 \subsection{Problem statement}
 \label{sec:problem_statement}
@@ -166,7 +166,24 @@ A conic-section problem is given as a pair
 x=(F,g),
 \label{eq:problem}
 \end{equation}
-where $F$ is a finite set of initial problem conditions and $g$ is the solving goal. The initial conditions describe the curves, points, lines, equations, and parameter constraints stated in the problem. The solving goal specifies the target quantity or mathematical object to be determined, such as a parameter value, an eccentricity, a curve equation, or a parameter range. Table~\ref{tab:conic_objects} summarizes the four primary conic curve objects together with their canonical algebraic expressions, intrinsic parameter constraints, associated geometric roles, and defining locus relations.
+where $F$ is a finite set of initial problem conditions and $g$ is the solving goal. The initial conditions describe the curves, points, lines, equations, and parameter constraints stated in the problem. The solving goal specifies the target quantity or mathematical object to be determined. Typical goals include a parameter value, an eccentricity, a curve equation, and a parameter range.
+
+In this paper, $F$ and $g$ are expressed in the formal language of the Conic10K dataset~\citep{conic10k}. For example, the problem ``the hyperbola $x^2/4-y^2/m^2=1$ $(m>0)$ has an asymptote $5x-2y=0$; find $m$'' is represented as
+\begin{equation}
+\begin{aligned}
+F=\{&\mathrm{Hyperbola}(G),\ m>0,\ \mathrm{Expression}(G)=(x^2/4-y^2/m^2=1),\\
+&\mathrm{Expression}(\mathrm{OneOf}(\mathrm{Asymptote}(G)))=(5x-2y=0)\},\qquad g=m.
+\end{aligned}
+\label{eq:example_problem}
+\end{equation}
+This input setting isolates multi-step mathematical reasoning from natural-language parsing, which lies outside the scope of this study.
+
+Let $\mathcal{C}$ denote a corpus of conic-section problems in secondary mathematics. The research problem of this paper is to develop a solving algorithm that satisfies two requirements. First, the algorithm should accurately solve as many problems in the corpus as possible. Second, the solution produced for each problem should be a sequence of explicit geometry--algebra transition steps, each of which can be verified and understood by a learner. The second requirement excludes black-box approaches that output only a final answer or an unverified text derivation.
+
+\subsection{Characteristics of conic-section problems}
+\label{sec:characteristics}
+
+Ellipses, hyperbolas, parabolas, and circles are all obtained by intersecting a double circular cone with a plane, so they belong to one family of curves. Table~\ref{tab:conic_objects} lists the standard equation, parameter constraints, geometric roles, and locus relation of each curve type.
 
 \begin{table*}[t]
 \centering
@@ -209,24 +226,16 @@ Locus relation
 \end{tabularx}
 \end{table*}
 
-In this paper, $F$ and $g$ are expressed in the formal language of the Conic10K dataset~\citep{conic10k}. For example, the problem ``the hyperbola $x^2/4-y^2/m^2=1$ $(m>0)$ has an asymptote $5x-2y=0$; find $m$'' is represented as
-\begin{equation}
-\begin{aligned}
-F=\{&\mathrm{Hyperbola}(G),\ m>0,\ \mathrm{Expression}(G)=(x^2/4-y^2/m^2=1),\\
-&\mathrm{Expression}(\mathrm{OneOf}(\mathrm{Asymptote}(G)))=(5x-2y=0)\},\qquad g=m.
-\end{aligned}
-\label{eq:example_problem}
-\end{equation}
-This input setting isolates multi-step mathematical reasoning from natural-language parsing, which lies outside the scope of this study.
+The problems studied in this paper come from senior high school mathematics, and the curriculum further limits the forms in which conic sections appear. Ellipses, hyperbolas, and parabolas are usually placed in standard position. In this position, their axes lie along the coordinate axes, and their centers or vertices lie at the origin. The shape of each curve is then determined by one or two parameters. A parabola is determined by its focal parameter, and an ellipse or a hyperbola is determined by its two semi-axes. A circle is determined by its center and its radius. Each geometric role of a curve can then be computed directly from these parameters. For example, the foci of the ellipse $x^2/a^2+y^2/b^2=1$ are $(\pm c,0)$, where $c^2=a^2-b^2$. Similarly, the asymptotes of the hyperbola $x^2/a^2-y^2/b^2=1$ are the lines $y=\pm(b/a)x$.
 
-Let $\mathcal{C}$ denote a corpus of conic-section problems. The research problem of this paper is to develop a solving algorithm that satisfies two requirements. First, the algorithm should accurately solve as many problems in $\mathcal{C}$ as possible. Second, the solution produced for each problem should be a sequence of explicit geometry--algebra transition steps, each of which can be verified and understood by a learner. The second requirement excludes black-box approaches that output only a final answer or an unverified text derivation.
+The computation required by these problems is also limited. Substituting a line equation into a curve equation yields a single quadratic equation in one variable. The roots of this equation are then handled through Vieta's formulas and the discriminant. The remaining computation consists mainly of solving linear and quadratic equations and inequalities that involve a few parameters. Problems outside this scope do not appear in the curriculum. Examples include rotated conics, whose equations contain a cross term $xy$, and curves of degree higher than two. We summarize these properties as follows.
 
-\subsection{Characteristics of conic-section problems}
-\label{sec:characteristics}
+\begin{observation}[Properties of conic sections in secondary mathematics]
+The conic sections in senior high school mathematics have three properties. First, each curve is defined by a quadratic equation. Second, each curve is usually in standard position, and its shape is determined by one or two parameters. Third, each geometric role of a curve can be computed directly from these parameters, and solving a problem mainly requires linear and quadratic equations and inequalities.
+\label{obs:conic_properties}
+\end{observation}
 
-All conic sections are governed by intersecting a double circular cone with a plane. Let $\alpha$ and $\beta$ denote the cone half-aperture angle and the inclination angle of the cutting plane relative to the cone axis, respectively. When the cutting plane avoids the cone apex, their relation partitions non-degenerate conics into four curve types: a circle ($\beta=90^\circ$), an ellipse ($\alpha<\beta<90^\circ$), a parabola ($\beta=\alpha$), and a hyperbola ($0\le\beta<\alpha$). Each inclination case directly determines the geometric locus properties of the curve and the intrinsic parameters of its equation, as summarized in Table~\ref{tab:conic_objects}. Although distinct inclination angles yield four curve types, all four curves belong to one unified conic family with finite algebraic forms and geometric structures. Within this quadratic domain, the same result can often be derived through either geometric reasoning or algebraic computation with different calculation costs. For instance, computing the focal distance on a parabola from coordinates introduces square roots, whereas applying the geometric definition reduces it to a linear distance to the directrix. Similarly, solving for the intersection coordinates of a chord yields complex square-root expressions, whereas using Vieta's formulas or the point-difference method keeps the calculation concise. Consequently, switching appropriately between geometric reasoning and algebraic computation is essential for solving conic-section problems.
-
-Since every conic object carries both a geometric role and an algebraic expression, solving proceeds along geometric and algebraic tracks. Table~\ref{tab:dual_track} summarizes their operands, strengths, limitations, and mutual dependencies. Consistent with Duval's theory of semiotic registers~\citep{duval2006cognitive}, which distinguishes intra-register treatment from cross-register conversion, each reasoning step either advances within one track or transfers conditions between the two tracks. Table~\ref{tab:projections} summarizes the resulting four types of geometry--algebra transitions: G2G, G2A, A2A, and A2G. The required type depends on where the available condition lies and where the missing condition should be established. A cross-track transition is needed when a condition established on one track must be expressed on the other. An intra-track transition is needed when the missing condition can be derived on the same track.
+Every object in a conic-section problem carries both geometric conditions and algebraic conditions. Geometric conditions include objects, their roles, and the relations between them. Algebraic conditions include equations, coordinates, parameter values, and constraints. Following the dual-track perspective in Section~\ref{sec:introduction}, the geometric conditions form the geometric reasoning track, and the algebraic conditions form the algebraic reasoning track. Table~\ref{tab:dual_track} compares the two tracks and shows how each depends on the other. A solving step can then be described by the tracks of the conditions that it uses and derives.
 
 \begin{table*}[t]
 \centering
@@ -258,6 +267,13 @@ Dependency on the other track
 \bottomrule
 \end{tabularx}
 \end{table*}
+
+\begin{definition}[Geometry--algebra transition]
+A geometry--algebra transition is a solving step that derives a new condition from established conditions. Its source track is the track of the established conditions that it uses, and its target track is the track of the condition that it derives.
+\label{def:transition}
+\end{definition}
+
+Combining the two possible source tracks with the two possible target tracks gives four types of geometry--algebra transitions, as listed in Table~\ref{tab:projections}. G2G and A2A transitions advance within one track. G2A and A2G transitions cross between the two tracks. This classification follows Duval's distinction between treatment within one semiotic register and conversion between registers~\citep{duval2006cognitive}.
 
 \begin{table*}[t]
 \centering
@@ -294,20 +310,133 @@ Dependency on the other track
 \end{tabularx}
 \end{table*}
 
-Taken together, these characteristics highlight three core requirements for automated conic-section solving. First, the solver needs a representation model that binds algebraic expressions to geometric roles across both tracks. Second, the solver should organize recurring geometry--algebra transitions into a pool of predefined patterns. Third, the solver must determine which transition is needed at each step, so that the derivation advances toward the solving goal while reasoning and calculations remain simple.
+Observation~\ref{obs:conic_properties} limits the conditions that a transition can use and derive. On the geometric track, each curve type has a fixed list of geometric roles and relations. On the algebraic track, each role or relation corresponds to a few parameter relations of degree at most two. The transitions that recur across conic-section problems can therefore be summarized into a finite set of reusable steps. We state this property as follows.
+
+\begin{proposition}
+Let $\mathcal{C}$ be a corpus of conic-section problems in secondary mathematics. Then there is a finite set of reusable geometry--algebra transition steps such that the derivation of every problem in this corpus is a sequence of steps from this set.
+\label{prop:finite}
+\end{proposition}
+
+A theoretical proof of Proposition~\ref{prop:finite} is not available so far. Section~\ref{sec:coverage_results} examines it empirically by measuring how many test problems can be solved with the pattern pool constructed in Section~\ref{sec:tp_pool}. Proposition~\ref{prop:finite} relies on the bounded scope described in Observation~\ref{obs:conic_properties} and does not extend to arbitrary curves.
+
+\subsection{Applicable conditions of geometry--algebra transitions}
+\label{sec:transition_conditions}
+
+Within the scope of Observation~\ref{obs:conic_properties}, the same result can often be obtained along either track, and the two ways can differ greatly in cost. Some relations are simpler to derive geometrically, whereas others are simpler to compute algebraically. For instance, computing the distance from a point on a parabola to its focus through coordinates introduces a square root. The geometric definition of the parabola reduces this computing to the distance from the point to the directrix, which is linear in the coordinates. Conversely, the length of a chord is difficult to obtain by geometric reasoning alone. Algebraic computation obtains it through Vieta's formulas without solving for the intersection points. Therefore, solving a conic-section problem efficiently requires switching between geometric reasoning and algebraic computation at appropriate steps. The four types of geometry--algebra transitions describe which directions a step can take. However, they do not determine which direction a solver should take at a given step. This subsection summarizes when each type of transition is needed and how it is performed.
+
+We summarized these conditions by analyzing the reference derivations of conic-section problems in the Conic10K dataset together with the senior high school analytic geometry curriculum. For each derivation step, we identified the condition that the step uses and the condition that it derives. We then recorded the track on which each of the two conditions lies, which gives the type of the step. Steps that use and derive the same kinds of conditions were grouped into one recurring step.
+
+The analysis shows one common principle for all transition types. A transition is performed when three requirements hold together. The condition that it uses is already established on its source track. The condition that it derives is still missing on its target track. The derived condition is needed by the solving goal or by a later step.
+
+The following example shows that the required direction depends on both tracks. Consider the hyperbola problem in Equation~\eqref{eq:example_problem}, where the asymptote is given from the beginning. At the initial step, the semi-axes have not been extracted from the curve equation. The slope of the asymptote therefore cannot yet be related to them. An A2G transition is needed first to read the semi-axes from the curve equation. Once the semi-axes are established, a G2A transition expresses the same asymptote as the slope equation $m/2=5/2$. The geometric condition is the same at both steps, whereas the required direction changes with the progress on the algebraic track.
+
+Table~\ref{tab:transition_rules} lists the applicable conditions of each type. For each type, it gives the condition established on the source track, the condition missing on the target track, the core operation, and the derived result. Two features of the table are specific to conic-section problems. First, A2G transitions are needed not only to read the parameters of a given equation, but also to construct geometric roles that the problem does not state. A directrix computed from the focal parameter is a typical example. Second, the results of A2A transitions often enable further A2G transitions. Derivations therefore move between the two tracks repeatedly, and do not cross them only once.
+
+\begin{table*}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{4pt}
+\caption{Applicable conditions and operations of the four types of geometry--algebra transitions. Each type is needed when the condition that it uses is established on its source track and the condition that it derives is missing on its target track.}
+\label{tab:transition_rules}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{1.0cm}YYYY@{}}
+\toprule
+Type & \textbf{Established on the source track} & \textbf{Missing on the target track} & \textbf{Core operation} & \textbf{Derived result} \\
+\midrule
+A2G
+ & A curve equation, a set of intrinsic parameters, or a quadratic equation from line--curve substitution
+ & The curve orientation, the parameter assignment, a required geometric role such as a focus, a directrix, or an asymptote, or the intersection status
+ & Identify the orientation, extract the intrinsic parameters, construct the required role, or interpret the sign of the discriminant
+ & New geometric attributes, objects, or relations, recorded together with their algebraic values \\
+\addlinespace[3pt]
+G2A
+ & A geometric role or relation of a curve whose type and orientation are identified
+ & The algebraic relation that expresses this role or relation
+ & Translate the role into a relation that matches the curve type and orientation, such as point substitution, asymptote slope matching, a focal-radius formula, or line--curve substitution
+ & New equations or constraints attached to the corresponding objects \\
+\addlinespace[3pt]
+G2G
+ & The geometric roles related to the target, such as a point on a curve with the focus and directrix of the curve
+ & A simpler equivalent relation for the target quantity
+ & Apply a curve definition or a theorem of Euclidean geometry
+ & An equivalent geometric relation that avoids complex coordinate expressions \\
+\addlinespace[3pt]
+A2A
+ & Equations, parameter relations, or a substituted quadratic equation
+ & A parameter value, a root relation, or a bound required by the solving goal
+ & Solve equations, convert intrinsic parameters, apply Vieta's formulas, evaluate a discriminant, or analyze inequalities, and filter the results by the established constraints
+ & Resolved values, root relations, or intervals that resolve the goal or enable a further A2G transition \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Figure~\ref{fig:transition_decision} shows how these applicable conditions are used to decide a solving step. The analysis starts from the quantity that the solving goal requires. It looks for a relation that determines this quantity, such as a curve definition, a parameter relation, or the formula of a geometric role. If the prerequisites of this relation are established, the corresponding transition can be performed. Its type is given by the track of its prerequisites and the track of its result. If a prerequisite is missing, this prerequisite becomes the next quantity to be determined, and the analysis is repeated. Consider finding the eccentricity of an ellipse whose equation is given and whose foci lie on the $x$-axis. The eccentricity requires the relation $e=c/a$. The focal parameter in this relation is missing, and computing it requires the two semi-axes. The semi-axes are also missing, but they can be read from the curve equation. The derivation therefore starts with an A2G transition that reads the semi-axes. It continues with an A2A transition that computes the focal parameter. It ends with a G2A transition that evaluates the eccentricity.
+
+\begin{figure*}[t]
+\centering
+\fbox{\parbox{0.94\textwidth}{
+Figure placeholder. Left: the decision process for one solving step. The process starts from the quantity required by the solving goal, finds a relation that determines it, and checks whether the prerequisites of the relation are established. If they are, the transition is performed and its type is given by the tracks of its prerequisites and its result (G2G, G2A, A2A, or A2G). If not, a missing prerequisite becomes the next quantity to be determined. Right: the ellipse eccentricity example, analyzed from the goal ($e \leftarrow e=c/a$, missing $c$; $c \leftarrow a^2=b^2+c^2$, missing $a,b$; $a,b \leftarrow$ curve equation) and executed in the reverse order (A2G by TP 3, A2A by TP 11, G2A by TP 13).
+}}
+\caption{Process of deciding a solving step from the applicable conditions. The analysis starts from the quantity required by the solving goal and looks for a relation that determines it. If the prerequisites of the relation are established, the corresponding transition is performed, and its type is given by the tracks of its prerequisites and its result. Otherwise, a missing prerequisite becomes the next quantity to be determined. The example on the right traces an ellipse eccentricity problem.}
+\label{fig:transition_decision}
+\end{figure*}
+
+In general, several relations may determine the same quantity, and a problem may contain several missing quantities at the same time. Different choices then lead to different valid derivations. For this reason, Conic-Solver does not follow one fixed order. It weights the four directions and ranks the candidate patterns, as described in Section~\ref{sec:predictor}. Table~\ref{tab:transition_examples} applies the applicable conditions to five concrete situations.
+
+\begin{table*}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{5pt}
+\caption{Examples of deciding and performing geometry--algebra transitions under concrete problem conditions.}
+\label{tab:transition_examples}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\begin{tabularx}{\textwidth}{@{}Yp{2.8cm}>{\centering\arraybackslash}p{1.1cm}Y@{}}
+\toprule
+\textbf{Established conditions} & \textbf{Missing condition} & \textbf{Type} & \textbf{Operation and derived condition} \\
+\midrule
+Hyperbola equation $x^2/4-y^2/m^2=1$, the constraint $m>0$, and the asymptote $5x-2y=0$
+ & Focal orientation and semi-axes
+ & \textbf{A2G}
+ & Identify the $x$-axis orientation and record $a=2$ and $b=m$ on the hyperbola \\
+\addlinespace[3pt]
+Hyperbola with $a=2$ and $b=m$, and the same asymptote
+ & Algebraic relation of the asymptote
+ & \textbf{G2A}
+ & Equate the asymptote slope with $b/a$ and obtain $m/2=5/2$ \\
+\addlinespace[3pt]
+Parabola equation $x^2=4y$ and a point $A(1,1/4)$ on the parabola
+ & Focus and directrix
+ & \textbf{A2G}
+ & Identify the upward opening and $p=2$, and construct the focus $(0,1)$ and the directrix $y=-1$ \\
+\addlinespace[3pt]
+Parabola with the focus $(0,1)$, the directrix $y=-1$, and the point $A$ on it
+ & A simpler relation for $\lvert AF\rvert$
+ & \textbf{G2G}
+ & Replace $\lvert AF\rvert$ by the distance from $A$ to the directrix \\
+\addlinespace[3pt]
+A line intersecting a conic at two points, and the substituted quadratic equation
+ & Root relations for the chord length or parameter range
+ & \textbf{A2A}
+ & Apply Vieta's formulas and require $\Delta>0$ without computing the intersection points \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Section~\ref{sec:tp_pool} encodes the recurring steps as transition patterns that can be checked and executed on a concrete problem. Section~\ref{sec:direction_estimator} expresses the applicable conditions in terms of abstract descriptors, so that they can be evaluated automatically.
 
 \subsection{Solving principle}
 \label{sec:solving_principle}
 
-Previous relation-centric algorithms convert an understood problem into a single system of equations and solve it in one pass~\citep{yu2022func-relation,yu2023implicit,peng_scene-attention_2025}. As analyzed in Section~\ref{sec:characteristics}, conic-section problems admit a finite set of bidirectional geometry--algebra transitions governed by the cone intersection constraint, yet they lack both a unified problem representation and a tractable, explainable one-step elimination procedure. Instead, we establish a dual-track solving principle. Conic-section problem solving is formulated as the step-by-step evolution of a structured problem representation driven by predefined geometry--algebra transition patterns (TPs):
-
+Proposition~\ref{prop:finite} and the applicable conditions in Section~\ref{sec:transition_conditions} lead to the solving principle of this paper. A conic-section problem can be solved by applying recurring transition steps one at a time. Each step is chosen according to the conditions established on the two tracks and the solving goal. We call this the dual-track solving principle. It formalizes conic-section problem solving as the step-by-step evolution of a problem representation driven by predefined geometry--algebra transition patterns (TPs):
 \begin{equation}
 R_0 \xrightarrow{P_0} R_1 \xrightarrow{P_1} \cdots \xrightarrow{P_{T-1}} R_T \xrightarrow{\mathrm{Extract}} \hat{a},
 \label{eq:intro_transition}
 \end{equation}
-where $R_t$ denotes the problem representation after $t$ steps, $P_t$ denotes the transition pattern applied at step $t$, and $\hat{a}$ denotes the final answer extracted from $R_T$.
+where $R_t$ denotes the problem representation after $t$ steps, $P_t$ denotes the transition pattern applied at step $t$, and $\hat{a}$ denotes the final answer extracted from the last representation.
 
-Figure~\ref{fig:solving_principle} illustrates this principle. Each problem representation contains a geometric track and an algebraic track, and each algebraic condition is bound to the geometric object that it describes. Starting from the initial representation, each pattern either advances within one track or crosses between the two tracks. At each step, all four types of transition are possible candidates. The type that is needed depends on the conditions established on both tracks and on the solving goal. Conic-Solver ranks the candidate patterns and applies the highest-ranked one that passes verification, as described in Section~\ref{sec:method}. The applied transitions therefore form one possible sequence rather than a fixed order. The process ends when the representation becomes answer-ready.
+Figure~\ref{fig:solving_principle} illustrates this principle. Each problem representation contains a geometric track and an algebraic track. Each algebraic condition is bound to the geometric object that it describes. Starting from the initial representation, each pattern either advances within one track or crosses between the two tracks. At each step, all four types of transition are possible candidates. The type that is needed depends on the established conditions and the solving goal. The applied transitions therefore form one possible sequence, not a fixed order. The process ends when the representation becomes answer-ready.
 
 \begin{figure*}[t]
 \centering
@@ -315,6 +444,8 @@ Figure~\ref{fig:solving_principle} illustrates this principle. Each problem repr
 \caption{Dual-track solving principle for conic-section problems. The problem representation evolves from $R_0$ to an answer-ready $R_T$ through a sequence of transition patterns. Each pattern either advances within one track (G2G, A2A) or crosses the two tracks (A2G, G2A), while each algebraic condition remains bound to its geometric object in every representation. Dashed arrows show the four candidate transition types at the first step, and bold arrows show the transitions applied in one illustrative sequence. Each arrow indicates the direction of a transition, not the only information used to select it.}
 \label{fig:solving_principle}
 \end{figure*}
+
+This principle reduces solving to a sequence of choices from a finite set of patterns. At each step, the solver chooses one pattern according to the current representation and the solving goal, and then executes it. The choice can be learned from solved problems, since the same combinations of conditions recur across problems. The execution can be verified symbolically, since each pattern applies a fixed formula or a standard solving procedure to linear or quadratic relations. The bounded scope in Observation~\ref{obs:conic_properties} is the reason that both parts of the solver can remain simple. Section~\ref{sec:method} presents how Conic-Solver realizes these two parts.
 
 
 \section{Conic-Solver}
@@ -391,7 +522,7 @@ Procedure~\ref{proc:representation} summarizes the construction of the initial p
 \subsection{Transition pattern pool}
 \label{sec:tp_pool}
 
-In Conic-Solver, each step-by-step update of the problem representation is driven by a predefined geometry--algebra transition pattern (TP). Each TP encapsulates a reusable step across the four transition types, covering both cross-track conversions (G2A and A2G) and intra-track operations (G2G and A2A). As analyzed in Section~\ref{sec:characteristics}, since the cone intersection constraint restricts conic sections to a finite set of algebraic structures and geometric roles, the recurring bidirectional transitions across all conic types can be systematically predefined within a unified framework. Once the curve type and orientation preconditions required by a step are stated explicitly, the same framework handles ellipses, hyperbolas, parabolas, and circles consistently. By contrast, a standalone algebraic formula, such as $c^2=a^2+b^2$ or $y=\pm(b/a)x$, cannot directly update a problem representation. Specifically, a raw formula leaves unspecified which geometric objects its symbols denote, under what geometric and algebraic preconditions it applies, and which object in the representation receives the derived condition. To preserve exact geometry--algebra bindings across updates, we encode each recurring step as a structured transition pattern.
+In Conic-Solver, each step-by-step update of the problem representation is driven by a predefined geometry--algebra transition pattern (TP). Each TP encapsulates a reusable step across the four transition types, covering both cross-track conversions (G2A and A2G) and intra-track operations (G2G and A2A). Proposition~\ref{prop:finite} states that the transitions recurring across conic-section problems form a finite set, so they can be predefined within a unified framework. Once the curve type and orientation preconditions required by a step are stated explicitly, the same framework handles ellipses, hyperbolas, parabolas, and circles consistently. By contrast, a standalone algebraic formula, such as $c^2=a^2+b^2$ or $y=\pm(b/a)x$, cannot directly update a problem representation. Specifically, a raw formula leaves unspecified which geometric objects its symbols denote, under what geometric and algebraic preconditions it applies, and which object in the representation receives the derived condition. To preserve exact geometry--algebra bindings across updates, we encode each recurring step as a structured transition pattern.
 
 \begin{definition}[Transition pattern]
 A transition pattern (TP) is defined as a quadruple
@@ -405,84 +536,7 @@ where $I_i$ denotes a unique pattern identifier; $G_i$ denotes the precondition 
 
 These components govern how a transition pattern updates the problem representation. First, the precondition $G_i$ checks whether the required geometric objects and prerequisite parameters are present, and confirms that the target condition has not yet been established. Second, once the preconditions are satisfied, the symbolic operation $A_i$ performs the mathematical deduction over the algebraic expressions of the matched objects. Because different patterns rely on recurring algebraic manipulations, these operations are composed from a small library of shared symbolic primitives built on SymPy~\citep{meurer2017sympy}. These primitives cover expression normalization, substitution, single-variable equation solving, bivariate quadratic elimination, Vieta symmetric reduction, discriminant evaluation, and constraint-based root filtering. Decoupling domain theorem semantics from low-level algebraic routines avoids duplicated implementation, enforces consistent constraint filtering, and simplifies adding new patterns. Third, the update rule $U_i$ attaches the computed result to the matched geometric objects as a new attribute, relation, or constraint, and thereby creates its geometry--algebra binding.
 
-Before constructing the pool of concrete transition patterns, we clarify when each of the four transition types should be applied and how it updates the dual-track representation. By analyzing senior high school analytic geometry principles together with standard reference derivations of conic-section problems in the Conic10K training set, we summarize the applicable conditions and core operations of A2G, G2G, G2A, and A2A transitions in Table~\ref{tab:transition_rules}. Table~\ref{tab:transition_examples} further presents five concrete examples showing how geometric and algebraic conditions jointly determine the next transition and its execution.
-
-\begin{table*}[t]
-\centering
-\small
-\renewcommand{\arraystretch}{1.2}
-\setlength{\tabcolsep}{5pt}
-\caption{Applicable conditions and transition operations for the four types of geometry--algebra transitions.}
-\label{tab:transition_rules}
-\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-\begin{tabularx}{\textwidth}{@{}>{\bfseries}p{1.6cm}YYY@{}}
-\toprule
-Type & \textbf{When to apply (applicable conditions)} & \textbf{How to transform (core operation)} & \textbf{Result added to the representation} \\
-\midrule
-A2G
- & A curve equation, computed parameter, or quadratic discriminant is available, while the curve orientation, intrinsic parameter assignment, or required geometric entity (such as a focus, directrix, or asymptote) is not yet established.
- & Identify the curve orientation from the equation and constraints, extract intrinsic parameters, and instantiate the corresponding geometric objects or intersection relations.
- & New geometric attributes, objects, or incidence relations on the geometric track that unlock subsequent geometric or algebraic steps. \\
-\addlinespace[3pt]
-G2G
- & The required geometric entities and incidence relations are established, and an equivalent geometric property provides a simpler expression for the target relation.
- & Apply curve locus definitions or Euclidean geometric theorems (such as equating a parabolic focal distance to the directrix distance) to rewrite the target relation.
- & A simpler equivalent geometric relation on the geometric track that avoids complex coordinate expressions. \\
-\addlinespace[3pt]
-G2A
- & The curve type, orientation, and relevant geometric roles are established, and advancing toward the solving goal requires quantitative equations.
- & Translate the geometric role into a compact algebraic relation matching the curve type and orientation, such as point substitution, asymptote slope matching, focal-radius formulas, point-difference relations, or line--curve substitution.
- & New linear or quadratic equations and constraints on the algebraic track that correspond to concrete geometric objects. \\
-\addlinespace[3pt]
-A2A
- & Required algebraic equations, parameter relations, or substituted quadratic equations are established, while target parameters, root relations, or bounds remain unresolved.
- & Perform algebraic solving, semi-axis parameter conversion, Vieta root reduction, discriminant evaluation, or inequality analysis, and filter roots using established constraints.
- & Resolved parameter values, root relations, or interval bounds on the algebraic track that either satisfy the goal or trigger further A2G steps. \\
-\bottomrule
-\end{tabularx}
-\end{table*}
-
-\begin{table*}[t]
-\centering
-\small
-\renewcommand{\arraystretch}{1.2}
-\setlength{\tabcolsep}{5pt}
-\caption{Illustrative examples of deciding and executing geometry--algebra transitions under concrete problem conditions.}
-\label{tab:transition_examples}
-\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
-\begin{tabularx}{\textwidth}{@{}Yp{2.8cm}>{\centering\arraybackslash}p{1.4cm}Y@{}}
-\toprule
-\textbf{Current geometric and algebraic conditions} & \textbf{Target need} & \textbf{Type} & \textbf{Execution and updated condition} \\
-\midrule
-Hyperbola equation $x^2/4-y^2/m^2=1$ with $m>0$ and asymptote $5x-2y=0$; semi-axes not yet extracted
- & Identify focal orientation and semi-axes
- & \textbf{A2G}
- & Determine $x$-axis orientation and extract $a=2$ and $b=m$ onto the hyperbola object \\
-\addlinespace[3pt]
-Hyperbola with extracted $a=2$ and $b=m$; asymptote equation $5x-2y=0$
- & Solve for the unknown parameter $m$
- & \textbf{G2A}
- & Formulate the asymptote slope relation $b/a=5/2$, yielding $m/2=5/2$ \\
-\addlinespace[3pt]
-Parabola equation $x^2=4y$ with point $A(1,1/4)$ on the curve; focus and directrix not yet established
- & Establish geometric entities for focal distance
- & \textbf{A2G}
- & Identify upward opening and $p=2$, instantiating focus $(0,1)$ and directrix $y=-1$ \\
-\addlinespace[3pt]
-Parabola with established focus $(0,1)$, directrix $y=-1$, and point $A(1,1/4)$ on the curve
- & Simplify evaluation of the focal distance
- & \textbf{G2G}
- & Convert the focal distance into the perpendicular distance from $A$ to the directrix $y=-1$ \\
-\addlinespace[3pt]
-Line intersecting a conic to form a chord; substituted quadratic equation already obtained
- & Compute chord length or parameter range
- & \textbf{A2A}
- & Apply Vieta's formulas for root sum and product and check $\Delta>0$, avoiding explicit intersection coordinates \\
-\bottomrule
-\end{tabularx}
-\end{table*}
-
-Guided by these applicable conditions and transition operations, we construct the predefined transition pattern pool $\Lambda=\{P_0,\ldots,P_{K-1}\}$ with $K=80$ from senior high school analytic geometry principles and standard reference derivations of conic-section problems in the Conic10K corpus. Each pattern is derived by analyzing the recurring geometry--algebra transitions that bridge the gap between established conditions and the solving goal. Specifically, constructing a pattern requires answering four construction questions: which geometric objects and conditions make the step applicable, how its parameters are interpreted and computed, what derived conditions are recorded on which objects, and what downstream deductions or goal deficits these conditions resolve. Under this formulation, each pattern encapsulates a single theorem-level deduction step, and the pool size of 80 reflects the curriculum scope of conic-section solving rather than a fixed theoretical bound. Two deduction steps are defined as distinct patterns whenever they differ in their geometric preconditions, mathematical relations, or update targets. For instance, extracting semi-axes from an ellipse equation with foci on the $x$-axis (TP 3) and with foci on the $y$-axis (TP 4) constitute separate patterns, as they require different focal orientations and assign $a^2$ and $b^2$ to different denominator terms. Likewise, the parameter relation $a^2=b^2+c^2$ for an ellipse (TP 11) and $c^2=a^2+b^2$ for a hyperbola (TP 12) are separated by their curve-type preconditions and algebraic forms.
+Guided by the applicable conditions summarized in Section~\ref{sec:transition_conditions}, we construct the predefined transition pattern pool $\Lambda=\{P_0,\ldots,P_{K-1}\}$ with $K=80$ from senior high school analytic geometry principles and standard reference derivations of conic-section problems in the Conic10K corpus. Each pattern is derived by analyzing the recurring geometry--algebra transitions that bridge the gap between established conditions and the solving goal. Specifically, constructing a pattern requires answering four construction questions: which geometric objects and conditions make the step applicable, how its parameters are interpreted and computed, what derived conditions are recorded on which objects, and what downstream deductions or goal deficits these conditions resolve. Under this formulation, each pattern encapsulates a single theorem-level deduction step, and the pool size of 80 reflects the curriculum scope of conic-section solving rather than a fixed theoretical bound. Two deduction steps are defined as distinct patterns whenever they differ in their geometric preconditions, mathematical relations, or update targets. For instance, extracting semi-axes from an ellipse equation with foci on the $x$-axis (TP 3) and with foci on the $y$-axis (TP 4) constitute separate patterns, as they require different focal orientations and assign $a^2$ and $b^2$ to different denominator terms. Likewise, the parameter relation $a^2=b^2+c^2$ for an ellipse (TP 11) and $c^2=a^2+b^2$ for a hyperbola (TP 12) are separated by their curve-type preconditions and algebraic forms.
 
 Some patterns can be executed in two modes. The two modes share the same mathematical relation but exchange the established condition and the derived condition. For instance, TP 21 encodes the relation between the asymptotes and the semi-axes of a hyperbola. When the semi-axes are established, TP 21 constructs the asymptote equations, which is an A2G transition. When an asymptote is given, TP 21 equates its slope with $b/a$, which is a G2A transition. The directrix patterns TP 27--29 can likewise be executed in both modes. The transition direction of a solving step is therefore determined by the execution mode of the applied pattern, which in turn depends on the conditions available in the current representation.
 
@@ -658,9 +712,7 @@ Table~\ref{tab:descriptor_tp} lists representative descriptor combinations from 
 
 The direction estimator assigns a weight to each of the four transition directions. It is built on four direction conditions, one for each direction. These conditions are defined from domain knowledge, whereas the weights are estimated from execution-verified training steps.
 
-The required direction depends on both tracks jointly. Consider the hyperbola problem in Equation~\eqref{eq:example_problem}, where the asymptote is given from the beginning. In the initial representation, the semi-axes have not been extracted, so the slope of the asymptote cannot yet be related to them. An A2G transition is needed first to read the semi-axes from the curve equation. Once the semi-axes are available, a G2A transition converts the same asymptote into the slope equation $m/2=5/2$. The geometric condition is identical at both steps, whereas the required direction changes with the progress on the algebraic track.
-
-This example reflects a general principle. A transition is needed when the condition that it uses is already established and the condition that it derives is still missing. The tracks on which these two conditions lie determine the transition direction. Based on this principle, we define one direction condition for each of the four transition types.
+As shown in Section~\ref{sec:transition_conditions}, the required direction depends on the conditions established on both tracks. A transition is needed when the condition that it uses is established on its source track and the condition that it derives is missing on its target track. Based on this principle, we define one direction condition for each of the four transition types.
 
 \begin{definition}[Direction condition]
 Let $\delta$ denote one of the four transition directions, namely G2G, G2A, A2A, and A2G. The direction condition of $\delta$ is a binary predicate $c_\delta(\mathbf{b}_t)\in\{0,1\}$ over the abstract descriptors. It evaluates to $1$ when the descriptors indicate that the condition used by the transition is established on its source track and the condition to be derived is missing on its target track.
