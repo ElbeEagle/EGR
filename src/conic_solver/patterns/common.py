@@ -570,3 +570,254 @@ def perpendicular_to_focal_axis(rep, curve, oid):
             if sp.simplify(v - (sp.pi / 2 if fr["axis"] == "x" else 0)) == 0:
                 return True
     return False
+
+
+# ------------------------------------------- focal axis, opening and centre (P2-F)
+STANDARD_POSITION = "{g} is in standard position (centre at the origin, axes along the coordinate axes)"
+PARABOLA_STANDARD_POSITION = "{g} is in standard position (vertex at the origin, axis along a coordinate axis)"
+NAMED_FOCI = (("LeftFocus", "x"), ("RightFocus", "x"), ("UpperFocus", "y"), ("LowerFocus", "y"))
+NAMED_VERTICES = (("LeftVertex", "x"), ("RightVertex", "x"), ("UpperVertex", "y"), ("LowerVertex", "y"))
+
+
+def _known_value(rep, oid, attr):
+    """Value of ``attr[oid]`` when it is determined up to problem parameters, else None."""
+    if not rep.has_quantity(oid, attr):
+        return None
+    v = rep.evaluate(rep.quantity(oid, attr))
+    return v if not (getattr(v, "free_symbols", set()) - set(rep.params.values())) else None
+
+
+def _nonzero_sign(rep, v):
+    if v is None:
+        return None
+    s = sign_of(v, rep)
+    return s if s in (1, -1) else None
+
+
+def _on_coordinate_axes(rep, oid):
+    """Coordinate axes ('x', 'y') on which the point or point set ``oid`` is recorded to lie."""
+    out = set()
+    for line, ax in (("xAxis", "x"), ("yAxis", "y")):
+        if rep.find(line) in rep.objects and rep.relations_of("on", oid, line):
+            out.add(ax)
+    return out
+
+
+def _axes_of_points(rep, pts):
+    """Axes implied by points known to lie on the focal axis (foci; vertices of a
+    hyperbola).  'off' marks a point with known coordinates off both axes."""
+    out = set()
+    for p in pts:
+        out |= _on_coordinate_axes(rep, p)
+        if rep.get(p) is None or rep.get(p).type != "Point":
+            continue
+        xv, yv = _known_value(rep, p, "x"), _known_value(rep, p, "y")
+        if xv is None or yv is None:
+            continue
+        if yv == 0 and _nonzero_sign(rep, xv):
+            out.add("x")
+        elif xv == 0 and _nonzero_sign(rep, yv):
+            out.add("y")
+        else:
+            out.add("off")
+    return out
+
+
+def _vertical_or_horizontal(rep, line):
+    """('x', k) for a line x = k, ('y', k) for y = k, else None."""
+    eq = rep.equation_of(line)
+    if eq is None:
+        return None
+    try:
+        A, B, C = line_coefficients(rep.evaluate(eq))
+    except Exception:
+        return None
+    if B == 0 and A != 0:
+        return "x", sp.simplify(-C / A)
+    if A == 0 and B != 0:
+        return "y", sp.simplify(-C / B)
+    return None
+
+
+def _directrices(rep, curve):
+    d = single(rep, "Directrix", curve)
+    if d is None:
+        return []
+    return members(rep, d) if rep.get(d).type.endswith("Set") else [rep.find(d)]
+
+
+def focal_axis(rep, curve):
+    """'x' / 'y' when the focal axis of an ellipse or hyperbola is fixed by what is
+    recorded, else None (undecidable or contradictory hints: never a choice).
+
+    Hints: named foci; foci (or the focus set) on a coordinate axis; a focus with
+    known coordinates (u, 0) or (0, v); the major / real axis overlapping a coordinate
+    axis (minor / imaginary axis: the other one); a directrix x = k or y = k (k != 0);
+    for a hyperbola also named vertices and vertex coordinates (an ellipse vertex may
+    be a minor-axis endpoint, so it is not used)."""
+    obj = rep.get(curve)
+    if obj is None:
+        return None
+    hints = {ax for op, ax in NAMED_FOCI if find_by_role(rep, op, (curve,), ordered=True) is not None}
+    group = single(rep, "Focus", curve)
+    hints |= _axes_of_points(rep, foci(rep, curve) + ([rep.find(group)] if group else []))
+    if obj.type == "Hyperbola":
+        hints |= {ax for op, ax in NAMED_VERTICES if find_by_role(rep, op, (curve,), ordered=True) is not None}
+        vg = single(rep, "Vertex", curve)
+        if vg is not None:
+            hints |= _axes_of_points(rep, (members(rep, vg) if rep.get(vg).type.endswith("Set") else [])
+                                     + [rep.find(vg)])
+    for op, kind in AXIS_SEGMENT_OPS.items():
+        seg = single(rep, op, curve)
+        if seg is None:
+            continue
+        for r in rep.relations_of("overlap"):
+            a, b = (rep.find(t) for t in r.args[:2])
+            other = b if a == rep.find(seg) else a if b == rep.find(seg) else None
+            for line, ax in (("xAxis", "x"), ("yAxis", "y")):
+                if other is not None and other == rep.find(line):
+                    hints.add(ax if kind == "focal" else ("y" if ax == "x" else "x"))
+    for d in _directrices(rep, curve):
+        vh = _vertical_or_horizontal(rep, d)
+        if vh is not None and _nonzero_sign(rep, vh[1]):
+            hints.add(vh[0])
+    if "off" in hints or len(hints) != 1:
+        return None
+    return next(iter(hints))
+
+
+def parabola_opening(rep, curve):
+    """(axis, dir) of a parabola fixed by what is recorded, else None.
+
+    Hints: focus coordinates (u, 0) / (0, v) with a known sign; a directrix x = k
+    (dir = -sgn k) or y = k; with only the axis known (focus on a coordinate axis,
+    ``SymmetryAxis(G) = xAxis``), a point of the curve with a known nonzero
+    coordinate along the axis fixes the opening side."""
+    hints, axes = set(), set()
+    f = single(rep, "Focus", curve)
+    if f is not None:
+        axes |= _on_coordinate_axes(rep, f)
+        if rep.get(f).type == "Point":
+            xv, yv = _known_value(rep, f, "x"), _known_value(rep, f, "y")
+            if xv is not None and yv is not None:
+                if yv == 0 and _nonzero_sign(rep, xv):
+                    hints.add(("x", _nonzero_sign(rep, xv)))
+                elif xv == 0 and _nonzero_sign(rep, yv):
+                    hints.add(("y", _nonzero_sign(rep, yv)))
+                else:
+                    return None                  # focus off the coordinate axes
+    for d in _directrices(rep, curve):
+        vh = _vertical_or_horizontal(rep, d)
+        if vh is None:
+            continue
+        s = _nonzero_sign(rep, vh[1])
+        if s:
+            hints.add((vh[0], -s))
+    sym = single(rep, "SymmetryAxis", curve)
+    if sym is not None:
+        for line, ax in (("xAxis", "x"), ("yAxis", "y")):
+            if rep.find(sym) == rep.find(line):
+                axes.add(ax)
+    if not hints and len(axes) == 1:
+        ax = next(iter(axes))
+        for p in sorted(points_on(rep, curve)):
+            s = _nonzero_sign(rep, _known_value(rep, p, ax))
+            if s:
+                hints.add((ax, s))
+    if len(hints) != 1:
+        return None
+    return next(iter(hints))
+
+
+def _numeric_line(rep, line):
+    """(A, B) of Ax + By = 0 with nonzero numbers A, B, or None."""
+    eq = rep.equation_of(line)
+    if eq is None:
+        return None
+    try:
+        A, B, C = line_coefficients(rep.evaluate(eq))
+    except Exception:
+        return None
+    if C != 0 or not (A.is_number and B.is_number) or A == 0 or B == 0:
+        return None
+    return A, B
+
+
+def common_asymptote_source(rep, g):
+    """(form, standard-position assumption needed) for the common-asymptote family of
+    hyperbola g (TP 23), or None: the same asymptote set as a centred hyperbola H with
+    an equation (x^2/A_H + y^2/B_H), or asymptote members Ax + By = 0 (A^2 x^2 - B^2 y^2;
+    one line only, or the same line twice, needs the standard-position assumption)."""
+    group = single(rep, "Asymptote", g)
+    if group is None:
+        return None
+    group = rep.find(group)
+    for h in sorted(o.id for o in rep.objects.values() if o.type in ("Hyperbola", "Curve", "ConicSection")):
+        if h == rep.find(g) or rep.equation_of(h) is None:
+            continue
+        hg = single(rep, "Asymptote", h)
+        if hg is None or rep.find(hg) != group:
+            continue
+        try:
+            A, B = centered_conic(sp.expand(rep.evaluate(rep.equation_of(h))))
+        except Exception:
+            continue
+        if A.is_number and B.is_number and A * B < 0:
+            return X ** 2 / A + Y ** 2 / B, False
+    lines = [c for c in (_numeric_line(rep, m) for m in sorted(members(rep, group))) if c is not None]
+    if not lines:
+        return None
+    (A, B) = lines[0]
+    if len(lines) >= 2:
+        if any(sp.simplify(A * b2 + a2 * B) != 0 and sp.simplify(A * b2 - a2 * B) != 0 for a2, b2 in lines[1:]):
+            return None               # not the pair y = ±kx: axes are not the coordinate axes
+        if all(sp.simplify(A * b2 - a2 * B) == 0 for a2, b2 in lines[1:]):
+            return A ** 2 * X ** 2 - B ** 2 * Y ** 2, True   # the same line written twice
+        return A ** 2 * X ** 2 - B ** 2 * Y ** 2, False
+    return A ** 2 * X ** 2 - B ** 2 * Y ** 2, True
+
+
+def _at_origin(rep, oid):
+    """True / False when both coordinates of point ``oid`` are known, else None."""
+    if oid is None or rep.get(oid) is None or rep.get(oid).type != "Point":
+        return None
+    xv, yv = _known_value(rep, oid, "x"), _known_value(rep, oid, "y")
+    if xv is None or yv is None:
+        return None
+    return bool(sp.simplify(xv) == 0 and sp.simplify(yv) == 0)
+
+
+def standard_centre(rep, curve):
+    """Whether the centre (a parabola: the vertex) of ``curve`` is at the origin:
+    True when fixed there, False when provably elsewhere, None when not recorded.
+
+    Fixed: Center(G) (Vertex(G)) has coordinates (0, 0); the coordinate axes are
+    stated as the symmetry axes (``SymmetryAxis(G) = axis``); two foci with known
+    coordinates are symmetric about the origin; a hyperbola's asymptotes are the pair
+    y = ±kx or those of a centred hyperbola (they meet at the centre)."""
+    obj = rep.get(curve)
+    parabola = obj.type == "Parabola"
+    c = single(rep, "Vertex" if parabola else "Center", curve)
+    at = _at_origin(rep, c)
+    if at is not None:
+        return at
+    if parabola:
+        return None
+    sym = single(rep, "SymmetryAxis", curve)
+    if sym is not None and rep.find(sym) == rep.find("axis"):
+        return True
+    known = []
+    for f in foci(rep, curve):
+        if rep.get(f).type != "Point":
+            continue
+        xv, yv = _known_value(rep, f, "x"), _known_value(rep, f, "y")
+        if xv is not None and yv is not None and (xv, yv) not in known:
+            known.append((xv, yv))
+    if len(known) >= 2:
+        (x1, y1), (x2, y2) = known[:2]
+        return bool(sp.simplify(x1 + x2) == 0 and sp.simplify(y1 + y2) == 0)
+    if obj.type == "Hyperbola":
+        src = common_asymptote_source(rep, curve)
+        if src is not None and not src[1]:
+            return True
+    return None

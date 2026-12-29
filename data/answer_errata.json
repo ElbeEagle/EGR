@@ -186,7 +186,43 @@
       "corrected_answer": "x^2/4-y^2/4=1",
       "reason": "参考答案字符串在 y^ 后缺了指数 2，无法解析。以 y = ±x 为渐近线的双曲线为 x² − y² = λ，代入 (2, 0) 得 λ = 4，即 x²/4 − y²/4 = 1，与参考答案的意图一致。",
       "verified_by": "手算 + Conic-Solver 回放 [23]（得 x² − y² − 4 = 0）（P2-E 导出比较中发现）"
+    },
+    {
+      "id": 1213,
+      "split": "train",
+      "kind": "answer_error",
+      "original_answer": "x^2/16 + y^2/25 = 1",
+      "corrected_answer": "x^2/25 + y^2/16 = 1",
+      "reason": "原题：椭圆的焦点在 x 轴上，长轴长 2a = 10，离心率为 3/5。a = 5，c = 3，b = 4，焦点在 x 轴，应为 x²/25 + y²/16 = 1；参考答案的焦点在 y 轴上，与题设矛盾。",
+      "verified_by": "手算 + Conic-Solver 回放 [3 write_x, 11, 13]（得 x²/25 + y²/16 − 1 = 0）（P2-F 探针中发现）"
+    },
+    {
+      "id": 2130,
+      "split": "train",
+      "kind": "answer_error",
+      "original_answer": "x^2-y^2=1",
+      "corrected_answer": "x^2/2-y^2/2=1",
+      "reason": "原题：中心在原点、焦点在 x 轴上的双曲线，实轴长与虚轴长相等，焦点到渐近线的距离为 √2。a = b，焦点到渐近线的距离为 b = √2，所以 a² = b² = 2，应为 x²/2 − y²/2 = 1。参考答案 x² − y² = 1 的焦点 (√2, 0) 到渐近线 y = x 的距离为 1。",
+      "verified_by": "手算 + Conic-Solver 回放 [5 write_x, 22]（得 x²/2 − y²/2 − 1 = 0）（P2-F 探针中发现）"
+    },
+    {
+      "id": 5170,
+      "split": "train",
+      "kind": "answer_error",
+      "original_answer": "x^2/45+y^/36=1",
+      "corrected_answer": "x^2/45+y^2/36=1",
+      "reason": "参考答案字符串在 y^ 后缺了指数 2，无法解析。e² = 1/5，b² = 4a²/5，代入 (−5, 4)：25/a² + 20/a² = 1，a² = 45，b² = 36，即 x²/45 + y²/36 = 1，与参考答案的意图一致。",
+      "verified_by": "手算 + Conic-Solver 回放 [3 write_x, 13, 11]（得 x²/45 + y²/36 − 1 = 0）（P2-F 探针中发现）"
+    },
+    {
+      "id": 5235,
+      "split": "train",
+      "kind": "answer_error",
+      "original_answer": "13/16",
+      "corrected_answer": "13/20",
+      "reason": "原题：双曲线离心率 5/2，|F₁A| = 2|F₂A|，求 cos∠AF₂F₁。|F₁A| > |F₂A|，A 在右支上，|F₁A| − |F₂A| = 2a，所以 |F₂A| = 2a，|F₁A| = 4a；c = 5a/2，|F₁F₂| = 5a。余弦定理：cos∠AF₂F₁ = (4a² + 25a² − 16a²)/(2·2a·5a) = 13/20。参考答案 13/16 与题设不符。",
+      "verified_by": "手算 + Conic-Solver 回放 [5 write_x, 1, 13, 47, 53]（得 13/20）（P2-F 导出比较中发现）"
     }
   ],
-  "updated": "2026-12-27"
+  "updated": "2026-12-29"
 }

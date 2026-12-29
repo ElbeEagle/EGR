@@ -88,7 +88,7 @@ RECORDS = {r["id"]: r for r in load_v3()}
 def test_search_trajectory_replays_exactly():
     # 398 uses TP 56 base_height, 3795 is a state where TP 37 parametrize is enumerated;
     # both binds used to create coordinate symbols on the live state
-    for pid in (398, 3795, 3473):       # 3473: TP 23 creates lam[G] (P2-E)
+    for pid in (398, 3795, 3473, 6711):  # 3473: TP 23 creates lam[G] (P2-E); 6711: TP 3 write_x (P2-F)
         r = RECORDS[pid]
         tr = search(r["fact_expressions"], r["query_expressions"], max_depth=7, max_nodes=300, prior=r.get("models"))
         again = replay_steps(r["fact_expressions"], r["query_expressions"], tr.steps)

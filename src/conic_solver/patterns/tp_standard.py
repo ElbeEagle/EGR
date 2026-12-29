@@ -1,8 +1,13 @@
-"""TP 3–10: standard equations (A2G geometric interpretation).
+"""TP 3–10: standard equations.
 
-Reading a standard equation establishes the curve's frame (centre/vertex,
-focal axis or opening direction), its intrinsic parameters a, b (or p) and the
-coordinates of focus/vertex/centre objects attached to the curve.
+``read_*`` (A2G, the forward mode): reading a given standard equation establishes
+the curve's frame (centre/vertex, focal axis or opening direction), its intrinsic
+parameters a, b (or p) and the coordinates of focus/vertex/centre objects.
+
+``write_*`` (G2A, P2-F): for a curve without an equation whose type and focal axis
+(opening direction) are fixed, write the standard form in the curve's own a, b (or p)
+and establish the same frame; the parameters are found later by other patterns and
+the closure.  An undecidable axis gives no binding (never a choice).
 """
 from __future__ import annotations
 
@@ -10,8 +15,9 @@ import sympy as sp
 
 from ..representation.model import X, Y
 from .base import Mode, NewObject, Pattern, Update, inapplicable, undetermined
-from .common import (centered_conic, curve_equation, curves, holds, members, parabola_form,
-                     positive_root, sign_of, single)
+from .common import (PARABOLA_STANDARD_POSITION, STANDARD_POSITION, centered_conic, curve_equation, curves,
+                     focal_axis, holds, members, parabola_form, parabola_opening, positive_root, sign_of, single,
+                     standard_centre)
 
 NAMED = {
     # op: (axis, sign) for which the named point exists
@@ -218,9 +224,73 @@ def parabola(tp):
     return Mode(f"read_{name}", "A2G", bind, apply)
 
 
+# ------------------------------------------------------------------ write (P2-F)
+def _unwritten(rep, kinds):
+    """Curves of the given types with neither an equation nor a frame whose centre
+    (vertex) is not provably off the origin, sorted by id."""
+    return [g for g in sorted(curves(rep, *kinds))
+            if rep.equation_of(g) is None and "frame" not in rep.get(g).attrs and standard_centre(rep, g) is not False]
+
+
+def write_central(curve_type, axis):
+    """x^2/a^2 ± y^2/b^2 = 1 (axis x) or y^2/a^2 ± x^2/b^2 = 1 (axis y) in the curve's a, b."""
+    def bind(rep):
+        return [{"curve": g} for g in _unwritten(rep, (curve_type,)) if focal_axis(rep, g) == axis]
+
+    def apply(rep, b):
+        g = b["curve"]
+        a, bq, c = (rep.quantity(g, k) for k in ("a", "b", "c"))
+        u_, v_ = (X, Y) if axis == "x" else (Y, X)
+        sgn = 1 if curve_type == "Ellipse" else -1
+        u = Update(note=f"{curve_type} with foci on the {axis}-axis: standard form in a, b")
+        u.attrs.append((g, "equation", u_ ** 2 / a ** 2 + sgn * v_ ** 2 / bq ** 2 - 1))
+        u.attrs.append((g, "frame", {"kind": curve_type, "axis": axis, "center": (0, 0)}))
+        if curve_type == "Ellipse" and holds(sp.Gt(a, bq), rep) is not True:
+            u.inequalities.append(sp.Gt(a, bq))          # type definition: a > b > 0
+        _attach_pair(rep, g, "Focus", axis, c, u)
+        _attach_pair(rep, g, "Vertex", axis, a, u, minor=bq if curve_type == "Ellipse" else None)
+        _attach_axis_endpoints(rep, g, axis, a, bq, u)
+        _center(rep, g, u)
+        if standard_centre(rep, g) is None:
+            u.assumptions.append(STANDARD_POSITION.format(g=g))
+        return u
+    return Mode(f"write_{axis}", "G2A", bind, apply)
+
+
+def write_parabola(tp):
+    """y^2 = ±2px or x^2 = ±2py in the curve's p, vertex at the origin."""
+    axis, sgn, name = PARABOLA[tp]
+
+    def bind(rep):
+        return [{"curve": g} for g in _unwritten(rep, ("Parabola",)) if parabola_opening(rep, g) == (axis, sgn)]
+
+    def apply(rep, b):
+        g = b["curve"]
+        p = rep.quantity(g, "p")
+        u_, v_ = (X, Y) if axis == "x" else (Y, X)
+        u = Update(note=f"parabola opening {name}: standard form in p")
+        u.attrs.append((g, "equation", v_ ** 2 - 2 * sgn * p * u_))
+        u.attrs.append((g, "frame", {"kind": "Parabola", "axis": axis, "dir": sgn, "vertex": (0, 0)}))
+        focus = single(rep, "Focus", g)
+        if focus is None:
+            focus = f"Focus({g})"
+            u.objects.append(NewObject(focus, "Point", {"role": ("Focus", (g,))}))
+        fx, fy = rep.quantity(focus, "x"), rep.quantity(focus, "y")
+        u.equations += ([fx - sgn * p / 2, fy] if axis == "x" else [fx, fy - sgn * p / 2])
+        vertex = single(rep, "Vertex", g)
+        if vertex is not None:
+            u.equations += [rep.quantity(vertex, "x"), rep.quantity(vertex, "y")]
+        if standard_centre(rep, g) is None:
+            u.assumptions.append(PARABOLA_STANDARD_POSITION.format(g=g))
+        return u
+    return Mode(f"write_{name}", "G2A", bind, apply)
+
+
 PATTERNS = [
-    Pattern(3, "Ellipse_Equation_Standard_X", [central("Ellipse", "x"), classify("Ellipse")]),
-    Pattern(4, "Ellipse_Equation_Standard_Y", [central("Ellipse", "y")]),
-    Pattern(5, "Hyperbola_Equation_Standard_X", [central("Hyperbola", "x"), classify("Hyperbola")]),
-    Pattern(6, "Hyperbola_Equation_Standard_Y", [central("Hyperbola", "y")]),
-] + [Pattern(tp, f"Parabola_Equation_Standard_{PARABOLA[tp][2].title()}", [parabola(tp)]) for tp in (7, 8, 9, 10)]
+    Pattern(3, "Ellipse_Equation_Standard_X", [central("Ellipse", "x"), classify("Ellipse"), write_central("Ellipse", "x")]),
+    Pattern(4, "Ellipse_Equation_Standard_Y", [central("Ellipse", "y"), write_central("Ellipse", "y")]),
+    Pattern(5, "Hyperbola_Equation_Standard_X", [central("Hyperbola", "x"), classify("Hyperbola"),
+                                                 write_central("Hyperbola", "x")]),
+    Pattern(6, "Hyperbola_Equation_Standard_Y", [central("Hyperbola", "y"), write_central("Hyperbola", "y")]),
+] + [Pattern(tp, f"Parabola_Equation_Standard_{PARABOLA[tp][2].title()}", [parabola(tp), write_parabola(tp)])
+     for tp in (7, 8, 9, 10)]

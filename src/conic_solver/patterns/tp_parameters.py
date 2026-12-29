@@ -181,6 +181,9 @@ def homogenize_eccentricity():
         for g in curves(rep, "Ellipse", "Hyperbola"):
             if not (rep.has_quantity(g, "e") and rep.has_quantity(g, "c")) or rep.is_determined(rep.quantity(g, "e")):
                 continue
+            sh = _shape(rep, g)
+            if sh is not None and sh[2] is not None and sh[2].is_number:
+                continue          # c is a number: the scale is fixed and E*a - c is not homogeneous (P2-F D8)
             eqs, _, _ = homogeneous_system(rep, g)
             if eqs:
                 out.append({"curve": g, "n": str(len(eqs))})

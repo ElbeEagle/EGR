@@ -5,8 +5,8 @@ import sympy as sp
 
 from ..representation.model import X, Y
 from .base import Mode, NewObject, Pattern, Update, inapplicable
-from .common import (centered_conic, curves, find_by_role, foci, frame, holds, line_coefficients, members,
-                     segment_or_new, single)
+from .common import (STANDARD_POSITION, common_asymptote_source, curves, focal_axis, foci, frame, holds,
+                     line_coefficients, members, segment_or_new, single)
 
 
 def _given_asymptotes(rep, g):
@@ -181,84 +181,18 @@ def focus_asymptote_foot():
 
 
 # ------------------------------------------------------------------ TP 23
-STANDARD_POSITION = "{g} is in standard position (centre at the origin, axes along the coordinate axes)"
-
-
-def _numeric_line(rep, line):
-    """(A, B) of Ax + By = 0 with nonzero numbers A, B, or None."""
-    eq = rep.equation_of(line)
-    if eq is None:
-        return None
-    try:
-        A, B, C = line_coefficients(rep.evaluate(eq))
-    except Exception:
-        return None
-    if C != 0 or not (A.is_number and B.is_number) or A == 0 or B == 0:
-        return None
-    return A, B
-
-
-def _common_source(rep, g):
-    """(form, standard-position assumption needed) for the common-asymptote family of g."""
-    group = single(rep, "Asymptote", g)
-    if group is None:
-        return None
-    group = rep.find(group)
-    for h in sorted(o.id for o in rep.objects.values() if o.type in ("Hyperbola", "Curve", "ConicSection")):
-        if h == rep.find(g) or rep.equation_of(h) is None:
-            continue
-        hg = single(rep, "Asymptote", h)
-        if hg is None or rep.find(hg) != group:
-            continue
-        try:
-            A, B = centered_conic(sp.expand(rep.evaluate(rep.equation_of(h))))
-        except Exception:
-            continue
-        if A.is_number and B.is_number and A * B < 0:
-            return X ** 2 / A + Y ** 2 / B, False
-    lines = [c for c in (_numeric_line(rep, m) for m in sorted(members(rep, group))) if c is not None]
-    if not lines:
-        return None
-    (A, B) = lines[0]
-    if len(lines) >= 2:
-        if any(sp.simplify(A * b2 + a2 * B) != 0 and sp.simplify(A * b2 - a2 * B) != 0 for a2, b2 in lines[1:]):
-            return None               # not the pair y = ±kx: axes are not the coordinate axes
-        if all(sp.simplify(A * b2 - a2 * B) == 0 for a2, b2 in lines[1:]):
-            return A ** 2 * X ** 2 - B ** 2 * Y ** 2, True   # the same line written twice
-        return A ** 2 * X ** 2 - B ** 2 * Y ** 2, False
-    return A ** 2 * X ** 2 - B ** 2 * Y ** 2, True
-
-
-def _focal_axis_hint(rep, g):
-    """'x' / 'y' when the focal axis of g is stated or fixed by a focus, else None."""
-    for op, ax in (("LeftFocus", "x"), ("RightFocus", "x"), ("UpperFocus", "y"), ("LowerFocus", "y")):
-        if find_by_role(rep, op, (g,), ordered=True) is not None:
-            return ax
-    for f in sorted(_focus_ids(rep, g)):
-        for line, ax in (("xAxis", "x"), ("yAxis", "y")):
-            if rep.find(line) in rep.objects and rep.relations_of("on", f, line):
-                return ax
-        if rep.get(f).type == "Point" and rep.has_quantity(f, "x") and rep.has_quantity(f, "y"):
-            xv, yv = rep.evaluate(rep.quantity(f, "x")), rep.evaluate(rep.quantity(f, "y"))
-            if yv == 0 and xv.is_number and xv != 0:
-                return "x"
-            if xv == 0 and yv.is_number and yv != 0:
-                return "y"
-    return None
-
-
 def common_asymptote_family():
     def bind(rep):
         return [{"curve": g} for g in sorted(curves(rep, "Hyperbola"))
-                if rep.equation_of(g) is None and _common_source(rep, g) is not None]
+                if rep.equation_of(g) is None and common_asymptote_source(rep, g) is not None]
 
     def apply(rep, b):
         g = b["curve"]
-        form, position = _common_source(rep, g)
+        form, position = common_asymptote_source(rep, g)
         lam = rep.quantity(g, "lam")
         u = Update(attrs=[(g, "equation", form - lam)], inequalities=[sp.Ne(lam, 0)],
                    note=f"common-asymptote family {form} = lambda")
-        axis = _focal_axis_hint(rep, g)
+        axis = focal_axis(rep, g)
         if axis is not None:
             cx = sp.Poly(form, X, Y).coeff_monomial(X ** 2)
             sgn = sp.sign(cx) if axis == "x" else -sp.sign(cx)
